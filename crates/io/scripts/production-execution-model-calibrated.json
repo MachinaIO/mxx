@@ -1,0 +1,41 @@
+{
+  "graph_export": {
+    "trapdoor_sigma": 4,
+    "encoding_error_sigma": 4,
+    "failure_probability_log2": 100,
+    "label_hash_rounds": 12
+  },
+  "parameters": {
+    "input_bits": 110,
+    "eval_chunk_bits": 1,
+    "ring_dimension": 131072,
+    "crt_depth": 43,
+    "crt_bits": 60,
+    "base_bits": 30,
+    "levels": 38,
+    "lwr_dimension": 1024,
+    "support_weight": 31,
+    "input_modulus": 256,
+    "output_modulus": 32,
+    "bucket_width": 0,
+    "smudge_digits": 492,
+    "helper_count": 131,
+    "chain_bits": 256
+  },
+  "calibration": {
+    "hardware": "1x AMD Instinct gfx942 (MI325X class, 256 GiB VRAM), 20 vCPU, 157 GB RAM; HIP 7.14.60850 / ROCm 7.14",
+    "source_commit": "0ada09858 plus the uncommitted working tree of 2026-10-22 (codex/diamond-io2-roundtrip b7ab patch, runtime defaults, test fixes)",
+    "execution_configuration": "crates/exponent-lut/tests/lwr_prf.rs ESTIMATE_ONLY, HIP backend, one GPU, W=1 C=86 selected, DEBUG_HIP_MEM_POOL_VMHEAP=0, memory fraction 0.95, 0 warmups and 1 measurement iteration, file artifact store; SELECTED_PARAMETERS=131072,43,0 (no modulus drops) and LEVELS=38 (the DIO2 chain), CRT 60 bits, base 30, nu=1024 h=31 Q=256 P=32",
+    "evidence": "crates/exponent-lut/logs/amd-mi325x-lwr-prf-dio2-n131072-2026-10-22/estimate.log: rns-bgg-online-eval predicted_seconds=2517993.608272922 (io_predicted_seconds=2579918.269977832) for one 5-bit PRF output; the rate is 5*3600/2517993.608272922 raw bits per hour. A bare LWR PRF output: the role-specific sampling LUT and column packing are not measured, so one common rate is entered for every role",
+    "raw_bits_per_hour": {
+      "fresh-secret": "0.00714854872580320",
+      "cbd": "0.00714854872580320",
+      "smudge": "0.00714854872580320",
+      "output": "0.00714854872580320"
+    },
+    "workload_signature": "2d51b19e40596419d32ec8d7eebb7e32ba6785242b757fd9e3b1e99572c2f99e",
+    "scope": "retained-evaluation-prf-role-compute",
+    "execution_signature": "f207325aa9de11026cd242fbd00af15fda0f61aff5dcfd977d395851911a0a71",
+    "projection_contract": "Every retained PRF-output invocation of the evaluation graph costs one measured LWR PRF output at the DIO2 modulus (43 primes, no drops, 86 gadget columns); retained projections are not timed separately"
+  }
+}

@@ -19,11 +19,11 @@ use mxx_fhe::{
 use mxx_ir_core::{
     Graph,
     protocol::{
-        ArtifactBinding, ArtifactName, ClosedProtocolBundle, ComparatorEndpointBinding,
-        ComparatorSpec, EndpointBinding, EndpointBindings, EndpointSemanticBinding, EndpointSpecId,
-        InputContract, InputContractEntry, InputValueContract, OutputRef, ProtocolDecl,
-        ProtocolInputBinding, ProtocolInputDestination, ProtocolInputId, ProtocolPreconditionSpec,
-        ProtocolStage, StageId, StageInputName, Workflow,
+        ArtifactBinding, ArtifactName, ClosedProtocolBundle, Comparison, EndpointBinding,
+        EndpointSemanticBinding, EndpointSpecId, InputContract, InputContractEntry,
+        InputValueContract, OutputRef, ProtocolDecl, ProtocolInputBinding,
+        ProtocolInputDestination, ProtocolInputId, ProtocolPreconditionSpec, ProtocolStage,
+        StageId, StageInputName, Workflow,
     },
 };
 use num_bigint::BigInt;
@@ -284,7 +284,8 @@ fn test_gpu_bgv_round_trip() {
         ),
     ];
     let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("lean/bgv/generated");
-    mxx_ir_core::lean::protocol::export(&round_trip_protocol(&bgv, stages), &directory).unwrap();
+    mxx_ir_core::lean::protocol::export(&round_trip_protocol(&bgv, stages), &directory, false)
+        .unwrap();
 
     let total_ms = timings.iter().map(|(_, milliseconds)| milliseconds).sum::<f64>();
     println!("BGV_TIMING_SUMMARY total_execute_ms={total_ms:.3} stages={}", timings.len());
@@ -399,25 +400,14 @@ fn round_trip_protocol(bgv: &BgvParams, stages: Vec<ProtocolStage>) -> ProtocolD
             workflow: Workflow { stages, entrypoint: decrypt.clone() },
             ideal,
             requirements: Vec::new(),
-            comparator: ComparatorSpec::Equality {
-                endpoints: vec![ComparatorEndpointBinding {
-                    endpoint,
-                    actual_input: "slots".to_owned(),
-                    ideal_input: "slots".to_owned(),
-                    result_output: "failure".to_owned(),
-                    failure_value: true,
-                }],
-            },
-            endpoints: EndpointBindings {
-                entries: vec![EndpointBinding {
-                    spec: endpoint,
-                    semantics: EndpointSemanticBinding::Exact,
-                    workflow_output: OutputRef { stage: decrypt, output: "slots".to_owned() },
-                    ideal_output: "slots".to_owned(),
-                }],
-            },
+            comparison: Comparison::equality(EndpointBinding {
+                spec: endpoint,
+                semantics: EndpointSemanticBinding::Exact,
+                workflow_output: OutputRef { stage: decrypt, output: "slots".to_owned() },
+                ideal_output: "slots".to_owned(),
+            }),
             operational_decoder_targets: Vec::new(),
-            endpoint_specs: vec![endpoint],
+
             input_contract: InputContract { inputs: contracts },
             input_bindings: bindings,
             precondition_spec: ProtocolPreconditionSpec::default(),

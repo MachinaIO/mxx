@@ -1,0 +1,657 @@
+{
+ "dense-label-cipher": {
+  "modules": 5,
+  "not-built": 5,
+  "old_scope": "Actual native private/public label-product steps, canonical8191trajectory and synchronizedinitial/per-step selections with general carried-label coefficient bounds. Conditional carriedcandidateencoding contracts, not full CorrectnessClaim."
+ },
+ "dense-primary-public-tower-full": {
+  "modules": 19,
+  "not-built": 19,
+  "old_scope": "Actual PUBLIC dense PRIMARY private phase, canonical value and complete payload polynomial are independent of the27CRT towers, for every label,row,column and every coefficient. Includes genuine source/current execution branch selection, all34 zero/nonzero prefix phase products and unchanged Runs-only initial-phase wrappers. Common integer lift error,109carry/decoder and frozen CorrectnessClaim remain separate obligations."
+ },
+ "dense-primary-root-final-encoding": {
+  "modules": 105,
+  "not-built": 105,
+  "old_scope": "Actual dense PRIVATE nonzero-coefficient and PUBLIC zero/nonzero-coefficient34-prefix ciphertext encoding chains, with exact phase products and terminalPrefixErrorBudget L P34, under genuine carried-selected-label and initial-row invariants. Full signed-source assembly,109carry,decoder and frozen CorrectnessClaim remain separate obligations."
+ },
+ "dense-primary-root-phase-first-encoding": {
+  "modules": 123,
+  "not-built": 123,
+  "old_scope": "Actual dense PRIVATE/PUBLIC zero/coefficient private phase-grid and unique-selector proofs, plus PRIVATE coefficient-zero34-prefix ciphertext encoding chain under explicit carried-label/initial-row invariants. Remaining coefficient/nonzero PUBLIC chain and full CorrectnessClaim are separate obligations."
+ },
+ "dense-primary-root-private-family": {
+  "modules": 1,
+  "not-built": 1,
+  "old_scope": "Actual dense PRIVATE PRIMARY signed-phase ciphertext encoding from genuine carried private-family invariant, helpers and initial unit-row invariants, removing all34selected-label intermediate premises. PUBLIC family wrapper,109carry,decoder and frozen CorrectnessClaim remain separate obligations."
+ },
+ "dense-primary-root-public-family": {
+  "modules": 1,
+  "not-built": 1,
+  "old_scope": "Actual dense PUBLIC PRIMARY signed-phase ciphertext encoding from genuine carried public-family invariant, helpers and initial unit-row invariants, removing all34selected-label intermediate premises. PRIVATE family wrapper,109carry,decoder and frozen CorrectnessClaim remain separate obligations."
+ },
+ "dense-primary-root-selected-adapters": {
+  "modules": 138,
+  "not-built": 138,
+  "old_scope": "Actual dense PRIVATE/PUBLIC zero/nonzero coefficient selectors and selected private-row encoding obligations derived from genuine RefreshCarriedPrivateFamilyEncoding for all34 prefixes; no intermediate selected-row premise added. Full family signed-phase assembly,109carry,decoder and frozen CorrectnessClaim remain separate obligations."
+ },
+ "dense-primary-root-sums": {
+  "modules": 276,
+  "not-built": 276,
+  "old_scope": "Actual PRIVATE/PUBLIC dense PRIMARY initial plus129branch ciphertext and error accumulation for all34 prefixes, both zero and nonzero coefficient paths. Exact raw-row sums and error-bound sum lemmas only; phase fold and final CorrectnessClaim remain separate obligations."
+ },
+ "dense-source-raw-actual-full": {
+  "modules": 21,
+  "not-built": 21,
+  "old_scope": "Actual dense PRIVATE and PUBLIC correction all65536 raw keys derived from Runs alone, for every step/label/row/column/tower/digit. Reuses established generic raw-key algebra via exact body transport and published actual artifact bindings. Full source cancellation,109carry,decoder and frozen CorrectnessClaim remain separate obligations."
+ },
+ "dense-source-raw-all-fields": {
+  "modules": 5,
+  "not-built": 5,
+  "old_scope": "All actual coefficient/source/native context field transports, including unchanged aliases, only. Full procedures, actual raw keys,109carry,decoder and frozen claim still require proof."
+ },
+ "dense-source-raw-coefficient": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Exact field transports for source coefficient9891/10407 and private/public native coefficient18913/19545/19861 only. Full procedure/raw-key/production claim remains unproved."
+ },
+ "dense-source-raw-native-bodies": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Exact actual dense native private/public bodies transported to established generic raw-key procedures; actual access definitions. Actual raw keys,109carry,decoder and frozen claim remain separate obligations."
+ },
+ "dense-source-raw-source-body": {
+  "modules": 1234,
+  "not-built": 1234,
+  "old_scope": "Actual dense source1321 execution body implies reusable Unit raw-key source910 body at member+43740, with exact generated child procedures and coefficient loops. Native fullbody, actual published artifact alignment, fullrawkeys,109carry,decoder and frozen claim remain unproved."
+ },
+ "dense-source-raw-transport-local": {
+  "modules": 345,
+  "not-built": 345,
+  "old_scope": "Local raw-key transport only: source1321/private2839/public3128 witness views, exact encoded feature/rotation and406 affectedfield identities. Selected source and private constraint transports plus source leafprocedure equivalences reconstructed from actual generated facts. Full parentbody transport, actual dense fullrawkeys,109carry,decoder and frozenCorrectnessClaim remain unproved."
+ },
+ "family-signed-phase-and-unit": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Actual carried private family discharges all zero/full PRIMARY and MASK signed-phase encoding selections, retaining only genuine helper and Unit encoding contracts. Native Unit row/seed inputs transported from current step into all relevant coefficient contexts; no desired signed encoding premise. Full109-step preservation and CorrectnessClaim remain separate"
+ },
+ "full-coefficient-lut": {
+  "modules": 20,
+  "not-built": 20,
+  "old_scope": "Full remaining 65535 coefficients, all 128 LUT routes: actual input/output bindings, cipher/key sums, signed LUT reconstruction and coefficient-bound transport. This is not the final CorrectnessClaim proof."
+ },
+ "full-coefficient": {
+  "modules": 0,
+  "old_scope": "All 34 terminal digit prefixes for the remaining 65535 coefficients: actual fixed bindings, RHS publication, initial agreement, and incoming raw-key induction checked. This is not the final CorrectnessClaim proof."
+ },
+ "hint-correction-private-signed": {
+  "modules": 1,
+  "not-built": 1,
+  "old_scope": "Actual HINT private34 plus signed128 integerLUT across all65536 coefficients through final native digit polynomial. Fixed native canonical phase payload, with genuine selected-label rows, unit rows, gadget identity and carried helper bounds explicit. No per-prefix, per-LUT or output residual premise. Full CorrectnessClaim remains separate."
+ },
+ "hint-correction-signed-lut-assembly": {
+  "modules": 6,
+  "not-built": 6,
+  "old_scope": "Actual HINT signed128 LUT aggregation over all65536 coefficients, route key sums and native monomial assembly. Conditional only on genuine incoming two-row encodings, gadget identity and carried helper bounds. No per-LUT, per-branch or final output residual premise. Full CorrectnessClaim remains separate."
+ },
+ "hint-correction-unit-forwarding": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Runs-only exact HINT zero/full unit row and keyseed forwarding from global current rows, proved using actual Fin1 artifact reads. Whole native signed65536 integerLUT encoding with only two global current-unit row contracts plus genuine selected-label/gadget/helper conditions. Unit row preservation over109 steps and full CorrectnessClaim remain separate."
+ },
+ "hint-full-last-cipher": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Exact HINT full-coefficient inline last LUT branch ciphertext matrices, dynamic step-domain helper-key switching, and sampler mask cancellation with coefficient error bounds. Checked against scope22779 actual generated Facts including coefficient-specific extra additions. Conditional helper/input/sample encoding premises retained; full CorrectnessClaim remains separate."
+ },
+ "hint-hint-correction-coefficient-base": {
+  "modules": 14,
+  "not-built": 14,
+  "old_scope": "Exact fullcoef HINT first private prefix actual hash membercoordinates, published artifact/seed/domain bindings throughinitial and129branches to final4raw keys; original109steps/544columns/27towers/65535coeff retained. Full CorrectnessClaim still open."
+ },
+ "hint-hint-correction-coefficient-chain": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Full coefficient HINT: compose private prefixes 2 through 33 from first prefix and exact published artifacts, then final cached prefix 34 from prior raw keys and published artifacts. Actual full Claim remains open."
+ },
+ "hint-hint-correction-coefficient-incoming": {
+  "modules": 14,
+  "not-built": 14,
+  "old_scope": "Exact full coefficient HINT cached final prefix 34: raw key agreement under prior private keys and published artifact bindings."
+ },
+ "hint-hint-correction-coefficient-local": {
+  "modules": 192,
+  "not-built": 192,
+  "old_scope": "Exact HINT correction coefficient private ordinary2..33 local raw-step lemmas, retaining actual coefficient andmember hash formulas and all protocol dimensions. Local equality premises remain; full CorrectnessClaim still open."
+ },
+ "hint-hint-correction-coefficient-lut": {
+  "modules": 19,
+  "not-built": 19,
+  "old_scope": "Exact fullcoef HINT 128-way LUT raw key agreement, preserving independent branch input, protocol helper seed/domain/cached lookup premises. All full coefficient andprotocol dimensions retained; actual private-artifact wiring and full CorrectnessClaim still open."
+ },
+ "hint-hint-correction-coefficient-parent": {
+  "modules": 289,
+  "not-built": 289,
+  "old_scope": "Exact full coefficient HINT private prefixes 2 through 33: generated body constraints imply local raw key agreement under published artifact bindings."
+ },
+ "hint-hint-correction-full-raw": {
+  "modules": 8,
+  "not-built": 8,
+  "old_scope": "All 65536 HINT raw coefficients compose from exact generated private-prefix loops and LUTs with published artifact, seed/domain/coordinate premises; no raw-key equality is assumed. Full CorrectnessClaim and Runs-only actual artifact inheritance remain separate obligations."
+ },
+ "hint-hint-correction-raw-assembly": {
+  "modules": 5,
+  "not-built": 5,
+  "old_scope": "Exact generated HINT raw coefficient update algebra and assembly across all65536 coefficients, conditional on local coefficient raw-key equalities. Includes actual cached coefficient member-coordinate indexing."
+ },
+ "hint-lut-local-cipher": {
+  "modules": 7,
+  "not-built": 7,
+  "old_scope": "Exact HINT zero/full-coefficient generated LUT ciphertext switching and last-zero branch matrices; dynamic step-domain helper keys; sampler mask cancellation with coefficient error bounds. Conditional helper/input/sample encoding premises retained; signed128 composition, actual Runs-only artifact bindings, and full CorrectnessClaim are separate obligations."
+ },
+ "hint-primary-carried-private-selected": {
+  "modules": 68,
+  "not-built": 68,
+  "old_scope": "Generic actual-step carried private family discharges all34 PRIMARY zero and full-coefficient selected-label predicates, including every130-way prefix offset, native phase/hash keys and actual padding reads. Exact nonmonotonic source selector publication bindings and member bounds derive from Runs/ValidExternals; no selected-row encoding, selector range, or phase premise. All-step family preservation and full CorrectnessClaim remain separate."
+ },
+ "hint-primary-prefix1-carried-private": {
+  "modules": 1,
+  "not-built": 1,
+  "old_scope": "Generic carried private family discharges all130 actual zero-coefficient PRIMARY prefix1 selected-label row encodings, including padding and native phase/hash keys. Member bound is derived from actual published input141 and ValidExternals; padding from actual step Fin1 reads. No selected-row encoding or selector bound premise. Full34zero/full predicate families and full CorrectnessClaim remain incomplete."
+ },
+ "hint-primary-selectors": {
+  "modules": 4,
+  "not-built": 4,
+  "old_scope": "Runs-only all34 actual PRIMARY RHS35..68 selector family publication/requirement identity, Boolean bounds,130-entry sum-one blocks and unique selected label. Full family count77196389724979200 and593818382499840 blocks retained; no member/column coordinate projected away. Full CorrectnessClaim remains open."
+ },
+ "hint-primary-zero-access": {
+  "modules": 10,
+  "not-built": 10,
+  "old_scope": "Runs-only actual zero PRIMARY private34 child access and parent seed/member/offset/RHS-seed/group bindings; generic member and129-branch access checked. Final raw endpoint and full CorrectnessClaim still open."
+ },
+ "hint-primary-zero-chain": {
+  "modules": 8,
+  "not-built": 8,
+  "old_scope": "Runs-only zero-coefficient PRIMARY all34 private prefixes source449_2104.w1505_i equals native4297.w3261_i all4, all109 steps/544columns/27towers; initial and129-branch obligations discharged. Full CorrectnessClaim still open."
+ },
+ "hint-primary-zero-cipher": {
+  "modules": 43,
+  "not-built": 43,
+  "old_scope": "Exact generic zero PRIMARY ciphertext algebra for all34 private prefixes incoming/initial contexts, conditional encoding/error premises preserved. Source modulus65536/27CRT retained; actual sampler/130-fold wiring and full CorrectnessClaim still open."
+ },
+ "hint-primary-zero-local": {
+  "modules": 205,
+  "not-built": 205,
+  "old_scope": "Exact zero-coefficient PRIMARY private34 local raw-step, initial matrix and RHS hash agreement lemmas. Local premises retained; Runs-only final endpoint and full CorrectnessClaim still open."
+ },
+ "hint-publicone-lut-local-cipher": {
+  "modules": 7,
+  "not-built": 7,
+  "old_scope": "Exact PUBLICONE native LUT ordinary branch and coefficient branch ciphertext switch, exact separately generated final branch matrices/ciphertext, and sampler-mask cancellation under incoming/helper/sample encoding premises; dynamic step domain retained. Actual helper/sample Runs bindings and signed128 whole assembly remain open."
+ },
+ "hint-shared-large-requirement": {
+  "modules": 4,
+  "not-built": 4,
+  "old_scope": "Runs-only proof of exact first34 generated selector families Fin637796571907778150400: every130-entry block has sum1 and Boolean bounds; unique active selector and512-spaced phase grid preservation. Requirement gates2..68 reached from full success272; external selector permutation preserved."
+ },
+ "hint-shared-large-requirement-source": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Runs-only exact input_prf_1 forwarding binds all34 actual source449 selector arrays to their original requirement families, including their permutation. Actual source arrays satisfy Boolean bounds,130-entry block sum1, unique active selector, and512-spaced phase grid preservation."
+ },
+ "hint-source-collision": {
+  "modules": 0,
+  "old_scope": "Disambiguate original2039 native source helper from different2104 source helper, preserving theorem propositions definitionally. Recompile exact129 dependent modules and fresh-import them jointly with carried private family selection. Does not prove full CorrectnessClaim."
+ },
+ "hint-update-column-prescribed": {
+  "modules": 1,
+  "not-built": 1,
+  "old_scope": "All27 actual per-tower raw row/lookup/digit source encodings, signed digit coefficients and strict derived margins imply actual HINT common CRT column. Actual Acolumn is definitionally tower-independent. Global incoming encodings and full CorrectnessClaim remain to prove."
+ },
+ "hint-update-crt-margin": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Actual rounded CRT projections synthesize actual next carried hint encoding through exact27 tower and544 column assembly. Exact production numeric margin certified for all four incoming bounds at most2^1430. Projection/encoding premises still require global invariant proof; full CorrectnessClaim remains incomplete."
+ },
+ "hint-update-prescribed-rounding": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Actual HINT update collected payload, affine gadget reconstruction and signed smudge digits imply cofactor times prescribed message plus bounded error. Strict cofactor margin implies actual rounding coefficient projection. Genuine row/lookup/digit encodings and signed digit coefficient premises remain conditional; whole109-step invariant and full CorrectnessClaim are not proven by this batch."
+ },
+ "initial-carried-helpers": {
+  "modules": 4,
+  "not-built": 4,
+  "old_scope": "Exact original all131 helper-family publication, shared-gadget original sampler errors bounded by1, domain-zero hash keys and exact secret substitutions, actual128 selected helper contract initialized at refresh step0. No helper-encoding premise; later109-step preservation and full CorrectnessClaim remain separate."
+ },
+ "initial-carried-private-family": {
+  "modules": 5,
+  "not-built": 5,
+  "old_scope": "Runs-only exact initial private-label and public-one-padding family publication; all1024 actual private-label sampler contracts plus member1024 padding under original source secret, domain0 and actual clear refreshLabels, common gadget and original errors bounded by1. Refresh-domain family contract has a proved domain109 bridge to existing terminal family. Later109-step preservation and full CorrectnessClaim remain separate."
+ },
+ "initial-carried-state-hint-public": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Actual initialcarry state/hint/public-label sampler equations under original source secret, common gadget, canonical phase and bounded-by1 original tape errors. Initial hint uses native affine secret mask and original shared anchor. Public-label result covers all8388608 members symbolically. Later109-step preservation and full CorrectnessClaim remain separate."
+ },
+ "initial-unit-sampled": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Runs-only publication and Fin1 reads of actual first-unit rows, original sampler tape errors bounded by1, scalar canonical encodings in refresh namespaces, original source keyseed and oldmask identity. Original secret remains distinct from retained oldmask. No initial row encoding premise. Later109-step invariant and full CorrectnessClaim remain separate."
+ },
+ "mask-carried-private-selected": {
+  "modules": 73,
+  "not-built": 73,
+  "old_scope": "Generic actual-step carried private family discharges all34 MASK zero/full-coefficient selected-label predicates and all130 prefix offsets, plus connects these to coefficientwise and assembled signed-polynomial error encodings. Selector ranges derive from exact source publication and ValidExternals; actual native padding read witnesses retained. Helpers and Unit row contracts remain genuine external invariant premises. Full109-step preservation and CorrectnessClaim remain separate"
+ },
+ "next-helper-access-publication": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Exact refreshed helper131-family, two-side,270-column and27-tower contexts and their Runs-derived bodies; actual refreshed helper outputs become exact next-step helper inputs. Semantic helper cancellation, common-mask encoding, global carry and final correctness claim remain separate obligations."
+ },
+ "next-helper-crt-row": {
+  "modules": 5,
+  "not-built": 5,
+  "old_scope": "Runs-derived helper131-family/two-side/270-column/27-tower access and exact next-step publication; native rounding, all27-tower CRT sum, and all270-column row reconstruction. Prescribed pre-rounding encodings, their error bounds and strict margins remain explicit premises. Source cancellation, common-mask helper invariant and full production correctness remain unproved."
+ },
+ "next-helper-next-keys": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Helper source2102 flattened branch selector and all four next-domain helper hash keys, native scope4000 selector and keys, and equality of actual native evaluation keys to exact source-generation keys. No helper encoding, global state induction or final correctness claim is asserted by this receipt."
+ },
+ "next-helper-selected-column": {
+  "modules": 1,
+  "not-built": 1,
+  "old_scope": "Runs-only equality of source2102.w30, native4000.w25 and native3714.w12: exact selected helper anchor column, including source column-index arithmetic, slice semantics and identity modulus reduction. Helper encoding/cancellation, global state induction and final correctness claim remain unproved."
+ },
+ "next-helper-selected-matrix": {
+  "modules": 1,
+  "not-built": 1,
+  "old_scope": "The actual source2102 and native4000 helper side selectors equal the same Fin2 side and their selected 2x270 helper key matrices are equal. Derives from Runs and exact flattened helper/side/column/tower coordinates; no desired selected matrix equality is assumed. Helper carry encodings and full production correctness remain unproved."
+ },
+ "next-helper-source-decompositions": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Exact helper source2102/native3714 CRT cofactor, affine gadget decomposition and PRIMARY gadget decomposition agreement. Actual native3417 correction weight and native3714 centered smudge polynomial lift derived using established terminal smudge theorem. Source/native helper Unit target, PRIMARY/correction ciphertext encodings, cancellation, global carry and final probability claim remain unproved."
+ },
+ "next-helper-source-prerounding": {
+  "modules": 6,
+  "not-built": 6,
+  "old_scope": "Exact original source2102 preimage publication via root509 and evaluator357, all helper/side/column/tower selected indices, incoming carried-hint times actual selected preimage with sampler cutoff bound, source target algebra and actual native3714 pre-rounding normal form with all64-level PRIMARY and306 correction actions retained. Carried hint encoding/error bound are explicit induction premises; actual PRIMARY/correction encoding and source cancellation, common next mask and full production claim remain unproved."
+ },
+ "next-helper-unit-target": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Exact helper source2102/native3714 Unit full gadget target, column target and centered gadget decomposition. Combines affine, Unit and PRIMARY decomposition equalities into original source2102 masked target algebra, retaining actual source PRIMARY raw keys and correction sums. Does not assume desired decomposition or target equality. PRIMARY/correction ciphertext raw-key alignment, cancellation, global carry and final probability claim remain unproved."
+ },
+ "next-unit-assembly": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Exact native270column Unit row sums/tensor placements, actualnextUnit0/1 family publication,27tower CRT reconstruction under explicit prescribedencoding/margin premises, and source2037 anchor equals original sharedanchor so global carriedhint premise suffices. Does not discharge PRIMARY/correction encodings/cancellation or full CorrectnessClaim."
+ },
+ "next-unit-correction-publication": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Runs-only Unit2261 four actual cached integer-table families agree with original449_11 sampled/published artifacts at exact group-major offsets, plus raw-source910/native2261 hash seed agreement. No full PRF equality or global CorrectnessClaim is asserted."
+ },
+ "next-unit-native-access": {
+  "modules": 1,
+  "not-built": 1,
+  "old_scope": "Exact native loop contexts and body witnesses for actual next Unit family seq366.w3970 through4586/4291/3996/3707. This proves provenance only, not yet nextUnit encoding/cancellation/rounding or full CorrectnessClaim. State family seqw4144 follows3708 and is distinct"
+ },
+ "next-unit-primary-actual-cache": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Runs-only actual Unit PRIMARY four LUT and four sign cache families are original449_10/449_14 publications at exact group offsets. Full128branch raw endpoint now requires only four incoming private-prefix raw keys; published families, seed and domain are derived from Runs. Global CorrectnessClaim is not asserted."
+ },
+ "next-unit-primary-cipher-actual-phases": {
+  "modules": 44,
+  "not-built": 44,
+  "old_scope": "Exact actual Unit PRIMARY selector coordinate onehot,512-phase grid of private monomial terms, selected130-term affine phase sums and products for all34 prefixes and zero+65535 coefficient families. Runs-only phase facts; whole ciphertext chain and frozen CorrectnessClaim remain separate obligations."
+ },
+ "next-unit-primary-cipher-lookup": {
+  "modules": 88,
+  "not-built": 88,
+  "old_scope": "Actual Unit PRIMARY128-branch exponent LUT and32-branch sign ciphertext route bindings, sampled error26 cancellation, helpers, matrix sums and two-stage encodings for zero+remaining coefficients. Four generic concrete coefficient assembly, rotation and signed65536-polynomial modules also checked. Conditional on genuine incoming ciphertext/helper/gadget contracts. Full34-prefix input supply, carry induction and frozen CorrectnessClaim remain separate obligations."
+ },
+ "next-unit-primary-cipher-prefix-sums": {
+  "modules": 138,
+  "not-built": 138,
+  "old_scope": "Actual Unit PRIMARY130-term raw/cipher sums and conditional ciphertext error accumulation for both zero and remaining65535 coefficients, all34 prefixes. Does not yet prove full private prefix ciphertext chain or unchanged CorrectnessClaim."
+ },
+ "next-unit-primary-cipher-private": {
+  "modules": 117,
+  "not-built": 117,
+  "old_scope": "Actual Unit PRIMARY private ordinary-prefix2..34 ciphertext steps for zero and remaining coefficients, plus initial-state zero/full-prefix2..34 and first-prefix ciphertext steps, phases and matrix actions. Each step derives exact output encodings and bounds from genuine incoming and label encodings, actual sampled RHS encodings, gadget contract, and monomial phases. Shared TerminalPrivateStepAlgebra is reused through an expanded-form adapter. No desired output phase/raw key equality or residual assumption is supplied. Whole PRIMARY cipher assembly, carry induction, final decoder and unchanged CorrectnessClaim remain separate obligations"
+ },
+ "next-unit-primary-cipher-whole-encoding": {
+  "modules": 74,
+  "not-built": 74,
+  "old_scope": "Actual Unit PRIMARY complete34-prefix ciphertext chain for all65536 coefficients, followed by128 exponent-LUT and32 sign reconstruction and signed-polynomial65536 coefficient assembly. Actual obfuscation449_2037.w1532 raw keys match native3707 endpoint from Runs alone. Encoding theorem consumes genuine selected input-label, initial-unit, carried-helper and gadget contracts; no desired phase/raw-key/residual premise. Full carry109, decoder and unchanged CorrectnessClaim remain separate obligations."
+ },
+ "next-unit-primary-lut-cache": {
+  "modules": 4,
+  "not-built": 4,
+  "old_scope": "Unit PRIMARY actual loop-cache reads, exact offsets and source/native branch seed/sigma forwarding. Source/native cached-key agreement remains conditional on the explicit four artifact-family equalities at those exact offsets. Does not yet prove raw-key agreement, PRIMARY cipher encoding, cancellation, or full CorrectnessClaim."
+ },
+ "next-unit-primary-lut": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Exact source2037/native3707 PRIMARY LUT loop trajectories and checked child bodies, plus accessors at the actual published source and actual Unit contexts. Native uses five loop parameters and child20800; source uses child8843 and path1518. Does not yet prove PRIMARY key agreement, cipher encoding, cancellation, or full CorrectnessClaim."
+ },
+ "next-unit-primary-parent": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Actual next Unit PRIMARY source2037/native3707 seed, RHS seed, group selector and current Unit row forwarding, exact source-member column and first native PRIMARY role coordinate. No assumption of equal HINT and Unit role coordinates. Does not yet prove whole PRIMARY cipher encoding or full CorrectnessClaim."
+ },
+ "next-unit-primary-raw-endpoint": {
+  "modules": 18,
+  "not-built": 18,
+  "old_scope": "Unit PRIMARY exact source8843/native20800 matrix/helper switching, four raw-key branch agreement, full128route source/native LUT endpoint from parent raw keys and exact published-family correspondence. Actual Unit pre-rounding source2037 correction digit actions linked through original shared anchor. Parent private-prefix key agreement, artifact-family identities, native ciphertext encoding and global CorrectnessClaim are still separate obligations."
+ },
+ "next-unit-production-margin": {
+  "modules": 1,
+  "not-built": 1,
+  "old_scope": "Kernel-computed strict rounding margin for all27 frozen production cofactors using Unit error formula, all five incoming bounds capped at2^1430 and smudge32^306/2; monotonicity for actual smaller bounds. Does not prove incomingbounds/cancellation or full CorrectnessClaim."
+ },
+ "next-unit-raw-actual-bindings": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Unit correction actual seed, base seed, RHS seed and group bindings directly reuse common original Runs publication lemmas. The actual ordinary private artifact structure combines checked labels, offsets and RHS families for prefixes2 through33. Raw-key equality and CorrectnessClaim remain separate obligations."
+ },
+ "next-unit-raw-actual-full": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Unit correction actual all65536 coefficient raw-key equality source910.w1478_i=native2261.w3304_i from GeneratedClaim.Runs alone. Source-aligned signed-cipher encoding rewrites native key1/key3 to those actual source keys, retaining genuine carried helper/private-family/current-unit encoding premises and fixed canonical signed phase. Global refresh induction, final decoding and CorrectnessClaim remain separate obligations."
+ },
+ "next-unit-raw-actual-labels": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Unit correction source910/native2261 actual source/native original-root label bindings and exact offsets at private prefixes2 through34, plus exact first-prefix member coordinates reused from established positive-division lemmas. Raw-key assembly and CorrectnessClaim remain separate obligations."
+ },
+ "next-unit-raw-actual-private-keys": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Actual Unit correction source910/native2261 first-prefix raw-key equality and ordinary private-prefix chain through33 at coefficient zero, derived from GeneratedClaim.Runs alone. No raw-key equality premise is assumed. Full65536 assembly and CorrectnessClaim remain separate obligations."
+ },
+ "next-unit-raw-actual-rhs": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Unit correction source910/native2261 exact Runs-only publication bindings for both RHS families at all34 private prefixes, with the actual selected-group flattened offset. Reuses existing original artifact publication proofs; raw-prefix equality and CorrectnessClaim are separate obligations."
+ },
+ "next-unit-raw-full-chain": {
+  "modules": 1078,
+  "not-built": 1078,
+  "old_scope": "Unit correction source910/native2261 complete generic34-prefix raw-key assembly for all65536 coefficients, from actual generated hash leaves, exact RHS-family references and input bindings. Generic publication, seed, coordinate and family premises remain explicit; actual Runs-only assembly and CorrectnessClaim are separate obligations."
+ },
+ "next-unit-raw-prefix1": {
+  "modules": 14,
+  "not-built": 14,
+  "old_scope": "Unit source910/native2261 first private prefix all4 raw-key outputs from published artifact identities, shared seeds/domain and exact member coordinates. Exact hash-member formulas retain Unit role without PUBLICONE fixed14580 offset. Full34prefix composition and global CorrectnessClaim remain separate obligations."
+ },
+ "next-unit-raw-prefix2-14": {
+  "modules": 207,
+  "not-built": 207,
+  "old_scope": "Unit source910/native2261 generic raw-key private prefixes2 through14, exact Unit LUT branch algebra and actual first-prefix preprocessing label/offset bindings. These are compositional local results; full34-prefix Runs-only raw agreement,109-step induction and CorrectnessClaim remain separate obligations."
+ },
+ "next-unit-source-digit": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Actual source2037 all306 parallel digit raw-key actions (scope910), exact304step sum followingfirst2 entries (scope8846), and expansion of original Unit source target into actual affine/PRIMARY/digit key actions. Does not yet prove equality with native2261 keys or full cancellation/CorrectnessClaim."
+ },
+ "next-unit-source": {
+  "modules": 4,
+  "not-built": 4,
+  "old_scope": "Actual next Unit source2037 publication, precise selected group/member, incoming hint product and transferred preimage error, affine source target and actual pre-rounding normal form. Incoming hint encoding/error bound remain induction premises; actual PRIMARY/correction terms retained. Does not yet prove cancellation/rounding/full CorrectnessClaim."
+ },
+ "publicone-actual-lut-sample": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Runs-only exact actual original44911 integer128 sampled row with Gaussian26 and odd-character table; actual zero/full65535 evaluator LUT cached row1/3 identity and encoding. No artifact-family, payload, or evaluator residual premise. Gadget matrix supplied with its exact generated relation. Full CorrectnessClaim and128-branch ciphertext aggregate remain separate."
+ },
+ "publicone-full-cipher-wrappers": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Actual PUBLICONE full-coefficient LUT ordinary127 branch automorphism bindings, actual helper cache fetch identities, and dynamic-domain ciphertext switching from generic incoming two-row encodings plus carriedhelper premises. No evaluator residual premise. Signed128 aggregation and full CorrectnessClaim separate."
+ },
+ "publicone-full-last-routes": {
+  "modules": 8,
+  "not-built": 8,
+  "old_scope": "Actual PUBLICONE full-coefficient signed integer128 LUT local result, including exact final branch and sampled-row cancellation. Proves scope20493.w3312 before coefficient monomial and carried accumulation; incoming two-row and helper conditions remain. Full CorrectnessClaim separate."
+ },
+ "publicone-lut-actual128": {
+  "modules": 5,
+  "not-built": 5,
+  "old_scope": "Actual PUBLICONE zero-coefficient signed integer128 LUT: generated ordinary127 and final branch ciphertext encodings, exact route accumulation and native signed table reconstruction, with original sampled integer rows. Generic incoming two-row ciphertext and carried-helper conditions remain; full CorrectnessClaim separate."
+ },
+ "publicone-lut-cipher-wrapper": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Actual PUBLICONE zero-coefficient LUT ordinary127 branch automorphism bindings, actual helper cache fetch identities, and dynamic-domain ciphertext switching from generic incoming two-row encodings plus carriedhelper premises. No evaluator residual premise. Signed128 aggregation and full CorrectnessClaim separate."
+ },
+ "publicone-route-key-sums": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Runs-only exact128-route key sum identities for PUBLICONE zero and every65535 coefficient, matching actual generated native raw accumulators. No ciphertext or raw-key agreement premise. Full CorrectnessClaim separate."
+ },
+ "publicone-signed-lut-assembly": {
+  "modules": 6,
+  "not-built": 6,
+  "old_scope": "Actual PUBLICONE signed128 LUT aggregation over all65536 coefficients, route key sums and native monomial assembly. Conditional only on genuine incoming two-row encodings, gadget identity and carried helper bounds. No per-LUT, per-branch or final output residual premise. Full CorrectnessClaim remains separate."
+ },
+ "refresh-carried-private-selection": {
+  "modules": 1,
+  "not-built": 1,
+  "old_scope": "Every-domain carried private-family selection, native familyGet/select rows and exponent selection, exact member hash key including padding1024. Initial arbitrary selected member follows from actual original samplers with bound1; no selected-row encoding premise. Family preservation over109 steps and full CorrectnessClaim remain separate."
+ },
+ "refresh-mask-all-blocks": {
+  "modules": 32,
+  "not-built": 32,
+  "old_scope": "Ordinary refresh mask prefixes2..33: 129-branch block preservation under only four previous-key agreement premises. Not the final CorrectnessClaim."
+ },
+ "refresh-mask-all-initial": {
+  "modules": 96,
+  "not-built": 96,
+  "old_scope": "Ordinary refresh mask prefixes2..33: initial270-column matrices and raw-key initial agreement under only four previous-key agreement premises. Not the final CorrectnessClaim."
+ },
+ "refresh-mask-blocks-shared": {
+  "modules": 32,
+  "not-built": 32,
+  "old_scope": "blocks refresh mask partial proof, not the final CorrectnessClaim"
+ },
+ "refresh-mask-cipher-local": {
+  "modules": 6,
+  "not-built": 6,
+  "old_scope": "Last refresh mask prefix: actual local ciphertext products and RHS cancellation with explicit encoding premises. Not the final CorrectnessClaim."
+ },
+ "refresh-mask-cipher-shared": {
+  "modules": 192,
+  "not-built": 192,
+  "old_scope": "cipher refresh mask partial proof, not the final CorrectnessClaim"
+ },
+ "refresh-mask-initial": {
+  "modules": 4,
+  "not-built": 4,
+  "old_scope": "Prefix34 refresh mask initial270-column products and actual initial agreement, composed through129 incoming branches under only previous4raw-key agreement premises. Not the finalCorrectnessClaim."
+ },
+ "refresh-mask-initial-shared": {
+  "modules": 96,
+  "not-built": 96,
+  "old_scope": "initial refresh mask partial proof, not the final CorrectnessClaim"
+ },
+ "refresh-mask-sign-semantics": {
+  "modules": 4,
+  "not-built": 4,
+  "old_scope": "Actual Runs source449.w9 exponent and w12 sign sampler tables, payloads and ciphertext row equations. Exact composed payload evaluation returns unit sign for every256phase, no independent signphase premise. Ciphertext state interpretation and full CorrectnessClaim still open."
+ },
+ "refresh-publicone-actual-first-coefficient-private-keys": {
+  "modules": 1,
+  "not-built": 1,
+  "old_scope": "Runs-only actual first-coefficient PUBLICONE raw-key endpoint source1047.w1426_i=native3706.w3130_i, all ordinary private prefixes2..33 after exact prefix1 initialization. No artifact/initial/prior/raw-key equality premises. All65536 coefficient assembly and full CorrectnessClaim remain open."
+ },
+ "refresh-publicone-actual-full-raw-keys": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "All65536 PUBLICONE raw-key assembly, including initial/ordinary/incoming private prefixes and terminal LUTs. Strongest Runs-only theorem equates source1047.w1478_i=native3706.w3304_i for all4 fields and all actual steps/rows/columns/CRT towers/digits, with no artifact/initial/prior/raw-key equality premises. Full CorrectnessClaim remains open."
+ },
+ "refresh-publicone-actual-offset-collected": {
+  "modules": 6,
+  "not-built": 3,
+  "pass": 1,
+  "skip-dependency": 2,
+  "old_scope": "Offset-preserving PUBLICONE pre-rounding with actual setup/evaluation raw keys. Runs-only native-aligned source affine equation; bounded incoming hint preimage action; generic affine/digit error collection; actual pre-rounding source-action connection. Incoming carried row/unit/lookup/digit ciphertext encodings and bounds remain explicit premises. Raw offsets are not charged to noise. Full CorrectnessClaim remains open."
+ },
+ "refresh-publicone-actual-private-artifacts": {
+  "modules": 6,
+  "not-built": 6,
+  "old_scope": "Runs-only actual PUBLICONE digit access, common seeds, member coordinates, all34 private-prefix label/offset identities, all34 RHS publication reads and first slice offset. Full CorrectnessClaim remains open."
+ },
+ "refresh-publicone-actual-private-families": {
+  "modules": 4,
+  "not-built": 4,
+  "old_scope": "Runs-only PUBLICONE all34 exact RHS family bindings, all32 ordinary-prefix artifact package, four LUT publication identities and all actual LUT family/seed bindings. Full CorrectnessClaim remains open."
+ },
+ "refresh-publicone-budget": {
+  "modules": 1,
+  "not-built": 1,
+  "old_scope": "Conditional numeric envelope for the actual publicone collected error formula. Input error bounds remain explicit and unproved here; not full CorrectnessClaim."
+ },
+ "refresh-publicone-coefficient-lut-family": {
+  "modules": 20,
+  "not-built": 20,
+  "old_scope": "Full nonzero-coefficient PUBLICONE LUT source10063\u219213909/native20493\u219227622: each full128branch raw endpoint follows from parent4key equality, seed, helper domain and4artifact-family maps. Faithful trajectories, exact dynamiccacheoffsets, automorphism outputs and pair/helper matrices kernel checked. No coefficient value is fixed; actual parent/family premises from Runs and full CorrectnessClaim remain open."
+ },
+ "refresh-publicone-coefficient-prefix1-complete": {
+  "modules": 14,
+  "not-built": 14,
+  "old_scope": "Actual first PUBLICONE private prefix, source10063/native20493, shared remaining-coefficient binder, all129 corrections and actual initial270column label/RHS actions. All4 output raw-key equalities follow from shared seeds, domain/coordinates and published label/RHS family bindings. No initial/intermediate/output raw-key equality premises. Full CorrectnessClaim and family bindings from Runs remain open."
+ },
+ "refresh-publicone-coefficient-prefix2": {
+  "modules": 15,
+  "not-built": 15,
+  "old_scope": "Actual PUBLICONE shared whole65535 coefficient private prefix2, source10063/native20493, 129 correction branches and actual initial label/RHS matrices; four output raw-key equalities follow from previous prefix1 raw-key equality, shared label/RHS family/seed/domain/member bindings. No per-branch output or initial-key equality premise. Full CorrectnessClaim, actual family maps from Runs, and prefix1 remain open."
+ },
+ "refresh-publicone-coefficient-private-prefix-chain": {
+  "modules": 482,
+  "not-built": 482,
+  "old_scope": "Remaining65535 coefficient binder PUBLICONE ordinary private prefixes2..33, actual all129 corrections at each of32 prefixes, initial270column hash actions and artifact lookups. Chain yields keys before finalexisting Incoming34 from prefix1 equality plus publishedfamilies/seeds/domain/coordinates; no intermediate or perbranch raw-key equalities assumed. Frozen CorrectnessClaim remains open."
+ },
+ "refresh-publicone-coefficient-private-raw-steps": {
+  "modules": 196,
+  "not-built": 196,
+  "old_scope": "PUBLICONE all33 newly covered private-prefix raw correction bodies for every remaining65535 coefficient, including special fixed-one prefix1; actual source13743..13903/native27324..27612 sums/hash leaves/270column actions and generic4key update. Entire129 trajectories, published family bindings and full CorrectnessClaim remain separate obligations."
+ },
+ "refresh-publicone-full-private-raw": {
+  "modules": 81,
+  "not-built": 81,
+  "old_scope": "Full65536coefficient PUBLICONE four raw keys source1047/native3706 assembled after deriving actual incoming129 correction, initial key matrices, all128digit LUT branches and actual coefficient monomial updates. Remaining hypotheses: private-prefix1426/native3130 four keys for first and all65535 coefficients; shared seeds/domain, source row/column/tower coordinate correspondence, published label/RHS/LUT artifact families. No pre-LUT/post-LUT/assembled key hypotheses. Actual private-prefix and artifact maps from Runs and full CorrectnessClaim remain open."
+ },
+ "refresh-publicone-full-raw": {
+  "modules": 49,
+  "not-built": 49,
+  "old_scope": "Full65536coefficient PUBLICONE source1047/native3706 four raw keys: every128branch lookup and complete monomial-weighted coefficient assembly from parent pre-LUT4key equality, shared seed/domain and4artifact-familymaps. Both separately generated first coefficient and all65535looped coefficients included. Actual parent/family premises from Runs and full CorrectnessClaim remain open."
+ },
+ "refresh-publicone-incoming-initial": {
+  "modules": 15,
+  "not-built": 15,
+  "old_scope": "Actual PUBLICONE incoming129 source1047/native3706 loop via scopes10061/20483: exact dynamic-domain label/RhsId102 hashes, matrix increments, all129 raw-key steps, actual published member and RHS lookups. Initial keys now derived from exact initial label/RHS hashes and published lookups. Final endpoint assumes only private-prefix4rows, seeds/domain/group/member coordinates and parent artifact-family maps. Private-prefix keys and artifact-family maps from Runs and full CorrectnessClaim remain open."
+ },
+ "refresh-publicone-incoming": {
+  "modules": 10,
+  "not-built": 10,
+  "old_scope": "Actual PUBLICONE incoming129 source1047/native3706 loop via scopes10061/20483: exact dynamic-domain label/RhsId102 hashes, matrix increments, all129 raw-key steps, actual published member and RHS lookups. Family endpoint assumes only initial raw keys, private-prefix4rows, seeds/domain/group/member coordinates and parent artifact-family maps. Initial/private-prefix keys and artifact-family maps from Runs and full CorrectnessClaim remain open."
+ },
+ "refresh-publicone-lut-complete-local": {
+  "modules": 17,
+  "not-built": 17,
+  "old_scope": "Actual publicone coefficient-zero source10062/native20484 LUT branch semantics. Sourcehelper5073/native8254 hash inputs, exact270-column matrix sums, products, switched keys and four accumulator updates. Input key/cache/seed/sigma/domain matches are explicit local premises; faithful source128/native127 trajectories and all127 looped raw accumulator steps are proved under atomic branch-input/domain matches; all128 endpoint is proved from explicit atomic input matches; monomial-weighted first keys and canonical seed/sigma bindings are proved; actual pre-LUT key/cache matching remains open, not full CorrectnessClaim."
+ },
+ "refresh-publicone-lut-endpoint": {
+  "modules": 15,
+  "not-built": 15,
+  "old_scope": "Actual publicone coefficient-zero source10062/native20484 LUT branch semantics. Sourcehelper5073/native8254 hash inputs, exact270-column matrix sums, products, switched keys and four accumulator updates. Input key/cache/seed/sigma/domain matches are explicit local premises; faithful source128/native127 trajectories and all127 looped raw accumulator steps are proved under atomic branch-input/domain matches; all128 endpoint is proved from explicit atomic input matches; pre-LUT key matching remains open, not full CorrectnessClaim."
+ },
+ "refresh-publicone-lut-family": {
+  "modules": 24,
+  "not-built": 24,
+  "old_scope": "Actual publicone coefficient-zero 128branch LUT: full source128/native127+inline endpoint proved from parent4key equality, seed, helper domain and4artifact-family maps. Canonical seed/exponent, automorphism outputs, exact dynamic cache offsets, pair/helper matrix sums and monomial firstkeys kernel checked. Does not prove actual parentkey/family maps from Runs, full65536coefficient LUT or full CorrectnessClaim."
+ },
+ "refresh-publicone-lut-key": {
+  "modules": 10,
+  "not-built": 10,
+  "old_scope": "Actual publicone coefficient-zero source10062/native20484 LUT branch semantics. Sourcehelper5073/native8254 hash inputs, exact270-column matrix sums, products, switched keys and four accumulator updates. Input key/cache/seed/sigma/domain matches are explicit local premises; actual full128-branch and pre-LUT key matching remain open, not full CorrectnessClaim."
+ },
+ "refresh-publicone-lut-prefix": {
+  "modules": 13,
+  "not-built": 13,
+  "old_scope": "Actual publicone coefficient-zero source10062/native20484 LUT branch semantics. Sourcehelper5073/native8254 hash inputs, exact270-column matrix sums, products, switched keys and four accumulator updates. Input key/cache/seed/sigma/domain matches are explicit local premises; faithful source128/native127 trajectories and all127 looped raw accumulator steps are proved under atomic branch-input/domain matches; actual full128 endpoint and pre-LUT key matching remain open, not full CorrectnessClaim."
+ },
+ "refresh-publicone-lut-trajectory": {
+  "modules": 11,
+  "not-built": 11,
+  "old_scope": "Actual publicone coefficient-zero source10062/native20484 LUT branch semantics. Sourcehelper5073/native8254 hash inputs, exact270-column matrix sums, products, switched keys and four accumulator updates. Input key/cache/seed/sigma/domain matches are explicit local premises; faithful source128/native127 trajectories are checked; full raw prefix induction and pre-LUT key matching remain open, not full CorrectnessClaim."
+ },
+ "refresh-publicone-prefix1-complete": {
+  "modules": 14,
+  "not-built": 14,
+  "old_scope": "Actual first PUBLICONE private prefix, source1047/native3706, all129 corrections and actual initial270column label/RHS actions. All4 output raw-key equalities follow from shared seeds, domain/coordinates and published label/RHS family bindings. No initial/intermediate/output raw-key equality premises. Full CorrectnessClaim and family bindings from Runs remain open."
+ },
+ "refresh-publicone-prefix1": {
+  "modules": 4,
+  "not-built": 4,
+  "old_scope": "Actual PUBLICONE first-coefficient private prefix1 special fixed-initial-one raw branch: source9896/native20186 exact label/RHS hashes, 270-row sums, four raw-key increments; derives all source/native RHS keys from actual shared source/native row/column/tower coordinates. Remaining: canonical parent initial/129-loop input bindings, published families, all65535 other coefficients, and full CorrectnessClaim."
+ },
+ "refresh-publicone-prefix2": {
+  "modules": 16,
+  "not-built": 16,
+  "old_scope": "Actual PUBLICONE first-coefficient private prefix2, source1047/native3706, 129 correction branches and actual initial label/RHS matrices; four output raw-key equalities follow from previous prefix1 raw-key equality, shared label/RHS family/seed/domain/coordinate bindings. No per-branch output or initial-key equality premise. Full CorrectnessClaim, actual family maps from Runs, prefix1 and all65535 other coefficients remain open."
+ },
+ "refresh-publicone-private-prefix-chain": {
+  "modules": 483,
+  "not-built": 483,
+  "old_scope": "First coefficient PUBLICONE ordinary private prefixes2..33, actual all129 corrections at each of32 prefixes, initial270column hash actions and artifact lookups. Chain yields keys before finalexisting Incoming34 from prefix1 equality plus publishedfamilies/seeds/domain/coordinates; no intermediate or perbranch raw-key equalities assumed. Frozen CorrectnessClaim remains open."
+ },
+ "refresh-publicone-private-raw-steps": {
+  "modules": 196,
+  "not-built": 196,
+  "old_scope": "Actual first-coefficient PUBLICONE private prefixes1..33 raw increments: first fixed-initial-one branch and all32 ordinary prefixes, exact emitted RHS tags/member encodings, label/RHS 270-row sums and four raw-key increment equalities. Private prefix34 is the separately audited PUBLICONE Incoming. Local increments retain matching carried input keys, actual selected labels/RHS families, shared seed/domain/coordinate premises. Canonical parent/whole-coefficient composition and full CorrectnessClaim remain open."
+ },
+ "refresh-publicone": {
+  "modules": 3,
+  "not-built": 3,
+  "old_scope": "Actual public-one4177/source2039 bounded preimage transfer, collection with actual affine/lookup/digit errors, actual27tower CRT column reconstruction. Incoming row encodings, source-key/payload matching and margins remain obligations; not full CorrectnessClaim."
+ },
+ "refresh-publicone-raw-assembly": {
+  "modules": 6,
+  "not-built": 6,
+  "old_scope": "Actual publicone source affine expansion, all generated initial/coefficient monomial-index identities, and preservation of four local raw-key actions under explicit incoming accumulator and local lookup-key equality. Conditional error envelope included. Local lookup-key matching, final CorrectnessClaim remain open. Faithful source/native coefficient trajectories and full 65536 coefficient assembly are proved under explicit local lookup-key matching premises."
+ },
+ "refresh-publicone-raw-products": {
+  "modules": 4,
+  "not-built": 4,
+  "old_scope": "Actual publicone source affine expansion, all generated initial/coefficient monomial-index identities, and preservation of four local raw-key actions under explicit incoming accumulator and local lookup-key equality. Conditional error envelope included. Local lookup-key matching, full coefficient trajectory, and final CorrectnessClaim remain open."
+ },
+ "refresh-publicone-source": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Actual source2039 306digit accumulation, actual source1047 digit raw1/raw3 key actions and full source target expansion. Source-body derived, no desired evaluator-key balance premise. Source/native atomic raw-key and decomposition matches remain open; not full CorrectnessClaim."
+ },
+ "terminal-digit-raw-lut-endpoint": {
+  "modules": 9,
+  "not-built": 9,
+  "old_scope": "Runs-only terminal coefficient-zero LUT four raw output keys agree between originalsource and native evaluator, including127ordinaryroutes and last128throute. Not the final CorrectnessClaim."
+ },
+ "terminal-raw-all-coefficient-keys": {
+  "modules": 15,
+  "not-built": 15,
+  "old_scope": "Runs-only terminal full65536coefficient source/native fourkeyagreement. Also signed ciphertext encoding with the same existing explicit encoding premises; not final CorrectnessClaim. Includes shared projection deduplication without theorem signature changes."
+ },
+ "terminal-raw-coefficient-assembly": {
+  "modules": 2,
+  "not-built": 2,
+  "old_scope": "Terminal coefficient aggregation: actual four source keys equal native keys after65535steps, conditional on actual per-coefficient LUT raw-key agreement. Not the final CorrectnessClaim."
+ },
+ "terminal-raw-lut-assembly": {
+  "modules": 5,
+  "not-built": 5,
+  "old_scope": "Terminal coefficient aggregation: actual four source keys equal native keys after65535steps, conditional on actual per-coefficient LUT raw-key agreement. Not the final CorrectnessClaim."
+ }
+}

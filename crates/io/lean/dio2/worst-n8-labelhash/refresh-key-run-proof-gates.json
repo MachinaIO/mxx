@@ -1,0 +1,28 @@
+{
+ "utc": "2026-10-25T19:16:07.338031+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Actual lane extraction, constant scalar loop outputs, state/sampler key agreement, and transport of a fixed sampler source-row error; refreshed correctness remains open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHRefreshKeyRun",
+   "source_sha256": "c050d1efd4caa26e76529a4584bdfd66859811765fbc247ed905480ae210aaf4",
+   "olean_sha256": "86723efe3381caed739f35b8ce87d64d664664b64c30ca03ee392a6ad37ef91d",
+   "public_theorems": 14
+  }
+ ],
+ "public_theorems": 14,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/refresh-key-run-proof-gates.log",
+ "exit_code": 0
+}

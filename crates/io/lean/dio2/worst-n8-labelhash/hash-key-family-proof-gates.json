@@ -1,0 +1,94 @@
+{
+ "utc": "2026-10-25T23:54:40.777202+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Actual first-layer key family transport, all 176 published-family index offsets, conditional label key agreement and normalized source; final claim remains open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHHashKeyIndices",
+   "source_sha256": "377e41616cc4bb9a528130fb0bf60b90390dd69bd66ad2091f206de465d3c6a2",
+   "olean_sha256": "ffcb69946ca6cedc8f326a401d3830bf5955f312402db77c410e7fe38bbc577b",
+   "public_theorems": 0
+  },
+  {
+   "module": "LHHashKeyIndices_0",
+   "source_sha256": "8e3dc554c625193eeaec131256b090d0b7b20afb9018490e085791347534cba9",
+   "olean_sha256": "fdb14c64bff8f6381c2a613d8b9d3c9ab1909dd51e92474546bf727764632272",
+   "public_theorems": 53
+  },
+  {
+   "module": "LHHashKeyIndices_1",
+   "source_sha256": "7502504edb27286f1d680177b5a6b05d62a9f54d0c57d11506da6ef59ac68a35",
+   "olean_sha256": "d62866ad3cbb056f30adb0d2c8c0bc01afab26081ad8cea03225101fc39be78b",
+   "public_theorems": 53
+  },
+  {
+   "module": "LHHashKeyIndices_2",
+   "source_sha256": "62d4ed7d85bec29c5b7f1bd31152441d1ad2331c4e32688496c0fc807d330559",
+   "olean_sha256": "78eae7ab30043b6d727484399a0a29245d8496265cfda4eb4b7481d5eae2c983",
+   "public_theorems": 53
+  },
+  {
+   "module": "LHHashKeyIndices_3",
+   "source_sha256": "6730f7e688c8cdc4c5d3e5a441edcd1d79cbea48395c509730b2a57d505ab079",
+   "olean_sha256": "d02e10dbd95a8f2a9adf24ad139b05b402c5708688b337e16edbeb69c6752391",
+   "public_theorems": 53
+  },
+  {
+   "module": "LHHashKeyIndices_4",
+   "source_sha256": "af5323008a8ca5224df68e2accea82d5a6c9aa811082d35b1e1cefdd87c251c5",
+   "olean_sha256": "190cbce307efc3b8f7ff48f01bd15ab4df0789ea6dc4bd24087e6e0d880b5997",
+   "public_theorems": 53
+  },
+  {
+   "module": "LHHashKeyIndices_5",
+   "source_sha256": "0716a7cce83b884990cba18b2eb3e0ad1d043cf6e2614292e2a28e7ec6574b0b",
+   "olean_sha256": "285af8519632dd04968d951a825c1a9bf1f79e7cf602f58aaa495b6d12f54f5e",
+   "public_theorems": 53
+  },
+  {
+   "module": "LHHashKeyIndices_6",
+   "source_sha256": "3b1e1cb9ab3caa7b650e8d455044df24340fed6ec0ff45a4d2c83178eaa50c5b",
+   "olean_sha256": "8693344c90476aea416f8f75a7d02b187fec3d67904b5d94d038eb6365a4192b",
+   "public_theorems": 53
+  },
+  {
+   "module": "LHHashKeyIndices_7",
+   "source_sha256": "2516ba4c25b3274f367b4485eba3ebe5f26a15f153e16be7d66e0204afaea70e",
+   "olean_sha256": "189f1fdc638aa1c8c087ab6d66059cdc7b3816f1826550f5357a7981fba85a96",
+   "public_theorems": 21
+  },
+  {
+   "module": "LHHashLabelAgree",
+   "source_sha256": "a77beaabb89e4e30b335e875dc15b0a1c179552e4e124c6fe9c7596f0457d543",
+   "olean_sha256": "3cd94b0a0b8ced205a287f4ac92b64c378a44853f0b8b5ffcbeefe8c4ce65205",
+   "public_theorems": 1669
+  },
+  {
+   "module": "LHHashSource",
+   "source_sha256": "4304c77c2455da18b4d0659cc2dd177899bb7f4dd83fe9b6ee3a4142670efe6c",
+   "olean_sha256": "21842075315a0c1f7dadd0255310058dd4a8cdbd96bd4da89b247f07521b7e1d",
+   "public_theorems": 18
+  },
+  {
+   "module": "LHHashStateKeyFamily",
+   "source_sha256": "970f0099704325736a2b392aef28af72467a86ca6bd695cc87df83758c9d3493",
+   "olean_sha256": "31f97cf75416d4d32ff238c3aa626f6a19f4a0bf6ea5d2006fa0652e331cc351",
+   "public_theorems": 18
+  }
+ ],
+ "public_theorems": 2097,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/hash-key-family-proof-gates.log",
+ "exit_code": 0
+}

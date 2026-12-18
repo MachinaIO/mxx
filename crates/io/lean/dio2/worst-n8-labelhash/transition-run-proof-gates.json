@@ -1,0 +1,40 @@
+{
+ "utc": "2026-10-25T19:41:01.172724+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Actual first transition RHS, switching and Walsh coefficients, and bounded state relation; refreshed invariant and final correctness claim remain open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHTransitionRhsRun",
+   "source_sha256": "db5340b9476395c80d6bec8989a126d4e211a37f8d1bec50918920a5e7d457fa",
+   "olean_sha256": "8ef03260854393562bdeaf27982df1804f738cda786126d68a4f3ee2bc89019c",
+   "public_theorems": 16
+  },
+  {
+   "module": "LHTransitionRun",
+   "source_sha256": "07b40a11fa078e38e4f45716d69372ffb7be4846c618efa00e1b2c132755afba",
+   "olean_sha256": "2289195e7a6dba329cdd5860b96b70e48351fd96a4a91117a0bfe74e640855db",
+   "public_theorems": 6
+  },
+  {
+   "module": "LHTransitionSwitchRun",
+   "source_sha256": "44bda6d61650fc6ecde3512d51178fda7e677f29e11024f5de41f0e44ede1b1a",
+   "olean_sha256": "f291d2c556c757650096289c13ec0da7f57b9d2552487b26d6943861ab334396",
+   "public_theorems": 14
+  }
+ ],
+ "public_theorems": 36,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/transition-run-proof-gates.log",
+ "exit_code": 0
+}

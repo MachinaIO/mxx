@@ -1,0 +1,58 @@
+{
+ "utc": "2026-10-25T21:05:12.350655+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "All eight actual helper refresh outputs closed under the shared new mask; label refresh/payload, invariant assembly and final claim remain open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHHelperIdentities",
+   "source_sha256": "5977470bb596d9b5dd67d176e907c13a3021644b0af0737e4cb8364fc3ba330c",
+   "olean_sha256": "2d3109aad9f48f6aee5ae56008a42739aa995759bcc79b719d4ab8c34fcb77cc",
+   "public_theorems": 8
+  },
+  {
+   "module": "LHHelperObjectLocal",
+   "source_sha256": "c83141745d95ca41ff0364a5bf359589765933a786e83613727b8f6967bb5c4e",
+   "olean_sha256": "52177b01923b3c9a664e491036b27fb78b3098a57a5ad9755723f950e7a32b76",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHHelperRefreshRun",
+   "source_sha256": "b0922764efcb8cb79ddd1dd01c4f577a78f1a0f0630ddeef746899168fecc75e",
+   "olean_sha256": "33a3cd0e4251e84c57825d35a4886db832ba2792c656d989c2bf7c09612eb2f1",
+   "public_theorems": 4
+  },
+  {
+   "module": "LHHelperRowLocal",
+   "source_sha256": "0c55871752b2e3401650635f192e14e77bb1ff54ffd2798634e78b4fe8e9e6ce",
+   "olean_sha256": "b9381be301533e043fba8d757c4e3474ce51fbb70f4e9ffb3330d91ea00ac9cd",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHHelperSourceRun",
+   "source_sha256": "c2ac0922fa4ea8c1e0d9fa57fed464ecdffeaf36b967f21da38f9f2455d12f6f",
+   "olean_sha256": "adb903b6c70c90a19ebc62e239de73e36883e48a06548e3ab9cb4473ab8cb206",
+   "public_theorems": 4
+  },
+  {
+   "module": "LHHelperStepLocal",
+   "source_sha256": "e1274497c51fc019b231fd8f7889d0b188519abb2ced23e1cbe374ef5089ff67",
+   "olean_sha256": "06eb1c4ac9887d42ec9262752228b8d8300f03c376b023d08572a10a220f1314",
+   "public_theorems": 1
+  }
+ ],
+ "public_theorems": 19,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/helper-refresh-run-proof-gates.log",
+ "exit_code": 0
+}

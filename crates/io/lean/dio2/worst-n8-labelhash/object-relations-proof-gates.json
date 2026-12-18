@@ -1,0 +1,94 @@
+{
+ "utc": "2026-10-25T12:59:32.722344+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "All six refreshed object relations with sharp coefficient bound one, on actual step output families; operational premises explicit",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHRefreshStepObject100",
+   "source_sha256": "017d6654eba8692313fc86994e900ba89a82fde2c817c57d41ad00b06252c1a4",
+   "olean_sha256": "0075a04a8f8a49d9ca7363e3e00cda6069a472c41c528638a7420bbf02007254",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshStepObject103",
+   "source_sha256": "28e4970e120623bf17a1df3122ea987e592aa668c4aa201cb3073c0a1c19ea5f",
+   "olean_sha256": "2a170484efbd9daec7c2d2987570c01a2a294b7e497446d7e79bf1a0fc96088f",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshStepObject104",
+   "source_sha256": "d93398f5e574e98400d5ba411de2c726ace0ca6638c76e19b4a0267cdeb7c191",
+   "olean_sha256": "6acdede39f19ffa8b8c0c611fca606e59728cdd52a30f83183b344715786ce70",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshStepObject97",
+   "source_sha256": "d1cfea1a9bd01bf5bee1fc7f5387cee5d832c58cd470242972fde8ce59a8e14b",
+   "olean_sha256": "c7e7accb9a1fbf2d9e9cbf2bae848b2cd9dae6156d78c2976b0bf7c3997978e0",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshStepObject98",
+   "source_sha256": "57320bc5e1d31f922a6170f4dde53d1381f7db2d18010c7c9c539b684d844ca8",
+   "olean_sha256": "c612226b551de7f0fbe9fdac545ae34aa973a29c30b01b77c4c9c0ba6b41f859",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshStepObject99",
+   "source_sha256": "22a29691893a88daae0ac921fe996b5938e7a96126cb9510a44d3c25f0bdc076",
+   "olean_sha256": "04bd4c80ccea960f879c1fa3635f265c7b2f834d581c09ec9c3e7a9a106e2988",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshedObject100",
+   "source_sha256": "54cb08e804561c84a5f2fdc1addf644339b159d5fb484b629f99cd443073fc55",
+   "olean_sha256": "8a719f056f2caffeac162d0231d0b07e5a52bd9bea12175a0512869dc3cb8237",
+   "public_theorems": 2
+  },
+  {
+   "module": "LHRefreshedObject103",
+   "source_sha256": "93cbf06c28c3d3b0e7018605bf08f2c7418b214fe9c64936520876d63c6780c9",
+   "olean_sha256": "e5644f360de5190680e581043727837b181d45a3ed38cce5c962a87373356f5d",
+   "public_theorems": 2
+  },
+  {
+   "module": "LHRefreshedObject104",
+   "source_sha256": "e22951a4ee9a9ebcabb60e22d384c22ce81e3d42008263de40209d0590412c69",
+   "olean_sha256": "322827ec899b838cf40197fbc49abcc479e7b97b9fe17be485951b5bcb9fd2a7",
+   "public_theorems": 2
+  },
+  {
+   "module": "LHRefreshedObject97",
+   "source_sha256": "57ad2d1c5c01492a79ded99fde44116a244c879cd8f6179952354ace2ebf4b5d",
+   "olean_sha256": "d2a225c69f95258ac541a4bfb16f3aa7d22d9171920f7e3811f3b50c3334f65b",
+   "public_theorems": 2
+  },
+  {
+   "module": "LHRefreshedObject98",
+   "source_sha256": "1d818bdc5b0ca4a0bd17b76d6dc9409d0ef24135f0cfa5e4c1b8683fa415207e",
+   "olean_sha256": "a57c704b8269473c40d5ed4be655727bc7bad2c1844cded9a487072c49fc021a",
+   "public_theorems": 2
+  },
+  {
+   "module": "LHRefreshedObject99",
+   "source_sha256": "74dcfda928dd436f96995c441262b078509117b93774c2b7631f2b05b85c936c",
+   "olean_sha256": "0518afb7c88c9d7e56b3f511bb31aef7b406929cd28574ce920159eeee536731",
+   "public_theorems": 2
+  }
+ ],
+ "public_theorems": 18,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/object-relations-proof-gates.log",
+ "exit_code": 0
+}

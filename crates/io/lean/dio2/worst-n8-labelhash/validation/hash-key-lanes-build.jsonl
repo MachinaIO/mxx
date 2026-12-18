@@ -1,0 +1,87 @@
+{"module": "IRRel", "status": "pass", "cached": true}
+{"module": "IRIterRuns", "status": "pass", "cached": true}
+{"module": "IRExpr", "status": "pass", "cached": true}
+{"module": "PrimitivesNegacyclic", "status": "pass", "cached": true}
+{"module": "IRScopeSpec", "status": "pass", "cached": true}
+{"module": "IRCost", "status": "pass", "cached": true}
+{"module": "IRRegression", "status": "pass", "cached": true}
+{"module": "PrimitivesReduction", "status": "pass", "cached": true}
+{"module": "MxxIR", "status": "pass", "cached": true}
+{"module": "PrimitivesMatrix", "status": "pass", "cached": true}
+{"module": "PrimitivesBounds", "status": "pass", "cached": true}
+{"module": "PrimitivesPreimage", "status": "pass", "cached": true}
+{"module": "PrimitivesRadix", "status": "pass", "cached": true}
+{"module": "PrimitivesCrtRadix", "status": "pass", "cached": true}
+{"module": "PrimitivesSampling", "status": "pass", "cached": true}
+{"module": "PrimitivesCrtDecomposition", "status": "pass", "cached": true}
+{"module": "MxxPrimitives", "status": "pass", "cached": true}
+{"module": "RuntimePrimitives", "status": "pass", "cached": true}
+{"module": "RuntimeMatrixOps", "status": "pass", "cached": true}
+{"module": "RuntimeHash", "status": "pass", "cached": true}
+{"module": "RuntimeModulusSwitch", "status": "pass", "cached": true}
+{"module": "ExponentIterate", "status": "pass", "cached": true}
+{"module": "RuntimeSampling", "status": "pass", "cached": true}
+{"module": "RuntimeLemmas", "status": "pass", "cached": true}
+{"module": "MxxRuntime", "status": "pass", "cached": true}
+{"module": "RuntimeProbability", "status": "pass", "cached": true}
+{"module": "ExponentAutomorphism", "status": "pass", "cached": true}
+{"module": "ExponentScale", "status": "pass", "cached": true}
+{"module": "ExponentSampling", "status": "pass", "cached": true}
+{"module": "Stage_obfuscate_Part_0", "status": "pass", "cached": true}
+{"module": "RuntimeGaussian", "status": "pass", "cached": true}
+{"module": "ExponentEncoding", "status": "pass", "cached": true}
+{"module": "ExponentRuntime", "status": "pass", "cached": true}
+{"module": "Stage_obfuscate_Part_1", "status": "pass", "cached": true}
+{"module": "RuntimeSubGaussian", "status": "pass", "cached": true}
+{"module": "ExponentGadget", "status": "pass", "cached": true}
+{"module": "ExponentDecode", "status": "pass", "cached": true}
+{"module": "GenPbc", "status": "pass", "cached": true}
+{"module": "GenIface", "status": "pass", "cached": true}
+{"module": "Stage_obfuscate_Part_2", "status": "pass", "cached": true}
+{"module": "RuntimeHeuristics", "status": "pass", "cached": true}
+{"module": "ExponentStacking", "status": "pass", "cached": true}
+{"module": "TopCrtGeneric", "status": "pass", "cached": true}
+{"module": "Stage_obfuscate_Part_3", "status": "pass", "cached": true}
+{"module": "ExponentLut", "status": "pass", "cached": true}
+{"module": "GenDecode", "status": "pass", "cached": true}
+{"module": "Stage_obfuscate", "status": "pass", "cached": true}
+{"module": "ExponentPublic", "status": "pass", "cached": true}
+{"module": "ExponentDynamic", "status": "pass", "cached": true}
+{"module": "GenRel", "status": "pass", "cached": true}
+{"module": "ExponentFunctional", "status": "pass", "cached": true}
+{"module": "ExponentErrorForm", "status": "pass", "cached": true}
+{"module": "GenLoop", "status": "pass", "cached": true}
+{"module": "GenKey", "status": "pass", "cached": true}
+{"module": "ExponentMaskForm", "status": "pass", "cached": true}
+{"module": "ExponentPairing", "status": "pass", "cached": true}
+{"module": "ExponentDecomp", "status": "pass", "cached": true}
+{"module": "ExponentCellStep", "status": "pass", "cached": true}
+{"module": "ExponentH2", "status": "pass", "cached": true}
+{"module": "ExponentRefresh", "status": "pass", "cached": true}
+{"module": "GenFinal", "status": "pass", "cached": true}
+{"module": "LHColumn", "status": "pass", "cached": true}
+{"module": "LHColumn2", "status": "pass", "cached": true}
+{"module": "LHLanes_Stage_obfuscate_0", "status": "pass", "cached": true}
+{"module": "LHLanes_Stage_obfuscate_1", "status": "pass", "cached": true}
+{"module": "LHLanes_Stage_obfuscate_2", "status": "pass", "cached": true}
+{"module": "LHLanes_Stage_obfuscate_3", "status": "pass", "cached": true}
+{"module": "LHLanes_Stage_obfuscate_4", "status": "pass", "cached": true}
+{"module": "LHSums_Stage_obfuscate_0", "status": "pass", "cached": true}
+{"module": "LHSums_Stage_obfuscate_1", "status": "pass", "cached": true}
+{"module": "LHLanes_Stage_obfuscate_hash_3", "status": "pass", "seconds": 9.9, "errors": []}
+{"module": "LHLanes_Stage_obfuscate_hash_2", "status": "pass", "seconds": 9.9, "errors": []}
+{"module": "LHLanes_Stage_obfuscate_hash_0", "status": "pass", "seconds": 9.9, "errors": []}
+{"module": "LHLanes_Stage_obfuscate_hash_1", "status": "pass", "seconds": 10.0, "errors": []}
+{"module": "LHLanes_Stage_obfuscate_hash_5", "status": "pass", "seconds": 12.3, "errors": []}
+{"module": "LHLanes_Stage_obfuscate_hash_4", "status": "pass", "seconds": 12.9, "errors": []}
+{"module": "LHLanes_Stage_obfuscate_hash_7", "status": "pass", "seconds": 12.7, "errors": []}
+{"module": "LHLanes_Stage_obfuscate_hash_6", "status": "pass", "seconds": 13.1, "errors": []}
+{"module": "LHLanes_Stage_obfuscate_hash_8", "status": "pass", "seconds": 16.2, "errors": []}
+{"module": "LHLanes_Stage_obfuscate_hash_11", "status": "pass", "seconds": 16.6, "errors": []}
+{"module": "LHLanes_Stage_obfuscate_hash_10", "status": "pass", "seconds": 17.2, "errors": []}
+{"module": "LHLanes_Stage_obfuscate_hash_9", "status": "pass", "seconds": 17.6, "errors": []}
+{"module": "LHLanes_Stage_obfuscate", "status": "pass", "cached": true}
+{"module": "LHLanes_Stage_obfuscate_hash_14", "status": "pass", "seconds": 8.3, "errors": []}
+{"module": "LHLanes_Stage_obfuscate_hash_12", "status": "pass", "seconds": 11.8, "errors": []}
+{"module": "LHLanes_Stage_obfuscate_hash_13", "status": "pass", "seconds": 11.2, "errors": []}
+{"module": "LHHashKeyLanes", "status": "pass", "seconds": 5.3, "errors": []}

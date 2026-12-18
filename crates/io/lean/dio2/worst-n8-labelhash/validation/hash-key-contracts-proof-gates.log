@@ -1,0 +1,33 @@
+batch 0: pass (30 modules)
+30 modules pass the gate, 0 rejected, 926 theorems
+ULE LHHashLabelKeys_0 40
+GATE_MODULE LHHashLabelKeys_1 40
+GATE_MODULE LHHashLabelKeys_2 40
+GATE_MODULE LHHashLabelKeys_3 40
+GATE_MODULE LHHashLabelKeys_4 40
+GATE_MODULE LHHashLabelKeys_5 10
+GATE_MODULE LHHashSelectValue 1
+GATE_MODULE LHHashStateAgree 277
+GATE_MODULE LHHashStateKeys 0
+GATE_MODULE LHHashStateKeys_0 3
+GATE_MODULE LHHashStateSites 0
+GATE_MODULE LHHashStateSites_0 6
+GATE_MODULE LHLanes_Stage_obfuscate_hash_0 30
+GATE_MODULE LHLanes_Stage_obfuscate_hash_1 30
+GATE_MODULE LHLanes_Stage_obfuscate_hash_10 30
+GATE_MODULE LHLanes_Stage_obfuscate_hash_11 30
+GATE_MODULE LHLanes_Stage_obfuscate_hash_12 30
+GATE_MODULE LHLanes_Stage_obfuscate_hash_13 30
+GATE_MODULE LHLanes_Stage_obfuscate_hash_14 6
+GATE_MODULE LHLanes_Stage_obfuscate_hash_2 30
+GATE_MODULE LHLanes_Stage_obfuscate_hash_3 30
+GATE_MODULE LHLanes_Stage_obfuscate_hash_4 30
+GATE_MODULE LHLanes_Stage_obfuscate_hash_5 30
+GATE_MODULE LHLanes_Stage_obfuscate_hash_6 30
+GATE_MODULE LHLanes_Stage_obfuscate_hash_7 30
+GATE_MODULE LHLanes_Stage_obfuscate_hash_8 30
+GATE_MODULE LHLanes_Stage_obfuscate_hash_9 30
+GATE_MODULE LHMatrixDigits 3
+GATE_PASS roots=926 axioms=[propext, Quot.sound, Classical.choice]
+
+EXIT 0

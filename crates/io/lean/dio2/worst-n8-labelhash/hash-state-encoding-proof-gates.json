@@ -1,0 +1,40 @@
+{
+ "utc": "2026-10-25T22:53:18.806218+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Actual 12-step first encrypted hash layer, uniform 1600-member family and initial execution operands; final correctness remains open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHHashStateEncoding",
+   "source_sha256": "2283ee1831bfb9f17adc3785c4cab63f9fd610484969c054a970e88396512a67",
+   "olean_sha256": "d1517217e206ab5f744f7896c40dded35154c657accf56b94068ac5761d8c20f",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashStateFamily",
+   "source_sha256": "b694ddd6b2ada6070c8909348018f2373cca77375981380aa7c6955daf957410",
+   "olean_sha256": "a5b9711b7aeda733f0764092bbe1d03fc8e333b0f9679e0d0c81dfd188a44348",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHHashStateRun",
+   "source_sha256": "6212fd4afc8ef96637375a9badb2de63a997fec3ce2ed18a61931415b31f1ea4",
+   "olean_sha256": "4c715c8e020ecc9e97e9ea5b78089dadb1024acfb877c7869a79a41c9b4b7c0c",
+   "public_theorems": 3
+  }
+ ],
+ "public_theorems": 16,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/hash-state-encoding-proof-gates.log",
+ "exit_code": 0
+}

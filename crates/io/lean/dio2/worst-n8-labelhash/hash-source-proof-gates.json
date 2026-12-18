@@ -1,0 +1,40 @@
+{
+ "utc": "2026-10-25T23:51:34.120082+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Actual 220-step conditional label key agreement and inverse-256 source row multiplication; actual lane transport, decoder 99 and final correctness remain open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHHashLabelAgree",
+   "source_sha256": "a77beaabb89e4e30b335e875dc15b0a1c179552e4e124c6fe9c7596f0457d543",
+   "olean_sha256": "3cd94b0a0b8ced205a287f4ac92b64c378a44853f0b8b5ffcbeefe8c4ce65205",
+   "public_theorems": 1669
+  },
+  {
+   "module": "LHHashSource",
+   "source_sha256": "4304c77c2455da18b4d0659cc2dd177899bb7f4dd83fe9b6ee3a4142670efe6c",
+   "olean_sha256": "21842075315a0c1f7dadd0255310058dd4a8cdbd96bd4da89b247f07521b7e1d",
+   "public_theorems": 18
+  },
+  {
+   "module": "LHMatrixDigits",
+   "source_sha256": "29359300c61758c82080f1a682d123c9bee15509b9ec25a248b386fe7310f975",
+   "olean_sha256": "39b84bb5351723ce5342f5beca7acdf71ec85a6896e4e8860e1dbff8774fe5bb",
+   "public_theorems": 3
+  }
+ ],
+ "public_theorems": 1690,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/hash-source-proof-gates.log",
+ "exit_code": 0
+}

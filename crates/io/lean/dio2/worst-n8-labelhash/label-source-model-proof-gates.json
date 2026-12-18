@@ -1,0 +1,58 @@
+{
+ "utc": "2026-10-26T00:16:09.526838+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Actual normalized label source model and source wires; raw payload retained; final correctness remains open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHHashLabelRun",
+   "source_sha256": "747bf3900b0e992d18e035dc8d195a7521d6c03c3b832e823188aa575b8e6cad",
+   "olean_sha256": "5ab44413524e36cc06bebf7fcba786dfd68b12a3cdde6c4749b3736160fbb8f0",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashOffsetRead",
+   "source_sha256": "040f8e9f60b2d938b02850b9a8c5370437c36495b64f8818e36338ec72911b14",
+   "olean_sha256": "6b9e41ce90487b1308acd6fd9221d83ccfc861ebb59f914424cd828a152a4b57",
+   "public_theorems": 2
+  },
+  {
+   "module": "LHHashPublishedRaw",
+   "source_sha256": "08fc15024bbaa106b0ad880969ca9279483d4b85115b1102ccdd68d27f92bb24",
+   "olean_sha256": "f4fc600ec49147cc66c0443ef329d330c54b1eed09d726a0b3daaf154fc4a3cf",
+   "public_theorems": 37
+  },
+  {
+   "module": "LHHashSourceKey",
+   "source_sha256": "744baeaffe4a5935cf260100d36e6b17e81854d99e6385d00667e32a5fafe6ba",
+   "olean_sha256": "186640fc8fc4096ca06afbb4ab635b85959f97ff2dbe3879da6805de19d646c4",
+   "public_theorems": 20
+  },
+  {
+   "module": "LHLabelSourceModel",
+   "source_sha256": "cea70448abe3f71c6f943e810fc9dce06d19c39d1b3639e3fa378abc9493137b",
+   "olean_sha256": "cd90074998789feec9b57daa3f9ad71e5fa1da7321738a8f25706efb063c673b",
+   "public_theorems": 2
+  },
+  {
+   "module": "LHLabelSourceWire",
+   "source_sha256": "ea9079ba1c51b16ea1ca166d991e662f54c6a40db6abd6a51f056bd2753b7d24",
+   "olean_sha256": "d8ca8cd8b69a828a618c3ad29b8b49300935ed467569dd7f0bb8be75e21c7d46",
+   "public_theorems": 14
+  }
+ ],
+ "public_theorems": 87,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/label-source-model-proof-gates.log",
+ "exit_code": 0
+}

@@ -1,0 +1,108 @@
+{"module": "IRRel", "status": "pass", "seconds": 0.2, "errors": []}
+{"module": "IRIterRuns", "status": "pass", "seconds": 0.2, "errors": []}
+{"module": "IRExpr", "status": "pass", "seconds": 0.2, "errors": []}
+{"module": "IRScopeSpec", "status": "pass", "seconds": 0.2, "errors": []}
+{"module": "IRRegression", "status": "pass", "seconds": 0.2, "errors": []}
+{"module": "IRCost", "status": "pass", "seconds": 1.1, "errors": []}
+{"module": "PrimitivesNegacyclic", "status": "pass", "seconds": 1.7, "errors": []}
+{"module": "MxxIR", "status": "pass", "seconds": 0.9, "errors": []}
+{"module": "PrimitivesReduction", "status": "pass", "seconds": 1.5, "errors": []}
+{"module": "PrimitivesMatrix", "status": "pass", "seconds": 1.4, "errors": []}
+{"module": "PrimitivesBounds", "status": "pass", "seconds": 2.1, "errors": []}
+{"module": "PrimitivesRadix", "status": "pass", "seconds": 1.5, "errors": []}
+{"module": "PrimitivesPreimage", "status": "pass", "seconds": 1.7, "errors": []}
+{"module": "PrimitivesCrtRadix", "status": "pass", "seconds": 2.2, "errors": []}
+{"module": "PrimitivesSampling", "status": "pass", "seconds": 1.4, "errors": []}
+{"module": "PrimitivesCrtDecomposition", "status": "pass", "seconds": 1.8, "errors": []}
+{"module": "MxxPrimitives", "status": "pass", "seconds": 1.2, "errors": []}
+{"module": "RuntimePrimitives", "status": "pass", "seconds": 2.9, "errors": []}
+{"module": "RuntimeHash", "status": "pass", "seconds": 1.6, "errors": []}
+{"module": "RuntimeMatrixOps", "status": "pass", "seconds": 2.3, "errors": []}
+{"module": "RuntimeAllCoefficients", "status": "pass", "seconds": 1.6, "errors": []}
+{"module": "RuntimeSampling", "status": "pass", "seconds": 2.1, "errors": []}
+{"module": "RuntimeModulusSwitch", "status": "pass", "seconds": 2.6, "errors": []}
+{"module": "MxxRuntime", "status": "pass", "seconds": 1.5, "errors": []}
+{"module": "Backend", "status": "pass", "seconds": 1.7, "errors": []}
+{"module": "Ideal", "status": "pass", "seconds": 1.8, "errors": []}
+{"module": "Requirement_0", "status": "pass", "seconds": 1.9, "errors": []}
+{"module": "Ideal_Facts", "status": "pass", "seconds": 1.8, "errors": []}
+{"module": "Requirement_0_Facts", "status": "pass", "seconds": 2.3, "errors": []}
+{"module": "Stage_hash_keys_first", "status": "fail", "seconds": 29.3, "errors": ["crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_first.lean:1012:50: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_first.lean:1117:51: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_first.lean:1129:51: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_first.lean:1141:51: error: Function expected at"]}
+{"module": "Claim", "status": "skip-dependency", "dependency": "Stage_hash_keys_first"}
+{"module": "Stage_hash_keys_first_Facts", "status": "skip-dependency", "dependency": "Stage_hash_keys_first"}
+{"module": "Stage_hash_keys_Part_0", "status": "fail", "seconds": 86.0, "errors": ["crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:41349:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:42546:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:42612:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:42636:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:42690:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:42714:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:42768:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:42792:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:43977:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:45174:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:45216:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:45240:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:45270:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:45294:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:45324:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:45348:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:46533:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:47730:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:47772:26: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_hash_keys_Part_0.lean:47796:26: error: Function expected at"]}
+{"module": "Stage_hash_keys_Part_1", "status": "skip-dependency", "dependency": "Stage_hash_keys_Part_0"}
+{"module": "Stage_hash_keys", "status": "skip-dependency", "dependency": "Stage_hash_keys_Part_0"}
+{"module": "Stage_hash_keys_Facts", "status": "skip-dependency", "dependency": "Stage_hash_keys_Part_0"}
+{"module": "Stage_obfuscate_Part_0", "status": "pass", "seconds": 90.7, "errors": []}
+{"module": "Stage_evaluate_Part_0", "status": "pass", "seconds": 90.8, "errors": []}
+{"module": "Stage_obfuscate_Part_1", "status": "pass", "seconds": 74.3, "errors": []}
+{"module": "Stage_obfuscate", "status": "pass", "seconds": 1.5, "errors": []}
+{"module": "Stage_evaluate_Part_1", "status": "fail", "seconds": 125.5, "errors": ["crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_evaluate_Part_1.lean:159:51: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_evaluate_Part_1.lean:320:51: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_evaluate_Part_1.lean:332:51: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_evaluate_Part_1.lean:344:51: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_evaluate_Part_1.lean:405:51: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_evaluate_Part_1.lean:475:51: error: Function expected at", "crates/io/lean/dio2/worst-n8-labelhash/generated/Stage_evaluate_Part_1.lean:518:51: error: Function expected at"]}
+{"module": "Stage_evaluate_Part_2", "status": "skip-dependency", "dependency": "Stage_evaluate_Part_1"}
+{"module": "Stage_evaluate_Part_3", "status": "skip-dependency", "dependency": "Stage_evaluate_Part_1"}
+{"module": "Stage_evaluate_Part_4", "status": "skip-dependency", "dependency": "Stage_evaluate_Part_1"}
+{"module": "Stage_evaluate_Part_5", "status": "skip-dependency", "dependency": "Stage_evaluate_Part_1"}
+{"module": "Stage_evaluate", "status": "skip-dependency", "dependency": "Stage_evaluate_Part_1"}
+{"module": "Stage_evaluate_Facts_Part_0", "status": "skip-dependency", "dependency": "Stage_evaluate_Part_1"}
+{"module": "Stage_evaluate_Facts_Part_1", "status": "skip-dependency", "dependency": "Stage_evaluate_Part_1"}
+{"module": "Stage_evaluate_Facts_Part_2", "status": "skip-dependency", "dependency": "Stage_evaluate_Part_1"}
+{"module": "Stage_evaluate_Facts_Part_3", "status": "skip-dependency", "dependency": "Stage_evaluate_Part_1"}
+{"module": "Stage_evaluate_Facts", "status": "skip-dependency", "dependency": "Stage_evaluate_Part_1"}
+{"module": "Stage_obfuscate_Facts_Part_0", "status": "pass", "seconds": 73.4, "errors": []}
+{"module": "Stage_obfuscate_Facts_Part_1", "status": "pass", "seconds": 32.9, "errors": []}
+{"module": "Stage_obfuscate_Facts", "status": "pass", "seconds": 1.7, "errors": []}
+{"module": "PrimitivesNegacyclic", "status": "pass", "cached": true}
+{"module": "IRRel", "status": "pass", "cached": true}
+{"module": "IRIterRuns", "status": "pass", "cached": true}
+{"module": "IRExpr", "status": "pass", "cached": true}
+{"module": "PrimitivesReduction", "status": "pass", "cached": true}
+{"module": "IRScopeSpec", "status": "pass", "cached": true}
+{"module": "IRCost", "status": "pass", "cached": true}
+{"module": "IRRegression", "status": "pass", "cached": true}
+{"module": "PrimitivesMatrix", "status": "pass", "cached": true}
+{"module": "MxxIR", "status": "pass", "cached": true}
+{"module": "PrimitivesBounds", "status": "pass", "cached": true}
+{"module": "PrimitivesPreimage", "status": "pass", "cached": true}
+{"module": "PrimitivesRadix", "status": "pass", "cached": true}
+{"module": "PrimitivesCrtRadix", "status": "pass", "cached": true}
+{"module": "PrimitivesSampling", "status": "pass", "cached": true}
+{"module": "PrimitivesCrtDecomposition", "status": "pass", "cached": true}
+{"module": "MxxPrimitives", "status": "pass", "cached": true}
+{"module": "RuntimePrimitives", "status": "pass", "cached": true}
+{"module": "RuntimeMatrixOps", "status": "pass", "cached": true}
+{"module": "RuntimeHash", "status": "pass", "cached": true}
+{"module": "RuntimeModulusSwitch", "status": "pass", "cached": true}
+{"module": "RuntimeAllCoefficients", "status": "pass", "cached": true}
+{"module": "RuntimeSampling", "status": "pass", "cached": true}
+{"module": "MxxRuntime", "status": "pass", "cached": true}
+{"module": "Backend", "status": "pass", "cached": true}
+{"module": "Requirement_0", "status": "pass", "cached": true}
+{"module": "Ideal", "status": "pass", "cached": true}
+{"module": "Requirement_0_Facts", "status": "pass", "cached": true}
+{"module": "Ideal_Facts", "status": "pass", "cached": true}
+{"module": "Stage_hash_keys_first", "status": "pass", "seconds": 31.5, "errors": []}
+{"module": "Stage_hash_keys_first_Facts", "status": "pass", "seconds": 25.7, "errors": []}
+{"module": "Stage_hash_keys_Part_0", "status": "pass", "seconds": 85.8, "errors": []}
+{"module": "Stage_obfuscate_Part_0", "status": "pass", "seconds": 91.7, "errors": []}
+{"module": "Stage_evaluate_Part_0", "status": "pass", "seconds": 92.8, "errors": []}
+{"module": "Stage_hash_keys_Part_1", "status": "pass", "seconds": 20.2, "errors": []}
+{"module": "Stage_hash_keys", "status": "pass", "seconds": 1.6, "errors": []}
+{"module": "Stage_hash_keys_Facts", "status": "pass", "seconds": 34.3, "errors": []}
+{"module": "Stage_obfuscate_Part_1", "status": "pass", "seconds": 76.6, "errors": []}
+{"module": "Stage_obfuscate", "status": "pass", "seconds": 1.5, "errors": []}
+{"module": "Stage_evaluate_Part_1", "status": "pass", "seconds": 123.6, "errors": []}
+{"module": "Stage_obfuscate_Facts_Part_0", "status": "pass", "seconds": 74.7, "errors": []}
+{"module": "Stage_evaluate_Part_2", "status": "pass", "seconds": 48.8, "errors": []}
+{"module": "Stage_obfuscate_Facts_Part_1", "status": "pass", "seconds": 35.0, "errors": []}
+{"module": "Stage_obfuscate_Facts", "status": "pass", "seconds": 1.7, "errors": []}
+{"module": "Stage_evaluate_Part_3", "status": "pass", "seconds": 75.8, "errors": []}
+{"module": "Stage_evaluate_Part_4", "status": "pass", "seconds": 74.3, "errors": []}
+{"module": "Stage_evaluate_Part_5", "status": "pass", "seconds": 8.2, "errors": []}
+{"module": "Stage_evaluate", "status": "pass", "seconds": 1.5, "errors": []}
+{"module": "Claim", "status": "pass", "seconds": 2.3, "errors": []}
+{"module": "Stage_evaluate_Facts_Part_0", "status": "pass", "seconds": 102.3, "errors": []}
+{"module": "Stage_evaluate_Facts_Part_1", "status": "pass", "seconds": 66.7, "errors": []}
+{"module": "Stage_evaluate_Facts_Part_2", "status": "pass", "seconds": 83.3, "errors": []}
+{"module": "Stage_evaluate_Facts_Part_3", "status": "pass", "seconds": 46.3, "errors": []}
+{"module": "Stage_evaluate_Facts", "status": "pass", "seconds": 1.8, "errors": []}

@@ -1,0 +1,226 @@
+{
+ "utc": "2026-10-25T20:10:50.554665+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Actual published preimage transport and connected decoder assemblies; source equations, label hash, and final claim remain open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHDecColRun100",
+   "source_sha256": "280cc0e68eaf23f3d4d4f0a8885e61065eb1859c8a60058c297082706b85847e",
+   "olean_sha256": "6d8604ba37f33d933e33e3d43b71731c0027a6521a68b5a9f316408c3bbe47eb",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecColRun103",
+   "source_sha256": "c474cfb3d624c12a42a0610256b97f7c7016280ebcaba1ebdfed88efb222c081",
+   "olean_sha256": "4a22241d86b2b6e8f9eaf82d945d35424804d1ad4d023f338445b2ea1995f986",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecColRun104",
+   "source_sha256": "c101bb1d812e15e74e55f7ee17c4d0ab9e0e30f683bea04fa0bbea55092d2c5f",
+   "olean_sha256": "737212f5eaf7d03b40d4f8021661e4ac0b29ec75d59261de6666eafffa4fdc39",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecColRun353",
+   "source_sha256": "b0054c02b3bb22ea2d615f850583840751a4101aa214f9287741297c20e5dca1",
+   "olean_sha256": "b3c2aa1ad83d840920b7ffb0238dccfe5896b30d8419b69f69f389fb72201fc0",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecColRun97",
+   "source_sha256": "53ffcfc714ab736accd9af2f3d050c7c06fcd3f7d5517f39f32d8112d4194947",
+   "olean_sha256": "437809b685737e0f200beab1ec9268372834d1c1f571eb6b48ce0d0a9427bef9",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecColRun98",
+   "source_sha256": "69a3173e4d10d6ff684e92bfe47e7cf80bd63f683cfac1d9cf31a61aa4309144",
+   "olean_sha256": "f7ea284dfff4567d3c5fced0d387a3041b1b5884d0988aefa2c3c334b2a5783f",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecColRun99",
+   "source_sha256": "6511541c25a8d5a09e8d44f10d9f1a88a47cdede76ac7a4b4ef4d4237df8e66a",
+   "olean_sha256": "f98789fba84635d6bf6088482386aadbe71d5527e72d51f06ab1f4977c64ff65",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowRun100",
+   "source_sha256": "05b87dee3ad82cfb869882c07e4f46cd2cbc80a19280e9e7f6007d9ec0a91033",
+   "olean_sha256": "76ea61228fca5ea67b8550a058c3bc9b266c27076e3a284fd6785e29ceaff315",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowRun103",
+   "source_sha256": "c6fe4748a52754bdc475868b6c3343d33ae0784570dbfceb30c160e48b9f637b",
+   "olean_sha256": "3da75b1bea2ec4f1cb0fb4426f71c9a86a449449f6c968482556443bffd668c4",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowRun104",
+   "source_sha256": "9a8e88bbdc4298ad62cf5d3946fe39a253fa52547407b2c9c3fbb4da4dd6f162",
+   "olean_sha256": "908e3a59d8b6afa07dc97d7512e2ce8272b8f7e60cfca74923b35c0672bd99ec",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowRun353",
+   "source_sha256": "b8c59b99f08dbe6977dbe51aef48fe160b4e1b5ff0d89a7eeccdf72809ebb36e",
+   "olean_sha256": "3a70ee1c866f0fdfc1b35e19dbf0447a35ba28c4adde5b515e331109d3f3baa9",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowRun97",
+   "source_sha256": "0961acebfe93bb08f67f822910f81a04dc3497042d51eb63bd24f08998191f0a",
+   "olean_sha256": "9e4f62681cfebb1f2789472c1455400d3de11791bb6b8e3bd156cbc2f99b0cc8",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowRun98",
+   "source_sha256": "fd08243ad10687b679bb8feb332f98444ae50a9574c46408fbf4ba9878e7743b",
+   "olean_sha256": "c37b7f331d31ad1410c5ed2336e929ca79333b8b4821accbec02631657aef2d7",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowRun99",
+   "source_sha256": "fe6fb130a85a2dfe35d04f21a86df0f04cad097a91062e1ed2e621682e1d5112",
+   "olean_sha256": "b8cd63c6ffc02b0fb76295d7f8b6b5ece20782d6e4b631f36858ffe347343470",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHPreimageRun100",
+   "source_sha256": "9d5de05145af33caeb3d4270d819cc3f42325704c71fc1c299828f0024704bda",
+   "olean_sha256": "85e110d7ccae3025a03805095f6a7dd467f01ec827612f1c0040294a99eca6b3",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHPreimageRun103",
+   "source_sha256": "112564e44d5029ad80cf62513255822cd2d1bbd9ffcf2061448fea9f4203e261",
+   "olean_sha256": "37ab26bbc8ec1e965e594e843ac041f9f110e667d245a2d69ab5e96f174dbcd3",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHPreimageRun104",
+   "source_sha256": "446421b9ff5fac617b1a14f4492e111296d287d0f9a574094f965fb29442ae4f",
+   "olean_sha256": "555ff547ed1be6c1b1da07115bc11d08d8fc2a56bb598dd87dc52bb4dc1fc6fb",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHPreimageRun353",
+   "source_sha256": "9d8b0c9a2fcf2efd8cc97dafb08cf7d0dc7cfb5d5c189546627a1e855d8f14b0",
+   "olean_sha256": "2720c7ab0c6f14c38f84efeae6704eb92b0a9e10025d1b4cd44d453c128a07b7",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHPreimageRun97",
+   "source_sha256": "b37b8c7bdc9f1092142df16876781b85582713b91e56ebf4e97d9aa197e6d32a",
+   "olean_sha256": "eab7ebf1ff4dc6d348b977448f581cefb4027174f65dae784fdb65ce8f49e6bf",
+   "public_theorems": 10
+  },
+  {
+   "module": "LHPreimageRun98",
+   "source_sha256": "df8d8fcd4c4ef6e4783683f256f1fd2ca0592a5e89267385388ae86f155ca020",
+   "olean_sha256": "fcf329f76594faf253b6f288a7ae22b9d0cfd45e8c4d67048814e64bdf12890c",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHPreimageRun99",
+   "source_sha256": "43849402f0ee40eba21241269337d098a7bbe552d5660e130100afb39b48043f",
+   "olean_sha256": "ed40c081323f4d7fb2e7ad40474583b67b8c5359617b41f1f3a1502e957ff2bf",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHRefreshStepObjectRun100",
+   "source_sha256": "aeb1e108967e3b24b6b9572567f33317ffe5c00e3bab5e73767116a42e776095",
+   "olean_sha256": "e43dc26d7bac7cbcb6f43e811fa24c364267ac4671b67fa8c0fef382e989701b",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshStepObjectRun103",
+   "source_sha256": "74ca7ca6d923791399a6f0c65669ea627f7d2fb18c03420137e1b848848eb576",
+   "olean_sha256": "b090f547c9278c0c219520f0b214a20f5c5efe335ae00f123ff7b91227cea782",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshStepObjectRun104",
+   "source_sha256": "251160c182becf87af9b495aaaf79911250455cf89f5c1f32b9d58113861790b",
+   "olean_sha256": "31535df717318220d89aa89399b89bb9359eae51a6c108331a501c08e106eaaf",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshStepObjectRun97",
+   "source_sha256": "675bf433d720acfee309f41feff0e4ca22521cac68524f2344f457d1c477c833",
+   "olean_sha256": "5aa13b58781762ea6b6e91be89ba9702051059c7edbba640f69ea0afb6ca102f",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshStepObjectRun98",
+   "source_sha256": "a701c37ffadf58bb3337cb44d2bcd6cac00cbc78bc3f2f8c16a5ab406220c370",
+   "olean_sha256": "8e0d5e5e6bc7af9a1a653cf730000180e6c6411097d62df7bcf9082887c10193",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshStepObjectRun99",
+   "source_sha256": "9b8bf727aa33c06b3b9b5d0db513e6e4cd44b26ef1b9aefdc6d8c64e5dee3bbe",
+   "olean_sha256": "0a2d6223e3383d8f2378ec529930c394936e83a5f0e49a169bbf35efa64d9cd5",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshedHintRun",
+   "source_sha256": "fd74dab0a8d955379310ae8a5b21cf793dabc5da76726c491236428f21c613e6",
+   "olean_sha256": "26f973491b60c90ee564adfd2fbdfb37a5465104515f8125923bac8a2621adf7",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshedObjectRun100",
+   "source_sha256": "1214e5a63c3f76a9ff18cf2a266cd7db9c84df6a2d9c1dfed97617143e99f148",
+   "olean_sha256": "8889c378ab30be5051ee448c3e133614c6edc644f418503a55fe4d9d90b7026e",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshedObjectRun103",
+   "source_sha256": "94c6fcb303f1df97e097df5be2216e7431cef01ccc757324a72c3ec96fe32976",
+   "olean_sha256": "377c355a7d091254d9592aa5769c3efe8bec9a3382c0243742a4404dede098e3",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshedObjectRun104",
+   "source_sha256": "313d0c2914305060c21b9675dbaf7f72a8cc5591f31790d7128cae5920a08a0d",
+   "olean_sha256": "d4ec54ff2294fc381f7b2594c87f0626d94cc9bf086814ce48ff1c7f3bf7a91d",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshedObjectRun97",
+   "source_sha256": "454a960bc9f441826f3cfba197f81810185943999fabee7ce41dc2e2ed424b1d",
+   "olean_sha256": "a706904698d257c88d1e4ff7131d54d6abd1c131ac40b040f697ba4c527fd40b",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshedObjectRun98",
+   "source_sha256": "1340ea895c8629a8ee48744ce88182978f0bcfd6e71012f6881723b5ef4c0768",
+   "olean_sha256": "c3075ee4e46b7ab546e621f7a7ae76838f70d68575f8fac591a4cebac8956d1d",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshedObjectRun99",
+   "source_sha256": "97570a37db0780a69467db9fa4e6370da16339ebf33d480a53357c128f88642b",
+   "olean_sha256": "85d283fada96081c685d9b1fedba8426574b2e3a88283c042f98e1cb384e4446",
+   "public_theorems": 1
+  }
+ ],
+ "public_theorems": 109,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/preimage-run-proof-gates.log",
+ "exit_code": 0
+}

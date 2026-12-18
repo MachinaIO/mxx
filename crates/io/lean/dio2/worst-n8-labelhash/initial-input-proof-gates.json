@@ -1,0 +1,70 @@
+{
+ "utc": "2026-10-25T18:56:18.050082+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Initial ciphertext relations, bounded sampled scalar masks, and complete initial refreshInput transported through the actual run; refreshed invariant and final claim remain open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHInitialArtifacts",
+   "source_sha256": "377733045f7c447cbc4e518b30d729c42c7841a5bc42101d28d012459c64fecf",
+   "olean_sha256": "4fce9f587965cb7ab0b41b76f549aa221ca5d84a2db8100dbf954a0c18353c1b",
+   "public_theorems": 13
+  },
+  {
+   "module": "LHInitialEncoding",
+   "source_sha256": "a2d0917a61fea38da3dab5472244fa66a7fb71cbf9cb8d1c92b073b2504b0f6a",
+   "olean_sha256": "442f97ffac41394ba1be07296f9c765afaa08ecd65f96368130d3c8ad6c98904",
+   "public_theorems": 3
+  },
+  {
+   "module": "LHInitialHelper",
+   "source_sha256": "dfc9ab5b12e25a141b6cea37120468c13b15720ca2db6a750aebb0ffd5bb1d5b",
+   "olean_sha256": "c36ab7fbd46e93469f81afa9f62f8c8adacd580b6f0b158dc3044daab3a4639d",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHInitialHint",
+   "source_sha256": "cbfaa7005d2195c7c03abea6117d79e428791e86bb6cc85eacb61399ee2c9dea",
+   "olean_sha256": "f1749add997aedd352cbd69a2acc104c06685afd71d93978fabf1e7850f78f8d",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHInitialInput",
+   "source_sha256": "6321ad43d318784453f732fd8cd26359a5e28f552863bde93e0560bfe6a7a8c3",
+   "olean_sha256": "760149c803d29a74831c39c956a05d0b7e1b92955f34b3b01d607866365c804a",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHInitialPrivatePub",
+   "source_sha256": "c779d7cd1aa4d8d59b2387ebf49df4df2528bda7c52fc08bc46206c1d43b7546",
+   "olean_sha256": "ecbf7362989f1cf5cee2a01d6de3b94183f34e6b4df8e32ffff310870748f33f",
+   "public_theorems": 2
+  },
+  {
+   "module": "LHInitialRun",
+   "source_sha256": "d2c9bb132fe8d900eba4a98647e8f17be17abbb02dbf6a74239694751aacf2d1",
+   "olean_sha256": "797f633c740761529d6f5d4c9e618d0ffc4e49820b0d9a65125e56c0f91b6426",
+   "public_theorems": 15
+  },
+  {
+   "module": "LHInitialStateLabel",
+   "source_sha256": "d248f31791971546b0ae9723500883abe5b5ec19c445cedffda6a8c3a6ca8e15",
+   "olean_sha256": "8e71fb4119bff9e52037061681e0373b7107db9345b7d7c995247475f30443d3",
+   "public_theorems": 3
+  }
+ ],
+ "public_theorems": 39,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/initial-input-proof-gates.log",
+ "exit_code": 0
+}

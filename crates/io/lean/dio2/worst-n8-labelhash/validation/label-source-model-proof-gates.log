@@ -1,0 +1,9 @@
+batch 0: pass (6 modules)
+6 modules pass the gate, 0 rejected, 87 theorems
+_MODULE LHHashPublishedRaw 37
+GATE_MODULE LHHashSourceKey 20
+GATE_MODULE LHLabelSourceModel 2
+GATE_MODULE LHLabelSourceWire 14
+GATE_PASS roots=87 axioms=[propext, Quot.sound, Classical.choice]
+
+EXIT 0

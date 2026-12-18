@@ -1,0 +1,7 @@
+BATCH 0 3
+GATE_MODULE LHHelperKeyGen 22
+GATE_MODULE LHHelperKeyStep 29
+GATE_MODULE LHRefHelperSwitch 3
+GATE_PASS roots=54 axioms=[propext, Quot.sound, Classical.choice]
+
+EXIT 0

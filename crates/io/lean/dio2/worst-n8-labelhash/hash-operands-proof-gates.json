@@ -1,0 +1,76 @@
+{
+ "utc": "2026-10-25T22:37:09.722131+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Actual initial chain row transport, retained mask witness, and four first-layer hash operand contracts; encrypted hash composition and final correctness remain open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHHashOperand0",
+   "source_sha256": "b74c902ed65f03c26405dbdb14f6d5315a2aa319968a621eff5993d708de2f92",
+   "olean_sha256": "e7301b0c617c68e38cf4d3756ef537970429133ce939d9adf1c46fbca2c3168a",
+   "public_theorems": 17
+  },
+  {
+   "module": "LHHashOperand1",
+   "source_sha256": "10775a23ac5e28ea3857d01a558a92014e1a25144d1c1ee0fc99217ac19a580e",
+   "olean_sha256": "c9cdd710bff322f00773f789a319237e710499e652166e189cb33e83dc0ff9a9",
+   "public_theorems": 17
+  },
+  {
+   "module": "LHHashOperand2",
+   "source_sha256": "2bc653b089284f42f7b136faa8c121684d19031580c57de1e493c5cccd5e3b66",
+   "olean_sha256": "237f72a9b895fccf3d0f62e16848f4d1d69979fcbc85ccadfed6f0613ca1b421",
+   "public_theorems": 17
+  },
+  {
+   "module": "LHHashOperand3",
+   "source_sha256": "6b30460826c4f92ee863a59c55e833f1700e3afa1360314696df8733830299a7",
+   "olean_sha256": "778f22f39c78d7721e4f73687368250382e8904eae1f1802989d566b7e3d9dd9",
+   "public_theorems": 17
+  },
+  {
+   "module": "LHHashOperandShared",
+   "source_sha256": "475b244e92eba183f1ba7a85471638e0204c619042935d4dd931021cadb7f9ed",
+   "olean_sha256": "829b61007826b6fae75e514a8126d8bfed2a744f14dfb922566d6625fae112ac",
+   "public_theorems": 6
+  },
+  {
+   "module": "LHHashRelAlgebra",
+   "source_sha256": "10d0c2b93a140a686f732c36823d26031860357448a795d06ce8551e01769478",
+   "olean_sha256": "7e0bc69b2653c7e5cf7df2b095f384601f9da429b47e82ead52fbf3bd2b01571",
+   "public_theorems": 9
+  },
+  {
+   "module": "LHInitialChain",
+   "source_sha256": "54bc925dac7a0801e6159dc0ce11b88b296526febad6edad6af33e2dff6c012d",
+   "olean_sha256": "23a720de6bc6cda19fa4cba70829c84d4470e51d20b12c160a2953ec796bbb77",
+   "public_theorems": 2
+  },
+  {
+   "module": "LHInitialChainRun",
+   "source_sha256": "e761dbeffe350a21d0b32cf74e332f75ef3bc1b834fa9601516f797a37d1a534",
+   "olean_sha256": "ddbc5d9b671ef83866dfd59651b5260e4d081ca5e94d58fb170dca7a4182dd26",
+   "public_theorems": 5
+  },
+  {
+   "module": "LHInitialFullSampler",
+   "source_sha256": "60bb255e18a79455dc1a877f3e871e6d80c19113eebd3ca758fbda5d324ec07d",
+   "olean_sha256": "2e41238daae44f447f760ea64b9a205432d0443960297c27ca6ce18ad7822600",
+   "public_theorems": 2
+  }
+ ],
+ "public_theorems": 92,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/hash-operands-proof-gates.log",
+ "exit_code": 0
+}

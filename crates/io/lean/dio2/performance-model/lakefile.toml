@@ -1,0 +1,16 @@
+name = "Dio2PerformanceModel"
+version = "0.1.0"
+defaultTargets = ["Dio2PrfInputs", "Dio2PerformanceProof"]
+
+[[require]]
+name = "mxx-ir-core"
+path = "../../../../ir-core/lean"
+
+[[lean_lib]]
+name = "Dio2PrfInputs"
+srcDir = "generated"
+roots = ["Stage_input_artifacts_0", "Ideal"]
+
+[[lean_lib]]
+name = "Dio2PerformanceProof"
+roots = ["PerformanceModel", "Certificate"]

@@ -12,9 +12,9 @@ use mxx_fhe::utils::{self, gpu};
 use mxx_ir_core::{
     Graph,
     protocol::{
-        ArtifactBinding, ClosedProtocolBundle, ComparatorEndpointBinding, ComparatorSpec,
-        EndpointBinding, EndpointBindings, EndpointSemanticBinding, EndpointSpecId, InputContract,
-        InputContractEntry, InputValueContract, OutputRef, ProtocolDecl, ProtocolInputBinding,
+        ArtifactBinding, ClosedProtocolBundle, Comparison, EndpointBinding,
+        EndpointSemanticBinding, EndpointSpecId, InputContract, InputContractEntry,
+        InputValueContract, OutputRef, ProtocolDecl, ProtocolInputBinding,
         ProtocolInputDestination, ProtocolInputId, ProtocolPreconditionSpec, ProtocolStage,
         StageId, StageInputName, Workflow,
     },
@@ -255,7 +255,7 @@ fn test_gpu_tfhe_round_trip() {
         ),
     ];
     let directory = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("lean/tfhe/generated");
-    mxx_ir_core::lean::protocol::export(&gate_protocol(stages), &directory).unwrap();
+    mxx_ir_core::lean::protocol::export(&gate_protocol(stages), &directory, false).unwrap();
 
     let gates = timings.iter().filter(|(stage, _)| stage == "nand").collect::<Vec<_>>();
     let mean_ms =
@@ -352,25 +352,14 @@ fn gate_protocol(stages: Vec<ProtocolStage>) -> ProtocolDecl {
             workflow: Workflow { stages, entrypoint: decrypt.clone() },
             ideal,
             requirements: Vec::new(),
-            comparator: ComparatorSpec::Equality {
-                endpoints: vec![ComparatorEndpointBinding {
-                    endpoint,
-                    actual_input: "bit".to_owned(),
-                    ideal_input: "bit".to_owned(),
-                    result_output: "failure".to_owned(),
-                    failure_value: true,
-                }],
-            },
-            endpoints: EndpointBindings {
-                entries: vec![EndpointBinding {
-                    spec: endpoint,
-                    semantics: EndpointSemanticBinding::Exact,
-                    workflow_output: OutputRef { stage: decrypt, output: "bit".to_owned() },
-                    ideal_output: "bit".to_owned(),
-                }],
-            },
+            comparison: Comparison::equality(EndpointBinding {
+                spec: endpoint,
+                semantics: EndpointSemanticBinding::Exact,
+                workflow_output: OutputRef { stage: decrypt, output: "bit".to_owned() },
+                ideal_output: "bit".to_owned(),
+            }),
             operational_decoder_targets: Vec::new(),
-            endpoint_specs: vec![endpoint],
+
             input_contract: InputContract { inputs: contracts },
             input_bindings: bindings,
             precondition_spec: ProtocolPreconditionSpec::default(),

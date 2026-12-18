@@ -1,0 +1,40 @@
+{
+ "utc": "2026-10-25T20:46:15.259393+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Helper LUT key agreement, its conditional step lift, and published switching; final correctness remains open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHHelperKeyGen",
+   "source_sha256": "5248cc2018a5c2b2504fe30ae9ed769f39309edbf2c1a7df302f82a0a369382c",
+   "olean_sha256": "616924388613868dc3725df4bcd3611dcf18a397b55825b75aea1b09b507343c",
+   "public_theorems": 22
+  },
+  {
+   "module": "LHHelperKeyStep",
+   "source_sha256": "419c98c807339cffa5a659872e6d0f7bb7dac69da846a17a362b8b60fc99ad89",
+   "olean_sha256": "0e398d37ff01cce06813461c651798e58a538b0a9221f8c06aa1d34f6082db0e",
+   "public_theorems": 29
+  },
+  {
+   "module": "LHRefHelperSwitch",
+   "source_sha256": "775fe4e69931cc1fe71663d279b07f9596a0619b58693ed513904e949387615f",
+   "olean_sha256": "d4bb53c5e402b022e2d2afbb00059fefbb6eba5fdafae9eb11a8f4d881746690",
+   "public_theorems": 3
+  }
+ ],
+ "public_theorems": 54,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/helper-lut-key-proof-gates.log",
+ "exit_code": 0
+}

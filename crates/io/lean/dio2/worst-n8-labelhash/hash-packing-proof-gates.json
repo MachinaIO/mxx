@@ -1,0 +1,34 @@
+{
+ "utc": "2026-10-25T21:24:52.494130+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Four-bit clear label packing and actual publication normalization; signed chi premises and final correctness remain open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHHashPacking",
+   "source_sha256": "d9ffd26307ca1040c1cdca784936de1595048b6fc4dc09332a283accb7ae14e3",
+   "olean_sha256": "faebb81a4bd4ae818ba70c354c17f391621d7a5dca3c0ae2690df3745547ac6a",
+   "public_theorems": 6
+  },
+  {
+   "module": "LHHashPackingRun",
+   "source_sha256": "d35c3d8a2abc4390dc26771f980fe63e4d10ec068ba7b4b3fbacccf47c6fde6c",
+   "olean_sha256": "499e97de3744563c1dced27d7a7f2129e8b13ee6a481e01e7c0c4e1a06a6778d",
+   "public_theorems": 70
+  }
+ ],
+ "public_theorems": 76,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/hash-packing-proof-gates.log",
+ "exit_code": 0
+}

@@ -1,0 +1,40 @@
+{
+ "utc": "2026-10-25T18:45:42.985864+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Shared source errors, every decoder lane public key column, and actual decoder gadget identities",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHCombPubKeys",
+   "source_sha256": "bc2e8d7318db1040234f823925f15e86814df80435b7dbcd3657e3115b69a9fd",
+   "olean_sha256": "ed3d84a27cfe568bcd315e4384ba26da38a52b4345986023ed3dcb84bff2b29f",
+   "public_theorems": 14
+  },
+  {
+   "module": "LHCombRows",
+   "source_sha256": "9a64aa26914ebdda4bd980fe5c2bef8853c17515b4a75aaf53b65f9a91aa4b21",
+   "olean_sha256": "d0be28079f0ee4443e0a64381c393b5f9fc3d415961837c3768d0cadc5795bfd",
+   "public_theorems": 9
+  },
+  {
+   "module": "LHDecoderGadgets",
+   "source_sha256": "7ca4aad83b06650f7c37f00fefc6680721048b254738b38ab0ea4962cc6d5d7a",
+   "olean_sha256": "2d20fee1e40eecdccfb3c5736ec2ea871e32078d01cdaf3c701618581b483204",
+   "public_theorems": 7
+  }
+ ],
+ "public_theorems": 30,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/comb-rows-proof-gates.log",
+ "exit_code": 0
+}

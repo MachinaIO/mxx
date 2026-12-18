@@ -1,0 +1,34 @@
+{
+ "utc": "2026-10-25T20:26:26.287347+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Actual hint refresh including zero object source, actual key rows and concrete margin; label/helper and final claim remain open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHHintRefreshRun",
+   "source_sha256": "06fc189d9867879803bf82d9ff314e69696ed44d498dc3ace35ca4c660ea2114",
+   "olean_sha256": "e137492110ee60018ae07a079f177d5c686078139e64883bbc22e39bbde70ca8",
+   "public_theorems": 6
+  },
+  {
+   "module": "LHHintZeroSource",
+   "source_sha256": "29f9956e859c4d9d0626bef118fe0cde195b59b0e3b1dad522c7d4b6373adbeb",
+   "olean_sha256": "9c14de2b8a450f52f869762ba6657e20f5253ddc4b618bb5501995c2c4c5605b",
+   "public_theorems": 3
+  }
+ ],
+ "public_theorems": 9,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/hint-refresh-run-proof-gates.log",
+ "exit_code": 0
+}

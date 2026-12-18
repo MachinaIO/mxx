@@ -1,0 +1,40 @@
+{
+ "utc": "2026-10-25T19:08:53.463677+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Complete initial invariant, clear initial label payload, secret sampler chain and shared bounded sampler source row derived from the actual run; refresh decoder and label-hash correctness remain open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHInitialRun",
+   "source_sha256": "94dc0575b65228ee631afeb24987896882e3a84fb87cdc3a1f7aac84c31bb286",
+   "olean_sha256": "11a0f10b107850de729bc0a0cbbbb5ddf2e10f56c618d0f85aede927724c569e",
+   "public_theorems": 16
+  },
+  {
+   "module": "LHInitialSampler",
+   "source_sha256": "08af437e3b4dda383f615f4283aa0ce34b4397fc873ccda806d6e30a1e34c6cc",
+   "olean_sha256": "301d1dafa3e3c9f022f123aedbba704b69f088552b999bc6ed8ce74a4914fce8",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHSamplerRun",
+   "source_sha256": "226d6984387a9c1e5153e5a4b43bcbf8744700f593bceea889101ca13bffb091",
+   "olean_sha256": "cba6eb5c478a28c2b1a0b4ab193d30ca00036c767e923da00bdc799e19575195",
+   "public_theorems": 37
+  }
+ ],
+ "public_theorems": 54,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/sampler-run-proof-gates.log",
+ "exit_code": 0
+}

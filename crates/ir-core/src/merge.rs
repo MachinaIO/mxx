@@ -1,7 +1,7 @@
 //! Merging structurally identical graphs into one parallel loop.
 //!
 //! [`merge_instances`] takes graphs that differ only in integer constants and ring moduli (for
-//! example one graph per CRT chain) and returns one graph whose root runs a
+//! example one graph per CRT chain of a refresh) and returns one graph whose root runs a
 //! [`ParallelLoop`] over the instances: the loop body is the instances' common root, every integer
 //! constant (in node payloads, wire types and rings) that differs between instances becomes
 //! `IntExpr::Select { selector: LoopIndex(0), branches }`, and the body's types may therefore

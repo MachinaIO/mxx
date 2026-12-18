@@ -43,6 +43,7 @@ roots = [
   "RuntimeAllCoefficients",
   "RuntimeGaussian",
   "RuntimeHash",
+  "RuntimeHeuristics",
   "RuntimeLemmas",
   "RuntimeMatrixOps",
   "RuntimeModulusSwitch",

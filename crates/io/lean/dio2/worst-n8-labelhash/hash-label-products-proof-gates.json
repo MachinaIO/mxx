@@ -1,0 +1,130 @@
+{
+ "utc": "2026-10-25T23:11:14.173493+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Actual encrypted label parity products and all three literal public-one base reads; final correctness remains open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHHashLabelBases",
+   "source_sha256": "fc9379959e051744a551edc76d68fcc440bfc78c14bc03cf41457ab0292c7113",
+   "olean_sha256": "c88dc157b6d517627b3c0808e7003d5f882c490b29fa665a0b5346f3344bfb62",
+   "public_theorems": 105
+  },
+  {
+   "module": "LHHashLabelProducts",
+   "source_sha256": "e176f3d2ba716948945c696bcaa9eaa307e20de0b7f1a555eb76deced8614ba6",
+   "olean_sha256": "30886ff63949d65a67d4eae86205941aa1ce170a1696f0e73a37473708d93960",
+   "public_theorems": 0
+  },
+  {
+   "module": "LHHashLabelProducts_0",
+   "source_sha256": "90a36893c08ea3d2087d49ea80b11369d9bf8b17276fb1a8aee7a54adc334636",
+   "olean_sha256": "86f47604a7f94cfe3af472a1e004559930dc24c31e0aee639302beb448e13e65",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_1",
+   "source_sha256": "df6aa76ff5ec4197d7ea3adeb07cb85c3a69ec379808aefff95a4c581df453cd",
+   "olean_sha256": "5c36fe64c37ed9ff512cb32af05eae659d6f1efb178bb9186ee7b96963a550e2",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_10",
+   "source_sha256": "69bbe160697b856b26c1f8a4b9f992c568c77ff0a9badeddd44b75757c7aaac5",
+   "olean_sha256": "1c1aa7d1bd6836effcd3dd343f3ad082b3d5204c41ea521dc8d6711b2c6367ef",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_11",
+   "source_sha256": "a0de00776ab6e889af8415d20b879e6345eb4311e06d0ff44805ffdfb1ee66fb",
+   "olean_sha256": "3fc5fc9563959daf71aaf69761c638b3318d509dc5c8f70e41f415a4f4dd66d7",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_12",
+   "source_sha256": "6a860b2ebd7fcac7e83461a98d7178506d00be293244d07136e8d23723c42643",
+   "olean_sha256": "b298d68019410fcda248fbf136a71f7df252e53e223cf5b20186e569d78cf187",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_13",
+   "source_sha256": "1678a7238b70c65b0762aeae44c8c358f4719302c45c669c4fd8e23fd9815ebb",
+   "olean_sha256": "94f260425d680c3a4bdfb6c89f38af9f7f12a669ccccfd7126291ce78791584d",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_14",
+   "source_sha256": "49abb9aeb22dc96bd8f5945e69194e73abaed72afe5765a8c035a82d56666505",
+   "olean_sha256": "63b0c25324d92ab7cc6e71eb3c0acc323529702ca028896252bfbf94879f94e4",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_15",
+   "source_sha256": "08482bd38bf526a79d456b82cd9420804eba76058b02b061d64e3981fb3d8348",
+   "olean_sha256": "012a0bf3e4a075755a67ca76aba2a9e11c23310cb8adedc40cf6c76829bfeb9e",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_2",
+   "source_sha256": "00d23d4b17d8ea4921d2dbe90a129c1a6255f87dc4427dd7385104aa638507dc",
+   "olean_sha256": "78881598af8e4acdf81e15115b4bc341304a2891a19273adc60a17794d215ce5",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_3",
+   "source_sha256": "935a8281e336275b506298745922115078159a71d11af39fbdff22c8547b78da",
+   "olean_sha256": "254bcd13b3989f8bbb7d30949b8e1e4fe2afafee6d5da4bde335f4dc9c80b379",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_4",
+   "source_sha256": "b967bfde1e2b82f0ab6ed72fc3f51bb5a41412bc44b925d38dd849877f646da5",
+   "olean_sha256": "56cc40c37efc0b5dc45a9f2961c93984ce122dbd3fc264f230c8a137e0ac8629",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_5",
+   "source_sha256": "3bfe1a9dd2c6208f5f7c06c07a481ca2252479338bc3c5afe1d5c37ef6b4bacc",
+   "olean_sha256": "c07ff88081afdcd39b599bfb3a330597eb651d0282eab46e75a600d16d1daa46",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_6",
+   "source_sha256": "7460e461380e3d9b40bc9dcbd62fc629d37d34c8f90b241f8695dfd38a263ae1",
+   "olean_sha256": "4377bceead52c6bc3652a4e109c3a2bd4629c2220c2268791c38282fbb9d3434",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_7",
+   "source_sha256": "f55c50259e6aa2e037ec751ed5547b6da93335508862d50b43f811e04ee6f6ed",
+   "olean_sha256": "cd5a16765dbd280308f8e5b9888d87c291392de7a7fa216feefad20d7eefa27f",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_8",
+   "source_sha256": "3ace142008e41d8d7ceb751911840c4b587c5e84a2c57a9fb6a83bfce141dee1",
+   "olean_sha256": "17b7883c9df4b6132904b524c89a0db687679f327be297525d35ebb98f680ec9",
+   "public_theorems": 12
+  },
+  {
+   "module": "LHHashLabelProducts_9",
+   "source_sha256": "81c6a41370387f697a102311ad2427ffaa5e1f322b7a149ad8dd1427e1b95230",
+   "olean_sha256": "c6d2fc5eb14815806906c7efc351efa3fc060248c2da1eefc32981ac5dc1aa11",
+   "public_theorems": 12
+  }
+ ],
+ "public_theorems": 297,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/hash-label-products-proof-gates.log",
+ "exit_code": 0
+}

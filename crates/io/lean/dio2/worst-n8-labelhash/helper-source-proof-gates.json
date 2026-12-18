@@ -1,0 +1,40 @@
+{
+ "utc": "2026-10-25T20:54:43.638431+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Actual helper source selection, seven-branch family transport and closed helper LUT key agreement; helper refresh and final claim remain open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHHelperFamiliesRun",
+   "source_sha256": "4218c930308946b52c997857f4a7f60c1ac5989b43b2a4d54bdecb84623938fb",
+   "olean_sha256": "c1a93f5439383d480da337243a907697434e4766c00af0ff2da4328d7084cd19",
+   "public_theorems": 7
+  },
+  {
+   "module": "LHHelperKeyRun",
+   "source_sha256": "13c866aec659cda86d35ba8689e71fb6c43c5c85c52f3adbd4a18f85f8e06de3",
+   "olean_sha256": "75ec3c8dddfd483f7853adb7ad1598b91ac144ea27c44fc2dda5b7055cdff52e",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHHelperSource",
+   "source_sha256": "0abf797a11bfe203d32e18b3c9f3963ac913951f0eb3b29ddb182cdf3ff0bd09",
+   "olean_sha256": "f424ade926d4502c380842d94c02a62d383c4bdb0058e735f63d21ecb81f8aed",
+   "public_theorems": 31
+  }
+ ],
+ "public_theorems": 39,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/helper-source-proof-gates.log",
+ "exit_code": 0
+}

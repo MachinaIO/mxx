@@ -13,6 +13,7 @@ pub(crate) mod gpu;
 mod noise;
 mod public_key;
 mod public_lut;
+mod refresh;
 mod rows;
 mod setup;
 mod workload;
@@ -28,20 +29,36 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use thiserror::Error;
 
-use crate::program::{ExponentLutProgramId, InputBinding, InputShape, LutId, RhsId, WireId};
+use crate::{
+    decoder::decoding::{DecoderDeclaration, DecoderError},
+    program::{
+        ExponentLUTProgramLowering, ExponentLutProgramId, InputBinding, InputShape, LutId, RhsId,
+        WireId,
+    },
+    program_gadgets::prf::PrfError,
+};
 
 pub use dynamic::{compact_expansion_bound, expand_compact_entry};
 pub use encoding::{
-    EncodingLowering, RnsBggEncoding, RnsBggMaskSecret, RnsBggPayloadSecret, RnsEncryptBuild,
-    RnsOnlineEvalBuild, decode_output, decode_public_output, root_helper_input_name,
-    root_row_input_name, verify_output,
+    EncodingLowering, REFRESH_TERMS_INPUT, RnsBggEncoding, RnsBggMaskSecret, RnsBggPayloadSecret,
+    RnsEncryptBuild, RnsOnlineEvalBuild, decode_output, decode_public_output, decode_refresh,
+    refresh_error, root_helper_input_name, root_row_input_name, verify_output,
 };
+pub(crate) use noise::simulate_decoder_noise;
 pub use noise::{
-    RnsBggDynamicNoise, RnsBggMaskSecretComponent, RnsBggNoiseBindings, RnsBggNoiseBound,
-    RnsBggNoiseEvaluator, RnsBggNoiseFamily, RnsBggNoiseRhs, RnsBggNoiseTrace, RnsBggNoiseValue,
-    RnsBggParameterManifest, RnsBggPlanRequest, RnsNoiseBuild,
+    RefreshSigmaNoise, RnsBggDecoderNoise, RnsBggDynamicNoise, RnsBggMaskSecretComponent,
+    RnsBggNoiseBindings, RnsBggNoiseBound, RnsBggNoiseEvaluator, RnsBggNoiseFamily, RnsBggNoiseRhs,
+    RnsBggNoiseTrace, RnsBggNoiseValue, RnsBggParameterManifest, RnsBggPlanRequest,
+    RnsBggRefreshNoise, RnsNoiseBuild, simulate_refresh_noise,
 };
 pub use public_key::{PublicKeyLowering, RnsBggPublicKey, RnsPreprocessBuild};
+pub use refresh::{
+    REFRESH_MATRIX_INPUT, RefreshActions, RefreshChain, RefreshPayload, RefreshRun,
+    RefreshSecurity, RefreshSigma, RefreshSigmaRequest, RnsBggNoiseRefresh, RnsBggRefresh,
+    SIGMA_ROW_OUTPUT, decode_refresh_residues, decoded_residue_term, parallel_component_sum,
+    refresh_combination, refresh_fresh_term, refresh_noise_accepted, residue_term, smudge_term,
+    smudge_weight, smudge_weights,
+};
 pub use rows::{Carrier, Key, PublicRow, Row, block_columns};
 pub(crate) use setup::RnsBggPackage;
 pub use setup::{
@@ -54,26 +71,6 @@ pub use workload::RnsBggDerivedWorkload;
 /// Name of the graph input carrying the shared 32-byte hash key. A stage
 /// graph declares it only where it samples hash-derived public matrices.
 pub(crate) const HASH_KEY_INPUT: &str = "rns-bgg/hash-key";
-
-/// The hash key a Program lowered under hash namespace `namespace` samples its public
-/// matrices from: independent of the stage key's other uses, so Programs of one shape (same
-/// wire, RHS and LUT ids) lowered next to each other never share a hash-derived matrix.
-pub(crate) fn child_hash_key(hash_key: &[u8], namespace: &[u8; 32]) -> Vec<u8> {
-    let mut digest = Sha256::new();
-    digest.update(b"mxx-exponent-lut/child-hash-key/v1");
-    digest.update(namespace);
-    digest.update(hash_key);
-    digest.finalize().to_vec()
-}
-
-/// The graph input carrying the hash key of `namespace` (the stage key for
-/// `None`).
-pub(crate) fn hash_key_input_name(namespace: Option<&[u8; 32]>) -> String {
-    match namespace {
-        None => HASH_KEY_INPUT.to_owned(),
-        Some(namespace) => format!("{HASH_KEY_INPUT}/{}", commitment_hex(*namespace)),
-    }
-}
 
 /// Whether `graph` declares a root input named `name`, so a stage binds an
 /// optional runtime input only when its graph consumes it.
@@ -92,8 +89,31 @@ pub(crate) type RnsBggDigits = ((Preimage, Preimage), (Preimage, Preimage));
 /// Bounded digits of a right action, represented in the ring that consumes them.
 #[cfg(test)]
 pub(crate) type RnsBggDecomposition = ((SmallMatrix, SmallMatrix), (SmallMatrix, SmallMatrix));
-fn commitment_hex(commitment: [u8; 32]) -> String {
+fn decoder_commitment_hex(commitment: [u8; 32]) -> String {
     commitment.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+/// `decoder/<key>/<role>`: the namespace of every artifact of one decoder
+/// declaration (`key` its [`DecoderDeclaration::artifact_key`]).
+///
+/// [`DecoderDeclaration::artifact_key`]: crate::decoder::decoding::DecoderDeclaration::artifact_key
+pub(crate) fn decoder_artifact_name(key: &str, role: &str) -> String {
+    format!("decoder/{key}/{role}")
+}
+
+/// `decoder/<key>/smudge/<role>`: an artifact of the decoder's smudge
+/// Program child.
+pub(crate) fn decoder_smudge_artifact_name(key: &str, role: &str) -> String {
+    decoder_artifact_name(key, &format!("smudge/{role}"))
+}
+
+/// The public-key artifact `port` of smudge Program input `wire`.
+pub(crate) fn decoder_smudge_input_key_artifact_name(
+    key: &str,
+    wire: WireId,
+    port: usize,
+) -> String {
+    decoder_smudge_artifact_name(key, &format!("input-key/{wire:?}.{port}"))
 }
 
 /// Build the canonical path of the switching ciphertexts of LUT `lut`
@@ -170,6 +190,10 @@ pub enum RnsBggError {
     Binding(&'static str),
     #[error("RHS {rhs:?} is consumed at level {expected}, not {actual}")]
     RhsLevelMismatch { rhs: crate::program::RhsId, expected: usize, actual: usize },
+    #[error(transparent)]
+    Prf(#[from] PrfError),
+    #[error(transparent)]
+    Decoder(#[from] crate::decoder::decoding::DecoderError),
     #[error("invalid RNS-BGG LUT")]
     Lut,
     #[error("RNS-BGG graph construction failed: {0}")]
@@ -336,7 +360,8 @@ impl std::fmt::Debug for RnsBggParameters {
 /// [`RnsBggRoot::hash_key_input_name`]), an input's under its root tag, a helper's under its
 /// automorphism, so
 /// every chain and every Program reading the same root object derives the key of the same
-/// root row.
+/// root row. Diamond iO 2 (`mxx-io`) roots every chain of a step at the modulus of its refreshed
+/// rows.
 ///
 /// A graph that reads the root objects of several instances under one root hash key (Diamond
 /// iO 2 reads every step's objects in one loop) separates them by a hash domain
@@ -430,7 +455,7 @@ impl RnsBggRoot {
     }
 
     /// The name of the graph input of the root hash key, distinct per key, so that one graph
-    /// may read the keys of several roots.
+    /// may read the keys of several roots (a refresh reads the next root's keys).
     pub fn hash_key_input_name(&self) -> String {
         let digest: [u8; 32] = Sha256::digest(self.hash_key).into();
         let hex = digest[..8].iter().map(|byte| format!("{byte:02x}")).collect::<String>();
@@ -1073,7 +1098,7 @@ impl RnsBggParameters {
     /// `v weight`: per tower it selects the base digits of
     /// `weight mod q_t`, and `G G^-1(weight) = weight` modulo the gadget
     /// modulus. Its digits are bounded by the gadget base, so its noise gain
-    /// (the `l1` norm of its digits) does not grow with `weight`. `weight` is a
+    /// [`Self::gadget_inverse_l1`] does not grow with `weight`. `weight` is a
     /// graph value, so a loop body may select it per member.
     pub(crate) fn gadget_inverse(
         &self,
@@ -1086,6 +1111,20 @@ impl RnsBggParameters {
         Ok(weight
             .decompose(base, parameters.modulus_digits())
             .centered_rebase(&self.ring(ring_level)?))
+    }
+
+    /// The largest `l1` norm of [`Self::gadget_inverse`] over `weights`: the
+    /// balanced digits of each weight, as the runtime decomposes it (see
+    /// [`Self::gadget_inverse_norms`]).
+    pub(crate) fn gadget_inverse_l1(
+        &self,
+        gadget_level: usize,
+        weights: &[BigUint],
+    ) -> Result<BigUint, RnsBggError> {
+        weights.iter().try_fold(BigUint::zero(), |largest, weight| {
+            let (l1, _) = self.gadget_inverse_norms(gadget_level, weight)?;
+            Ok(largest.max(l1))
+        })
     }
 
     /// The decryption modulus `t = 2 (W + 1)` of a coefficient output with
@@ -1303,6 +1342,282 @@ impl RnsBggParameters {
             }
         }
         Ok((l1, l2_squared))
+    }
+
+    /// The unmask trapdoor of a decoder at `level`: its gadget base
+    /// and digit count are the level's own, and the preimage coefficient
+    /// bound is the sampler's default cutoff for trapdoor sigma `sigma`.
+    pub fn unmask_gadget(
+        &self,
+        level: usize,
+        sigma: f64,
+    ) -> Result<(u64, usize, BigUint), RnsBggError> {
+        let parameters = self.level(level)?;
+        let base = public_gadget_base(parameters.base_bits())?;
+        let digits = parameters.modulus_digits();
+        let bound = mxx_backends::sampler::bounds::default_preimage_cutoff(
+            parameters.ring_dimension(),
+            crate::decoder::unmask::UNMASK_ROWS,
+            digits,
+            u32::try_from(base).map_err(|_| RnsBggError::Parameters("unmask gadget base"))?,
+            sigma,
+            mxx_ir_core::types::TrapdoorInstantiation::Computational,
+        )
+        .ok_or(RnsBggError::Parameters("invalid unmask trapdoor sigma"))?;
+        Ok((base, digits, bound))
+    }
+
+    /// The level of the source output of `declaration` in `source_program`.
+    pub(crate) fn decoder_source_level(
+        declaration: &DecoderDeclaration,
+        source_program: &crate::program::ExponentLutProgram,
+    ) -> Result<usize, RnsBggError> {
+        if source_program.id() != declaration.source_program() {
+            return Err(RnsBggError::Decoder(DecoderError::TargetMismatch));
+        }
+        RnsBggDerivedWorkload::from_program(source_program)?.level(declaration.source_output())
+    }
+
+    /// The plaintext modulus `p` of `declaration`'s decoder of
+    /// `source_program`, its CRT primes, and the decoding spacing
+    /// `Delta = q_L / p` at the source level `L`.
+    ///
+    /// A Static decoder has no explicit modulus: `p = q_(L+1)`, the strict
+    /// drop after the source, and `Delta` is that drop. A Dynamic chain keeps
+    /// one modulus `q`, so its declaration names `p` explicitly
+    /// ([`DecoderDeclaration::with_plaintext_modulus`]): an odd proper CRT
+    /// divisor of `q`, the product of a nonempty strict subset of its primes.
+    pub fn decoder_plaintext(
+        &self,
+        declaration: &DecoderDeclaration,
+        source_program: &crate::program::ExponentLutProgram,
+    ) -> Result<(BigUint, Vec<u64>, BigUint), RnsBggError> {
+        let relation = || RnsBggError::Decoder(DecoderError::InvalidModulusRelation);
+        let level = Self::decoder_source_level(declaration, source_program)?;
+        let decoding = self.level(level)?;
+        let q: BigUint = decoding.modulus().as_ref().clone();
+        let (p, primes) = match (self.rhs_mode, declaration.plaintext_modulus()) {
+            (RhsMode::Static, None) => {
+                let plaintext = self.level(level + 1).map_err(|_| relation())?;
+                (plaintext.modulus().as_ref().clone(), plaintext.to_crt().0)
+            }
+            (RhsMode::Dynamic, Some(p)) => {
+                let primes = decoding
+                    .to_crt()
+                    .0
+                    .into_iter()
+                    .filter(|prime| (p % prime).is_zero())
+                    .collect::<Vec<_>>();
+                let product: BigUint = primes.iter().copied().map(BigUint::from).product();
+                if &product != p || primes.is_empty() || p == &q {
+                    return Err(relation());
+                }
+                (p.clone(), primes)
+            }
+            _ => return Err(relation()),
+        };
+        if p.is_zero() || !(&q % &p).is_zero() || p == q {
+            return Err(relation());
+        }
+        let spacing = &q / &p;
+        Ok((p, primes, spacing))
+    }
+
+    /// The ring `R_p` of the decoded plaintext.
+    pub(crate) fn decoder_plaintext_ring(
+        &self,
+        declaration: &DecoderDeclaration,
+        source_program: &crate::program::ExponentLutProgram,
+    ) -> Result<Ring, RnsBggError> {
+        let (_, primes, _) = self.decoder_plaintext(declaration, source_program)?;
+        let dimension = self.level(0)?.ring_dimension();
+        Ok(Ring::from_crt_moduli(primes.into_iter().map(IntExpr::from).collect(), dimension))
+    }
+
+    /// The source selection of `declaration`'s decoder: the action
+    /// `Dec_g(w)`, in the source ring, on component 1 of the source output,
+    /// and its gadget level and weight. A Static source at level `L` carries
+    /// `p_L mu s G_(L+1)`, and `Dec_(g_(L+1))(1)` selects `Delta mu` with
+    /// `Delta = p_L`. A Dynamic source carries `mu s G` against the full
+    /// gadget of `q`, and `Dec_g(Delta)` selects `Delta mu`.
+    pub(crate) fn decoder_selection(
+        &self,
+        declaration: &DecoderDeclaration,
+        source_program: &crate::program::ExponentLutProgram,
+    ) -> Result<(SmallMatrix, usize, BigUint), RnsBggError> {
+        let level = Self::decoder_source_level(declaration, source_program)?;
+        let (gadget_level, weight) = match self.rhs_mode {
+            RhsMode::Static => (level + 1, BigUint::one()),
+            RhsMode::Dynamic => {
+                self.dynamic_route(level)?;
+                (level, self.decoder_plaintext(declaration, source_program)?.2)
+            }
+        };
+        let action = self.gadget_inverse(
+            gadget_level,
+            level,
+            self.ring(gadget_level)?.polynomial([IntExpr::constant(weight.clone())]),
+        )?;
+        Ok((action, gadget_level, weight))
+    }
+
+    /// The level `s` of the final smudge LUT input of `declaration`: its
+    /// smudge chain has `s + 2` levels, the last being the decoding level.
+    pub fn decoder_smudge_level(declaration: &DecoderDeclaration) -> Result<usize, RnsBggError> {
+        RnsBggDerivedWorkload::from_program(declaration.smudge().program())?
+            .level(declaration.smudge().output())
+    }
+
+    /// The smudge chain of `declaration`'s decoder of `source_program`: `s + 2`
+    /// levels `j` whose moduli are the first `depth(L) + primes_per_drop *
+    /// ceil((s + 1 - j) / operations_per_drop)` primes of `pool`, where
+    /// `depth(L)` is the CRT depth of the decoding level `L` and `pool` lists
+    /// the primes of `q_L` first. The last level is `q_L` itself and the step
+    /// into it is always a drop, so every smudge LUT, including the final
+    /// coefficient LUT, divides its noise at a cadence boundary.
+    pub fn decoder_smudge_parameters(
+        &self,
+        declaration: &DecoderDeclaration,
+        source_program: &crate::program::ExponentLutProgram,
+        pool: &DCRTPolyParams,
+        primes_per_drop: usize,
+    ) -> Result<Self, RnsBggError> {
+        let level = Self::decoder_source_level(declaration, source_program)?;
+        let smudge_level = Self::decoder_smudge_level(declaration)?;
+        if self.rhs_mode == RhsMode::Dynamic {
+            // The smudge is evaluated at the source modulus itself, with a
+            // gadget successor after its normalized members.
+            let smudge = Self::new(
+                vec![self.level(level)?.clone(); smudge_level + 3],
+                self.encoding_error_sigma.clone(),
+                self.operations_per_drop,
+            )?
+            .with_rhs_mode(RhsMode::Dynamic);
+            self.validate_decoder_smudge_parameters(&smudge, declaration, source_program)?;
+            return Ok(smudge);
+        }
+        let smudge = self.child_chain(level, smudge_level, pool, primes_per_drop)?;
+        self.validate_decoder_smudge_parameters(&smudge, declaration, source_program)?;
+        Ok(smudge)
+    }
+
+    /// The chain of a child Program evaluated down to the decoding level
+    /// `level`, whose last LUT input level is `child_level`: `child_level + 2`
+    /// levels `j` whose moduli are the primes of level `level` and the first
+    /// `primes_per_drop * ceil((child_level + 1 - j) / operations_per_drop)`
+    /// other primes of `pool`, in `pool`'s tower order. The last level is
+    /// level `level` itself, entered by a drop.
+    pub(crate) fn child_chain(
+        &self,
+        level: usize,
+        child_level: usize,
+        pool: &DCRTPolyParams,
+        primes_per_drop: usize,
+    ) -> Result<Self, RnsBggError> {
+        let decoding_primes = self.level(level)?.to_crt().0;
+        let primes = pool.to_crt().0;
+        if primes_per_drop == 0 || !decoding_primes.iter().all(|prime| primes.contains(prime)) {
+            return Err(RnsBggError::Decoder(DecoderError::InvalidModulusRelation));
+        }
+        let extra = primes
+            .iter()
+            .copied()
+            .filter(|prime| !decoding_primes.contains(prime))
+            .collect::<Vec<_>>();
+        let levels = (0..child_level + 2)
+            .map(|j| {
+                let drops = (child_level + 1 - j).div_ceil(self.operations_per_drop);
+                let modulus = extra
+                    .get(..drops * primes_per_drop)
+                    .ok_or(RnsBggError::Decoder(DecoderError::InvalidModulusRelation))?
+                    .iter()
+                    .chain(&decoding_primes)
+                    .copied()
+                    .map(BigUint::from)
+                    .product();
+                pool.select_modulus(&modulus)
+                    .ok_or(RnsBggError::Decoder(DecoderError::InvalidModulusRelation))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(Self::new(levels, self.encoding_error_sigma.clone(), self.operations_per_drop)?
+            .with_rhs_mode(self.rhs_mode))
+    }
+
+    /// Check that `child` is a child chain (see [`Self::child_chain`]) of
+    /// `child_level + 2` levels ending at level `level` of these parameters:
+    /// non-increasing moduli, each a CRT sub-basis of the one before, a strict
+    /// drop into the last level, which has level `level`'s CRT basis, and the
+    /// same noise and RHS settings.
+    pub(crate) fn validate_child_chain(
+        &self,
+        child: &Self,
+        level: usize,
+        child_level: usize,
+    ) -> Result<(), RnsBggError> {
+        let relation = RnsBggError::Decoder(DecoderError::InvalidModulusRelation);
+        let decoding = self.level(level)?;
+        let levels = child.levels();
+        let depth = |params: &DCRTPolyParams| params.to_crt().0.len();
+        if levels.len() != child_level + 2 ||
+            !compatible_level_parameters(&levels[child_level + 1], decoding) ||
+            depth(&levels[child_level]) <= depth(decoding) ||
+            child.encoding_error_sigma != self.encoding_error_sigma ||
+            child.rhs_mode != self.rhs_mode
+        {
+            return Err(relation);
+        }
+        for pair in levels.windows(2) {
+            if !compatible_level_parameters_except_basis(&pair[0], &pair[1]) ||
+                !pair[1].to_crt().0.iter().all(|prime| pair[0].to_crt().0.contains(prime))
+            {
+                return Err(relation);
+            }
+        }
+        Ok(())
+    }
+
+    /// Check that `smudge` is a smudge chain of `declaration`'s decoder of
+    /// `source_program` at these parameters, and that the decoder has a
+    /// valid plaintext modulus (see [`Self::decoder_plaintext`]). A Static
+    /// chain has `s + 2` levels of non-increasing moduli, each a CRT
+    /// sub-basis of the one before, with a strict drop into the last level,
+    /// which is the decoding level `L` with its CRT basis. A Dynamic chain has
+    /// `s + 3` levels, every one the decoding level's basis. Source and smudge
+    /// share the encoding sigma and RHS mode, and the declaration must smudge
+    /// every coefficient of the decoding ring.
+    pub(crate) fn validate_decoder_smudge_parameters(
+        &self,
+        smudge: &Self,
+        declaration: &DecoderDeclaration,
+        source_program: &crate::program::ExponentLutProgram,
+    ) -> Result<(), RnsBggError> {
+        let relation = RnsBggError::Decoder(DecoderError::InvalidModulusRelation);
+        let level = Self::decoder_source_level(declaration, source_program)?;
+        let decoding = self.level(level)?;
+        self.decoder_plaintext(declaration, source_program)?;
+        // Every coefficient of the decoded row carries noise, so every
+        // coefficient is smudged.
+        if declaration.coefficients() != decoding.ring_dimension() as usize {
+            return Err(RnsBggError::Decoder(DecoderError::InvalidSmudgeProgram));
+        }
+        if self.rhs_mode == RhsMode::Dynamic {
+            let smudge_level = Self::decoder_smudge_level(declaration)?;
+            if smudge.encoding_error_sigma != self.encoding_error_sigma ||
+                smudge.rhs_mode != self.rhs_mode ||
+                smudge.levels.len() != smudge_level + 3 ||
+                smudge.levels.iter().any(|level| !compatible_level_parameters(level, decoding))
+            {
+                return Err(relation);
+            }
+            return Ok(());
+        }
+        let plaintext = self
+            .level(level + 1)
+            .map_err(|_| RnsBggError::Decoder(DecoderError::InvalidModulusRelation))?;
+        if plaintext.modulus() == decoding.modulus() {
+            return Err(relation);
+        }
+        self.validate_child_chain(smudge, level, Self::decoder_smudge_level(declaration)?)
     }
 
     /// `2^-1 w mod q_level` for every weight numerator `w`: `q_level` is a
@@ -1542,6 +1857,9 @@ pub(crate) struct RnsBggArtifactBinding {
     parameters: [u8; 32],
     hash_key_commitment: [u8; 32],
     sources: Vec<mxx_ir_core::artifact::ProductionId>,
+    /// The applied decoder: its declaration commitment and the coefficient
+    /// bound of its unmask preimage `K`.
+    decoder: Option<([u8; 32], BigUint)>,
     /// The logical level of each Program input, which encryption encodes it
     /// at.
     input_levels: BTreeMap<WireId, usize>,
@@ -1560,6 +1878,11 @@ pub(crate) struct RnsBggArtifactBinding {
     /// family's ciphertexts, and its manifest.
     ciphertext_prelude:
         Option<(mxx_ir_core::artifact::ProductionId, mxx_ir_core::artifact::Manifest)>,
+    /// The entries of every integer data family of a decoder's or refresh's
+    /// child Program that preprocessing exported, by artifact name (`None`
+    /// for a family bound by shape only). Online evaluation binds each one as
+    /// a resident graph input, which a protocol links to that artifact.
+    child_data: BTreeMap<String, Option<Vec<usize>>>,
     /// Preprocessing only: how the Program's outputs are consumed, and the
     /// resolved carrier of each declared output.
     output_use: RnsOutputUse,
@@ -1585,12 +1908,14 @@ impl RnsBggArtifactBinding {
             parameters,
             hash_key_commitment,
             sources: Vec::new(),
+            decoder: None,
             ciphertext_prelude: None,
             input_levels: BTreeMap::new(),
             rhs_mode,
             dynamic_setup: None,
             dynamic_binding: None,
             data: None,
+            child_data: BTreeMap::new(),
             output_use: RnsOutputUse::default(),
             output_carriers: Vec::new(),
         };
@@ -1620,6 +1945,20 @@ impl RnsBggArtifactBinding {
     /// The logical level of each Program input.
     pub(crate) fn input_levels(&self) -> &BTreeMap<WireId, usize> {
         &self.input_levels
+    }
+
+    /// Records the entries of the exported child data families, by artifact
+    /// name.
+    pub(crate) fn with_child_data(mut self, data: BTreeMap<String, Option<Vec<usize>>>) -> Self {
+        self.child_data = data;
+        self
+    }
+
+    /// The entries of the exported child data family `name`: `None` when no
+    /// such family was exported, `Some(None)` for a family bound by shape
+    /// only.
+    pub(crate) fn child_data(&self, name: &str) -> Option<Option<&[usize]>> {
+        self.child_data.get(name).map(Option::as_deref)
     }
 
     /// Records the Dynamic setup of the stage and, for preprocessing, the
@@ -1682,6 +2021,15 @@ impl RnsBggArtifactBinding {
         self.dynamic_binding.as_ref()
     }
 
+    /// Binds a decoder declaration to this stage's artifact identity.
+    /// Attach the applied decoder or noise refresh: the decoder declaration
+    /// commitment or the refresh specification commitment, and the
+    /// coefficient bound of its unmask preimages.
+    pub(crate) fn with_decoder(mut self, commitment: [u8; 32], preimage_bound: BigUint) -> Self {
+        self.decoder = Some((commitment, preimage_bound));
+        self
+    }
+
     /// Attach the producing checkpoint once execution assigns its nonce.
     pub(crate) fn with_source(
         mut self,
@@ -1729,6 +2077,15 @@ impl RnsBggArtifactBinding {
         &self,
     ) -> Option<&(mxx_ir_core::artifact::ProductionId, mxx_ir_core::artifact::Manifest)> {
         self.ciphertext_prelude.as_ref()
+    }
+
+    pub(crate) fn decoder_commitment(&self) -> Option<&[u8; 32]> {
+        self.decoder.as_ref().map(|(commitment, _)| commitment)
+    }
+
+    /// The coefficient bound of the applied decoder's unmask preimage.
+    pub(crate) fn unmask_preimage_bound(&self) -> Option<&BigUint> {
+        self.decoder.as_ref().map(|(_, bound)| bound)
     }
 }
 
@@ -1797,35 +2154,44 @@ pub(crate) fn instance_name(prefix: Option<&str>, role: &str) -> String {
     }
 }
 
-/// Sum independent component terms through the backend's canonical bounded reduction.
-/// Terms remain symbolic family members; neither count nor column width expands the graph.
-pub fn parallel_component_sum(
-    count: usize,
-    term: impl Fn(mxx_dsl::Int) -> Result<Vec<Mat>, RnsBggError>,
-) -> Result<Vec<Mat>, RnsBggError> {
-    if count == 0 {
-        return Err(RnsBggError::Binding("a component sum must be nonempty"));
-    }
-    if count == 1 {
-        return term(mxx_dsl::Int::constant(0));
-    }
-    let mut failure = None;
-    let terms = mxx_dsl::parallel(count, |index| {
-        term(index).map_err(|error| {
-            failure = Some(error);
-            mxx_dsl::DslError::Schema
-        })
-    });
-    if let Some(error) = failure {
-        return Err(error);
-    }
-    let terms = terms.map_err(|error| RnsBggError::Graph(error.to_string()))?;
-    let add = |left: Vec<Mat>, right: Vec<Mat>| {
-        left.into_iter().zip(right).map(|(a, b)| a + b).collect::<Vec<_>>()
-    };
-    let initial = add(terms.at(0usize), terms.at(1usize));
-    mxx_dsl::iterate(count - 2, initial, |index, total| Ok(add(total, terms.at(index.add(2usize)))))
-        .map_err(|error| RnsBggError::Graph(error.to_string()))
+/// One-shot decoder invocation shared by the stage lowerers: the source
+/// carrier of the decoded output, lowered by the outer stage.
+pub(crate) struct RnsBggDecoder<'a, E: ExponentLUTProgramLowering> {
+    pub(crate) lowerer: &'a mut E,
+    pub(crate) source: E::Wire,
+}
+
+/// The member transform of the decoder smudge: member `member` of the smudge
+/// Program, whose finalized carrier at `level` has payload `v r G_level`, is
+/// right-multiplied by `G_level^-1(w)` for its halved weight `w = 2^-1 P^digit
+/// mod q_level` and then by `X^coefficient`. Returns that action and that
+/// monomial; both are graph values chosen per member. The weight is the
+/// constant `2^-1 P^digit` of the member's digit expression (one
+/// power-of-base constant scaled by `2^-1 mod q_level`), so the member body
+/// does not grow with the digit count.
+pub(crate) fn smudge_member_action(
+    parameters: &RnsBggParameters,
+    declaration: &DecoderDeclaration,
+    member: IntExpr,
+    level: usize,
+) -> Result<(SmallMatrix, mxx_dsl::Int), RnsBggError> {
+    let half = parameters.halved_weights(level, &[BigUint::one()])?.remove(0);
+    let (coefficient, digit) = declaration.member_placement(member);
+    let ring = parameters.ring(level)?;
+    let weight = ring.polynomial([IntExpr::constant(half)]) *
+        ring.constant(
+            (1, 1),
+            mxx_ir_core::node::ConstantMatrix::PowerOfBase {
+                base: IntExpr::constant(declaration.digit_base()),
+                exponent: digit,
+            },
+        );
+    Ok((parameters.gadget_inverse(level, level, weight)?, mxx_dsl::Int::evaluate(coefficient)))
+}
+
+/// `X^coefficient * entry * action` for one carrier entry.
+pub(crate) fn act_on_entry(entry: Mat, action: &SmallMatrix, coefficient: &mxx_dsl::Int) -> Mat {
+    action.clone().right_multiply(entry).multiply_monomial(coefficient.clone())
 }
 
 /// A carrier entry `E` in column `column` of a row of `columns` blocks:
@@ -2088,7 +2454,7 @@ pub(crate) fn plaintext_inputs<P: mxx_backends::poly::Poly>(
 /// values: a graph that binds its plaintexts by shape only is the graph of
 /// any plaintexts of that shape, which can be validated and exported but not
 /// executed. Family counts remain integer expressions, so shape-only bindings do not require
-/// an addressable host vector or truncate large symbolic selector tables.
+/// an addressable host vector or truncate large symbolic PRF selector tables.
 pub(crate) fn plaintext_handles(
     ring: &Ring,
     name: &str,
@@ -2126,14 +2492,14 @@ pub fn plaintext_input_prefix(namespace: Option<&[u8; 32]>, role: &str) -> Strin
     digest.update([u8::from(namespace.is_some())]);
     digest.update(namespace.copied().unwrap_or([0; 32]));
     let digest: [u8; 32] = digest.finalize().into();
-    format!("rns-bgg/plaintext/{}", commitment_hex(digest)[..32].to_owned())
+    format!("rns-bgg/plaintext/{}", decoder_commitment_hex(digest)[..32].to_owned())
 }
 
 /// The graph input name of the integer data family `family` of a Program
 /// lowered under the hash namespace `namespace`: the Program's own name
 /// ([`crate::program::ProgramData::input_name`]) without a namespace, else
 /// that name under the namespace's plaintext prefix, so the data of Programs
-/// lowered next to each other are distinct
+/// lowered next to each other (a decoder's or refresh's children) are distinct
 /// inputs.
 pub fn data_input_name(namespace: Option<&[u8; 32]>, family: crate::program::DataId) -> String {
     let name = crate::program::ProgramData::input_name(family);
@@ -2763,7 +3129,7 @@ impl RightAction for ColumnDecomposition {
                 .collect();
         }
         let columns = first.columns;
-        let sums = parallel_component_sum(2 * columns, |index| {
+        let sums = refresh::parallel_component_sum(2 * columns, |index| {
             let index =
                 index.expression().map_err(|error| RnsBggError::Graph(error.to_string()))?;
             let block = mxx_dsl::Int::evaluate(
@@ -2813,7 +3179,7 @@ impl RightAction for ColumnDecomposition {
     }
 
     fn right_multiply_rows(self, rows: Vec<RnsBggRow>) -> Vec<Mat> {
-        parallel_component_sum(self.columns, |index| {
+        refresh::parallel_component_sum(self.columns, |index| {
             let index =
                 index.expression().map_err(|error| RnsBggError::Graph(error.to_string()))?;
             let digits = |entry: &Mat| {
@@ -2847,7 +3213,7 @@ pub(crate) fn multiply_rows_by_columns<D: RightAction>(
 }
 
 /// A key-only matrix product under stacked column decompositions, for the public-key
-/// lowerings of preprocessing and of composed graphs (no row enters it).
+/// lowerings of preprocessing and obfuscation (no row enters it).
 pub(crate) fn multiply_public_by_columns<D: RightAction>(
     matrix: RnsBggMatrix,
     columns: (D, D),
@@ -3466,6 +3832,58 @@ mod tests {
         assert!(matches!(
             RnsBggParameters::new(vec![high, low], 1, 1),
             Err(RnsBggError::Parameters("incompatible ring or partial basis"))
+        ));
+    }
+
+    /// Pool-prefix parameters: a 12-prime pool, the decoding level `q_L` of
+    /// its first three primes and the plaintext level of its first prime.
+    pub(crate) fn decoder_test_chain() -> (DCRTPolyParams, RnsBggParameters) {
+        let pool = DCRTPolyParams::new(8, 12, 30, 15, None, None);
+        let prefix = |depth: usize| {
+            let modulus =
+                pool.to_crt().0[..depth].iter().map(|prime| BigUint::from(*prime)).product();
+            pool.select_modulus(&modulus).unwrap()
+        };
+        let parameters = RnsBggParameters::new(vec![prefix(3), prefix(1)], 1, 1).unwrap();
+        (pool, parameters)
+    }
+
+    /// The smudge chain descends by `primes_per_drop` primes per smudge level
+    /// to the decoding level; a repeated decoding level, a source without a
+    /// plaintext level below it, or a declaration that does not smudge every
+    /// coefficient, is rejected.
+    #[test]
+    fn decoder_smudge_parameters_descend_to_the_decoding_level_and_check_the_contract() {
+        let (pool, parameters) = decoder_test_chain();
+        let level = parameters.level(0).unwrap().clone();
+        let mut builder = crate::program::ExponentLutProgramBuilder::new();
+        let input = builder.input(crate::program::AttributeKnowledge::PrivatePayload).unwrap();
+        let source = builder.finish(vec![crate::program::Operand::Scalar(input)]).unwrap();
+        let (declaration, _) = crate::decoder::decoding::fixture::declaration(&source, input, 8, 1);
+        let smudge = parameters.decoder_smudge_parameters(&declaration, &source, &pool, 1).unwrap();
+        let smudge_level = RnsBggParameters::decoder_smudge_level(&declaration).unwrap();
+        assert_eq!(smudge.levels().len(), smudge_level + 2);
+        let depths = smudge.levels().iter().map(|entry| entry.to_crt().0.len()).collect::<Vec<_>>();
+        assert_eq!(
+            depths,
+            (0..smudge_level + 2).map(|j| 3 + smudge_level + 1 - j).collect::<Vec<_>>()
+        );
+        assert_eq!(smudge.levels().last(), Some(&level));
+
+        let repeated = RnsBggParameters::new(vec![level.clone(); smudge_level + 2], 1, 1).unwrap();
+        assert!(matches!(
+            parameters.validate_decoder_smudge_parameters(&repeated, &declaration, &source),
+            Err(RnsBggError::Decoder(DecoderError::InvalidModulusRelation))
+        ));
+        let terminal = RnsBggParameters::new(vec![level], 1, 1).unwrap();
+        assert!(matches!(
+            terminal.decoder_smudge_parameters(&declaration, &source, &pool, 1),
+            Err(RnsBggError::Decoder(DecoderError::InvalidModulusRelation))
+        ));
+        let (partial, _) = crate::decoder::decoding::fixture::declaration(&source, input, 4, 1);
+        assert!(matches!(
+            parameters.decoder_smudge_parameters(&partial, &source, &pool, 1),
+            Err(RnsBggError::Decoder(DecoderError::InvalidSmudgeProgram))
         ));
     }
 

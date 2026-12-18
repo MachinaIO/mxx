@@ -1,0 +1,46 @@
+{
+ "utc": "2026-10-25T20:22:54.584918+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Actual state and public-one refresh from shared initial invariant and sampler row; label/helper/hint and final claim remain open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHPubRefreshRun",
+   "source_sha256": "320ea3cac5ddc00b2f57b8086af1b785437173957f2e937fbce1d1eab55bf925",
+   "olean_sha256": "39a5054cbb5f05ad22fca5f77a9eb30d1f57605f40ca8fa878999941c2b61626",
+   "public_theorems": 7
+  },
+  {
+   "module": "LHPubSource",
+   "source_sha256": "1a8f50fc806d47c9c94d06f8170379698d0cc92d00d83019f8c1241a7929bf5b",
+   "olean_sha256": "7b482f341cba53520a2185bd583f163bbbd1419efa945c5476e91fe49f9c00d4",
+   "public_theorems": 25
+  },
+  {
+   "module": "LHStateRefreshRun",
+   "source_sha256": "574c5505a03d6b32633f3140d7b7bd5f252310665c8d4369f70159eee65b03d0",
+   "olean_sha256": "6871d18387d28fa3549f082d07a13d09704c12df35e9e9614863ac7a0f190a19",
+   "public_theorems": 7
+  },
+  {
+   "module": "LHStateSource",
+   "source_sha256": "fdef792ff604ad1097e3b5b8b113753c2bc0dfeb53784175c23fb5efd0424ba7",
+   "olean_sha256": "2c4a27db7fa798ef96cd6ddfa437eca2ec44e208a65dcec8251fa9efd178e133",
+   "public_theorems": 25
+  }
+ ],
+ "public_theorems": 64,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/state-pub-refresh-proof-gates.log",
+ "exit_code": 0
+}

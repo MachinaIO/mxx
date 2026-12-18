@@ -9,8 +9,9 @@ use super::*;
 use crate::{
     api::{
         ApiError, EncryptBuild, GraphEmission, OnlineEvalBuild, PlaintextInputs, ProgramBuild,
-        StageArtifacts, StageExecution, StageGraph, StageOutputs,
+        StageArtifacts, StageExecution, StageGraph, StageOutputs, apply_decoder,
     },
+    decoder::decoding::{Decoder, DecoderDeclaration, DecoderError},
     program::{
         AttributeKnowledge, Environment, ExpLayout, ExponentLUTProgramLowering, ExponentLutProgram,
         GraphParallelLowering, InputBinding, LoweringSite, LutId, LutTable, Operand,
@@ -24,14 +25,17 @@ use mxx_backends::{
 use mxx_dsl::{Bytes, DslContext, DslError, Family, GraphValue, GraphValueSchema, Int, Mat};
 use mxx_ir_core::{
     IntExpr, ParamEnv, ValueHandle,
-    artifact::{ArtifactAvailability, Manifest, ProductionId},
-    types::WireType,
+    artifact::{ArtifactAvailability, ArtifactType, Manifest, ProductionId},
+    types::{ConcreteMatrixType, WireType},
 };
 use num_bigint::{BigInt, BigUint};
 use num_traits::ToPrimitive;
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, sync::Arc};
 
+use crate::refresh::{RefreshDeclaration, RefreshPartDeclaration};
+
+mod decoder;
 mod dynamic;
 pub(crate) use self::dynamic::AUTOMORPHISM_HELPER_ROLE;
 mod encrypt;
@@ -40,7 +44,10 @@ mod online_eval;
 mod verify;
 
 pub(super) use self::lowering::*;
-pub use self::verify::{decode_output, decode_public_output, verify_output};
+pub use self::verify::{
+    REFRESH_TERMS_INPUT, decode_output, decode_public_output, decode_refresh, refresh_error,
+    verify_output,
+};
 #[cfg(test)]
 use crate::{api::execute_graph, program::ExponentLutProgramBuilder};
 #[cfg(test)]
@@ -273,7 +280,7 @@ impl RnsBggMaskSecret {
 
     /// The mask secret `(s_bar, 1)` whose `s_bar` is the sampled `1 x 1` polynomial `value` of
     /// the ring of level zero of `parameters`, read by every stage through a fresh graph input:
-    /// a mask a scheme samples itself (for example a binary one).
+    /// a mask a scheme samples itself (Diamond iO 2 samples a binary one).
     pub fn from_sampled(
         parameters: &RnsBggParameters,
         value: RuntimeValue,
@@ -344,6 +351,60 @@ fn stage_mask(
 
 fn graph<E: std::fmt::Display>(error: E) -> RnsBggError {
     RnsBggError::Graph(error.to_string())
+}
+
+/// The kind of a runtime value, for error messages.
+fn runtime_kind(value: &RuntimeValue) -> &'static str {
+    match value {
+        RuntimeValue::Bytes(_) => "bytes",
+        RuntimeValue::Matrix(_) => "a matrix",
+        RuntimeValue::Int(_) => "an integer",
+        RuntimeValue::IndexedFamily { .. } => "a family",
+        _ => "another value",
+    }
+}
+
+fn merge_runtime_inputs(
+    destination: &mut BTreeMap<String, RuntimeValue>,
+    source: &BTreeMap<String, RuntimeValue>,
+) -> Result<(), ApiError> {
+    for (name, value) in source {
+        match destination.get(name) {
+            Some(RuntimeValue::Bytes(existing)) => match value {
+                RuntimeValue::Bytes(candidate) if existing == candidate => {}
+                RuntimeValue::Bytes(_) => {
+                    return Err(ApiError::input("decoder child runtime input conflicts"));
+                }
+                _ => {
+                    return Err(ApiError::input(format!(
+                        "decoder child runtime input {name} has another schema: bytes and {}",
+                        runtime_kind(value)
+                    )));
+                }
+            },
+            // A secret input name is unique to one sampled secret.
+            Some(RuntimeValue::Matrix(_)) if matches!(value, RuntimeValue::Matrix(_)) => {}
+            // Integer inputs both stages bind (a Dynamic session's selector families) must agree.
+            Some(existing @ (RuntimeValue::Int(_) | RuntimeValue::IndexedFamily { .. })) => {
+                if format!("{existing:?}") != format!("{value:?}") {
+                    return Err(ApiError::input(format!(
+                        "decoder child runtime input {name} conflicts"
+                    )));
+                }
+            }
+            Some(existing) => {
+                return Err(ApiError::input(format!(
+                    "decoder child runtime input {name} has another schema: {} and {}",
+                    runtime_kind(existing),
+                    runtime_kind(value)
+                )));
+            }
+            None => {
+                destination.insert(name.clone(), value.clone());
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Sample one secret row `(s_bar, 1)` with uniform ternary `s_bar`. The
@@ -499,6 +560,8 @@ fn public_encoding_row(
 pub struct EncodingLowering<'a> {
     /// Root helper rows supplied by graph composition; `None` reads ciphertext artifacts.
     pub(crate) root_lut_helpers: Option<BTreeMap<String, (Family<RnsBggRow>, Vec<IntExpr>)>>,
+    /// An in-graph decoder hint, instead of an encryption artifact.
+    pub(crate) decoder_hint: Option<Mat>,
     /// The member of every Static preprocessing artifact read, and the member count (see
     /// [`RnsOnlineEvalBuild::with_material_member`]).
     pub(crate) material_member: Option<(Int, IntExpr)>,
@@ -508,7 +571,10 @@ pub struct EncodingLowering<'a> {
     pub(crate) preprocess: ProductionId,
     pub(crate) encryption: ProductionId,
     pub(crate) manifests: BTreeMap<ProductionId, Manifest>,
-    /// The namespace its imported artifacts are published under.
+    pub(crate) decoder_smudge: Option<Arc<DecoderDeclaration>>,
+    /// For a child Program: the namespace `<prefix>/<role>` its imported
+    /// artifacts are published under (see `decoder_smudge_artifact_name` and
+    /// `refresh_fresh_artifact_name`).
     pub(crate) artifact_prefix: Option<String>,
     /// Encryption may have a separate instance namespace, notably for Dynamic setups.
     pub(crate) encryption_artifact_prefix: Option<String>,
@@ -597,6 +663,9 @@ pub(crate) enum DynamicRhsValue {
 
 /// Encryption builder; secrets and plaintexts are stage-local.
 pub struct RnsEncryptBuild<'a> {
+    /// The role naming its plaintext inputs (`input`, or `decoder-smudge-input` for a decoder's
+    /// smudge child, which shares its stage's hash key and so its namespace).
+    plaintext_role: &'static str,
     parameters: &'a RnsBggParameters,
     context: [u8; 32],
     hash_key_commitment: [u8; 32],
@@ -610,8 +679,14 @@ pub struct RnsEncryptBuild<'a> {
     plaintexts: BTreeMap<WireId, InputBinding<Mat, super::PlaintextFamily>>,
     preprocess: Option<ProductionId>,
     binding: Option<RnsBggArtifactBinding>,
+    decoder_declaration: Option<DecoderDeclaration>,
     manifests: BTreeMap<ProductionId, Manifest>,
     runtime: BTreeMap<String, RuntimeValue>,
+    /// The bound smudge child of an applied decoder.
+    decoder_smudge_child: Option<Box<RnsEncryptBuild<'a>>>,
+    /// For a smudge child: the decoder declaration whose smudge Program it
+    /// encrypts the inputs of.
+    decoder_smudge: Option<DecoderDeclaration>,
     /// Dynamic: the setup this encryption belongs to.
     dynamic_setup: Option<Arc<RnsBggDynamicSetup>>,
     /// Dynamic: the encryption session identifier and the value of every
@@ -621,8 +696,10 @@ pub struct RnsEncryptBuild<'a> {
     /// gadget ciphertexts (the encryption's own, or one an enclosing scheme
     /// binds), with its manifest.
     prelude: Option<(ProductionId, Manifest)>,
-    /// The namespace its hash key is derived under (see `RnsEncryptBuild::with_hash_namespace`).
+    /// For a refresh child: the namespace its hash key is derived under.
     hash_namespace: Option<[u8; 32]>,
+    /// The bound refresh part: its declaration, and its fresh-noise and smudge children.
+    refresh: Option<(RefreshPartDeclaration, Box<RnsEncryptBuild<'a>>, Box<RnsEncryptBuild<'a>>)>,
     /// Bind the inputs' plaintexts by their shapes only, whatever the stage is given (see
     /// `RnsEncryptBuild::with_inputs_by_shape`).
     inputs_by_shape: bool,
@@ -661,6 +738,11 @@ pub struct RnsOnlineEvalBuild<'a> {
         OnlineEvalWireFamily,
         OnlineEvalRhsFamily,
     >,
+    /// The applied decoder: its output index, declaration and smudge child.
+    pending_decoder: Option<(usize, DecoderDeclaration, Box<RnsOnlineEvalBuild<'a>>)>,
+    /// The coefficient bound of the unmask preimage, from the
+    /// preprocess binding.
+    unmask_preimage_bound: Option<BigUint>,
     /// How the Program's outputs are consumed; it must match the
     /// preprocessing binding.
     output_use: RnsOutputUse,
@@ -676,9 +758,16 @@ pub struct RnsOnlineEvalBuild<'a> {
     /// The member of every Static preprocessing artifact this evaluation reads, and the number
     /// of members (see `RnsOnlineEvalBuild::with_material_member`).
     material_member: Option<(Int, IntExpr)>,
-    /// The namespace its hash key is derived under (see
-    /// `RnsOnlineEvalBuild::with_hash_namespace`).
+    /// For a refresh child: the namespace its hash key is derived under.
     hash_namespace: Option<[u8; 32]>,
+    /// The applied refresh part: its target output index, declaration, and fresh-noise and
+    /// smudge children.
+    pending_refresh: Option<(
+        usize,
+        RefreshPartDeclaration,
+        Box<RnsOnlineEvalBuild<'a>>,
+        Box<RnsOnlineEvalBuild<'a>>,
+    )>,
     /// Bind the Program's data by their shapes only (see
     /// `RnsOnlineEvalBuild::with_inputs_by_shape`).
     inputs_by_shape: bool,
@@ -687,7 +776,9 @@ pub struct RnsOnlineEvalBuild<'a> {
     /// Outputs a composing caller adds to the stage graph (see `RnsOnlineEvalBuild::add_output`).
     #[allow(clippy::type_complexity)]
     extra_outputs: Vec<Box<dyn FnOnce(DslContext) -> Result<DslContext, mxx_dsl::DslError>>>,
-    /// The resident inputs of the stage, by graph input name: the Program's given data
-    /// ([`RnsOnlineEvalBuild::with_data`]) and the inputs a composing caller binds.
+    /// The integer data of the Program and of its bound children, by graph
+    /// input name: the Program's given data ([`RnsOnlineEvalBuild::with_data`])
+    /// and the children's resident inputs holding the entries preprocessing
+    /// exported under the same artifact names.
     runtime: BTreeMap<String, RuntimeValue>,
 }

@@ -1,0 +1,40 @@
+{
+ "utc": "2026-10-25T18:37:01.604641+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Concrete final noise margin, runtime setup and sampler source rows; refreshed input remains explicit",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHRunFinal",
+   "source_sha256": "ea94ea4a8f1b46f2ffeb0b98f03c5367b7a08e9123094e4ed157e6888de26230",
+   "olean_sha256": "2ad7edd8f3018d30ddfab0fa6b2baa68cca6d723bf20bde05ea474d8313a52c8",
+   "public_theorems": 2
+  },
+  {
+   "module": "LHRunSetup",
+   "source_sha256": "570a22b8aaecaa88b64986b3c8ae2c2fa94d696a092be0e3a7718690dcfc142c",
+   "olean_sha256": "7cfdcfe282fefd4aa4707847cfdad05a3ff12fee3c85658a2d51c77af12fb723",
+   "public_theorems": 2
+  },
+  {
+   "module": "LHSamplerRows",
+   "source_sha256": "44bbdb88a6baa118b12d709f3875d51f54883f95867dd71697e991e474869a81",
+   "olean_sha256": "f910742e5e799547bd77b9cedee7f6529107fb0be1f689264a60badb2002f945",
+   "public_theorems": 8
+  }
+ ],
+ "public_theorems": 12,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/run-final-proof-gates.log",
+ "exit_code": 0
+}

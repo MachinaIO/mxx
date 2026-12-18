@@ -1692,11 +1692,11 @@ mod tests {
         check_clear(hash, &[]);
     }
 
-    /// The worst-case noise bound of a production-size label shape
+    /// The worst-case noise bound of the production label shape at the dio2 example parameters
     /// (`n = 2^16`, 27 primes of 60 bits, base `2^6`, sigma 4), reported against the modulus.
     #[test]
     #[ignore = "noise simulation at production size"]
-    fn noise_bound_at_production_parameters() {
+    fn noise_bound_at_dio2_parameters() {
         use crate::rns_bgg::{
             RnsBggDerivedWorkload, RnsBggNoiseBindings, RnsBggNoiseFamily, RnsBggNoiseValue,
             RnsBggParameters, RnsNoiseBuild,
@@ -1859,7 +1859,7 @@ mod tests {
         }
     }
 
-    /// Lowers the hash where sampler families are deferred: a deferred row reads
+    /// Lowers the hash where sampler families are deferred, as DIO2 does: a deferred row reads
     /// one label per block from a non-materialized family. Returns the products lowered by the
     /// lowering and then by `reads` deferred block reads, and whether both families exported.
     fn deferred_products(hash: &TurboShake128LabelHash, reads: usize) -> (usize, usize, bool) {

@@ -973,7 +973,7 @@ pub(crate) struct NoiseBreakdown {
     lane_depth: Option<usize>,
 }
 
-/// Bound the source lists retained by long products and nested programs.
+/// Bound the source lists retained by long products and nested PRF programs.
 /// This is an analysis precision limit, not a limit on the evaluated circuit.
 const MAX_NOISE_CONTRIBUTIONS: usize = 256;
 

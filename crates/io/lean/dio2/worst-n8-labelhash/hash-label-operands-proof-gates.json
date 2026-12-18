@@ -1,0 +1,76 @@
+{
+ "utc": "2026-10-25T22:56:33.761001+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "All 176 actual normalized left operand reads of the label hash; ciphertext error bounds unchanged; final claim open",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHHashLabelOperands",
+   "source_sha256": "22e3b4d3487240e85a99e66f9e86fdda8af4151696a4521653134155a820daba",
+   "olean_sha256": "62aa6ff5cdb30a6cca0f5fabaabdae249e6e8783dddd9a8f4febba5726c17f5e",
+   "public_theorems": 0
+  },
+  {
+   "module": "LHHashLabelOperands_0",
+   "source_sha256": "863fed3a6710fccd16f25ef52483b24eb786c066ac8bd209030771ccf4896afe",
+   "olean_sha256": "6d6be2f1c8c2cab1d494a0b8638b3204c3c3466d0d1b2d2153eff355763f54be",
+   "public_theorems": 24
+  },
+  {
+   "module": "LHHashLabelOperands_1",
+   "source_sha256": "f6942fd53348f0589029c6aba0af51082c90fe8292e6fd262e12fd98cfe2e87e",
+   "olean_sha256": "585aa032639c545cdf46782b4b43448326946f9426f6a2fd86f3dbbccb38843d",
+   "public_theorems": 24
+  },
+  {
+   "module": "LHHashLabelOperands_2",
+   "source_sha256": "36b77e7417dd754287eac6edb33e76c4c4d0551b00a84daee7a28b74a486ed88",
+   "olean_sha256": "a80abf19783cd33cbf9bceeebc34d1cb5b542b29ea058029ef4a8296f8371a20",
+   "public_theorems": 24
+  },
+  {
+   "module": "LHHashLabelOperands_3",
+   "source_sha256": "14d410b8889fc9974749b548ec31b7a762aa6fc021cb8e5f075b18312a479307",
+   "olean_sha256": "ab20f8bb4a308363265c61cf7d3a5d8418ccd19f7bcabc42e1e067ec48a5dc20",
+   "public_theorems": 24
+  },
+  {
+   "module": "LHHashLabelOperands_4",
+   "source_sha256": "da49817fedcf952b2816ed2941d1c62a26cbbca9bb9e31a9058d142c7d14923d",
+   "olean_sha256": "692d1593a50d9b1ba1cb5c8a0098ef70f4430f0e153834b16084240cbf874168",
+   "public_theorems": 24
+  },
+  {
+   "module": "LHHashLabelOperands_5",
+   "source_sha256": "0865c39bead6f0b7616204f0f25b237267b121a65c49b6a8e0b954f64f87c675",
+   "olean_sha256": "b2815f2feb89d60b7357dc9bba499c9d8c88bcfc9247c32e98943743cbcdbba7",
+   "public_theorems": 24
+  },
+  {
+   "module": "LHHashLabelOperands_6",
+   "source_sha256": "c22730ac62d81fdf1e9afe2309e08e5c7927700cf2337a40442fd6ef0729474b",
+   "olean_sha256": "85250200bad4ea4f0c36fb6c662ede29660186d4b381ccb6fe24f67f54ec0fd2",
+   "public_theorems": 24
+  },
+  {
+   "module": "LHHashLabelOperands_7",
+   "source_sha256": "4fc8c46f475c0f8ad1d0c0c421f02e95ac65b1f8e6d33c1f3277fbd3e7dcce24",
+   "olean_sha256": "6663942b0d8b624ce28bbdeb540a18d690a50bbdf7d41753c1f7c6fc4e2b8f28",
+   "public_theorems": 8
+  }
+ ],
+ "public_theorems": 176,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/hash-label-operands-proof-gates.log",
+ "exit_code": 0
+}

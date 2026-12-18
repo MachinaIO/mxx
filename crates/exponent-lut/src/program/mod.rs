@@ -196,7 +196,7 @@ id_type!(RhsId);
 id_type!(LutId);
 id_type!(DataId);
 /// A typed handle to a declared Program output, allocated by the builder.
-/// Keep this handle when connecting a composed Program instead of duplicating
+/// Keep this handle when connecting a decoder or refresh instead of duplicating
 /// positional output tables in the application.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Hash, Serialize, Deserialize)]
 pub struct OutputId(pub(crate) u32);
@@ -445,7 +445,7 @@ impl FamilyRange {
 ///
 /// A `Coefficient` output carries the table value itself (scale 1) as the
 /// constant coefficient. A root coefficient output is scaled for decryption
-/// only when it is finalized.
+/// only when it is finalized; a decoder adds unfinalized ones as its smudge.
 ///
 /// A LUT on a public payload returns a public wire at the next level in
 /// either representation; a public coefficient output is finished (see
@@ -1212,7 +1212,7 @@ impl ExponentLutProgram {
     /// Returns the declared scalar output operands in program order.
     ///
     /// The returned operands are part of the validated immutable Program and
-    /// can be used to bind a composed computation to a declared exponent
+    /// can be used to bind a decoder declaration to a declared exponent
     /// output. No new wire or operand can be constructed through this view.
     pub fn outputs(&self) -> &[Operand<WireId>] {
         &self.body.outputs

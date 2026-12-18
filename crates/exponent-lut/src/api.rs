@@ -5,9 +5,12 @@
 //! stage builders and their evaluator state. Encryption is intentionally
 //! input-only and never receives a whole Program.
 
-use crate::program::{
-    DeferredColumns, Environment, ExponentLUTProgramLowering, ExponentLutProgram, FamilyExecution,
-    LoweredOutput, ProgramLowerError, RhsId, WireId, lower_program,
+use crate::{
+    decoder::{Decoder, DecoderDeclaration},
+    program::{
+        DeferredColumns, Environment, ExponentLUTProgramLowering, ExponentLutProgram,
+        FamilyExecution, LoweredOutput, ProgramLowerError, RhsId, WireId, lower_program,
+    },
 };
 use mxx_backends::{
     ArtifactHandle, ArtifactKey, ArtifactPayload, ArtifactStore, ExecutionConfig, ExecutionError,
@@ -817,7 +820,7 @@ pub trait NoiseBuild {
 /// Execute one artifact-producing graph and capture its finalized manifest.
 /// Validate, execute, and persist one already-built stage graph.
 ///
-/// This is the common persistence boundary used when a composed graph must
+/// This is the common persistence boundary used when a composed decoder graph must
 /// resume through the normal `StageArtifacts` lifecycle. It does not create a
 /// second executor or bypass graph validation or observers. `identity` selects
 /// the named session of the stage.
@@ -936,6 +939,24 @@ where
     execution.evaluate(validated, graph.runtime_inputs, store, execution_nonce)
 }
 
+/// Evaluate the decoder smudge exactly once and finish the concrete stage.
+///
+/// `evaluate_smudge` lowers the declaration's smudge Program and returns its
+/// aggregated, member-transformed carrier; the stage-specific
+/// [`Decoder`] implementation then decodes it with the source.
+pub(crate) fn apply_decoder<R, F>(
+    declaration: &DecoderDeclaration,
+    decoder: &mut R,
+    evaluate_smudge: F,
+) -> Result<R::Output, R::Error>
+where
+    R: Decoder,
+    F: FnOnce(&DecoderDeclaration) -> Result<R::Smudge, R::Error>,
+{
+    let smudge = evaluate_smudge(declaration)?;
+    decoder.finish_decoding(declaration, smudge)
+}
+
 pub(crate) fn domain_identity(base: [u8; 32], domain: &[u8]) -> [u8; 32] {
     use sha2::{Digest, Sha256};
     let mut digest = Sha256::new();
@@ -1010,7 +1031,7 @@ where
         lower_program(program, evaluator, families, environment).map_err(ApiError::lowering)?
     };
     let outputs = compose(&mut build, outputs)?;
-    // The identity covers what `compose` applied, so two compositions
+    // The identity covers what `compose` applied (a decoder or a refresh), so two compositions
     // of one Program never share a session.
     let (encryption_identity, _) = build.artifact_identities();
     let lowered_at = std::time::Instant::now();

@@ -1,0 +1,52 @@
+{
+ "utc": "2026-10-25T12:40:07.786206+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Hint decoder row, sharp fresh coefficient bounds, and conditional refreshed hint relation",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHAnchorColumn",
+   "source_sha256": "0a45b9e56c0874bb9ab468edfb05131b194f794566156b9924ea875f057b8608",
+   "olean_sha256": "219bb307589c25124b2908822a150a6a7a5cd7fe534aca60852d32cd42c19825",
+   "public_theorems": 3
+  },
+  {
+   "module": "LHDecRow353",
+   "source_sha256": "dfad0e54b1f43294a95a7a7bf7ddf2e47d8113e8c3e9ac3614ed062f00cdcdf6",
+   "olean_sha256": "43b39dcc649c25f02c3e7bba1c092a874303ac9976c0b37f6e6bd1ba7602c53f",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHFreshError",
+   "source_sha256": "dd6282c25a2c7181cb6159691b0ae7c4a7c2af0230bcbad9d3c90773832bf76a",
+   "olean_sha256": "118273fe17c257bc45433cadd7ce36e2ba308eea891f78bd10f927c892008782",
+   "public_theorems": 5
+  },
+  {
+   "module": "LHRefreshedHint",
+   "source_sha256": "938c5f49a58bbd6a947b3f6f7f01450784ec155dd65971b3ff824a069d2b5763",
+   "olean_sha256": "41314553e4556e2e7cf290ef066a81a8031fde926a0b7f9d3e0bb0d01b3159ec",
+   "public_theorems": 3
+  },
+  {
+   "module": "LHRowRel",
+   "source_sha256": "383ea4a3d3fca1ca73bf73343bab41c59a0430f52eee6fd310558f8ea1e2c987",
+   "olean_sha256": "d9010828af3a6884d9ca8b29f4ea53f2ec3cfa474a2a9827495f0570134aaf28",
+   "public_theorems": 2
+  }
+ ],
+ "public_theorems": 14,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/anchor-proof-gates.log",
+ "exit_code": 0
+}

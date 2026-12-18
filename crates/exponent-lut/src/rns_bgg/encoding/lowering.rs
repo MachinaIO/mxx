@@ -1242,6 +1242,13 @@ impl ExponentLUTProgramLowering for EncodingLowering<'_> {
             .map_err(|_| RnsBggError::Binding("LUT input metadata"))? ==
             AttributeKnowledge::PublicPayload;
         let lut_id = self.program.lut_id_at(self.site()?.output).map_err(|_| RnsBggError::Lut)?;
+        if public &&
+            self.decoder_smudge
+                .as_ref()
+                .is_some_and(|declaration| declaration.smudge().lut() == lut_id)
+        {
+            return Err(RnsBggError::Binding("a decoder smudge LUT needs a private input"));
+        }
         let level = self.workload.level(input.wire())?;
         let output = self.site()?.output;
         if table.automorphism_index().is_some() &&
@@ -1255,7 +1262,7 @@ impl ExponentLUTProgramLowering for EncodingLowering<'_> {
             (RhsMode::Static, false) => self.static_lut(input, lut_id, level, table)?,
             (RhsMode::Static, true) => self.static_public_lut(input, lut_id, level, table)?,
         };
-        self.finish_lut(input, table, level, output, row, public_key)
+        self.finish_lut(input, table, lut_id, level, output, row, public_key)
     }
 }
 
@@ -1376,18 +1383,24 @@ impl EncodingLowering<'_> {
         )
     }
 
-    /// The common tail of a LUT: the ModDown of an exponent output to its
-    /// level, and a public payload.
+    /// The common tail of a LUT: a decoder smudge member's transform, the
+    /// ModDown of an exponent output to its level, and a public payload.
     #[allow(clippy::too_many_arguments)]
     fn finish_lut(
         &mut self,
         input: &RnsBggEncoding,
         table: &LutTable,
+        lut_id: crate::program::LutId,
         level: usize,
         output: WireId,
         row: RnsBggRow,
         public_key: RnsBggMatrix,
     ) -> Result<RnsBggEncoding, RnsBggError> {
+        if let Some(declaration) = self.decoder_smudge.clone() &&
+            declaration.smudge().lut() == lut_id
+        {
+            return self.smudge_member(&declaration, level, output, row, public_key);
+        }
         let mut public_key = RnsBggPublicKey::new(output, public_key);
         let mut row = row;
         if !self
@@ -1417,6 +1430,39 @@ impl EncodingLowering<'_> {
             None
         };
         Ok(RnsBggEncoding::new(public_key, row, self.checked_payload(output, public_payload)?))
+    }
+}
+
+impl EncodingLowering<'_> {
+    /// Finalize the raw (scale-1) coefficient LUT carrier of one decoder smudge member at
+    /// `level` once, to `level + 1`, and apply its member transform (see
+    /// [`super::smudge_member_action`]). The smudge `Sum` then adds the
+    /// transformed members inside the root loop.
+    fn smudge_member(
+        &self,
+        declaration: &DecoderDeclaration,
+        level: usize,
+        output: WireId,
+        row: RnsBggRow,
+        public_key: RnsBggMatrix,
+    ) -> Result<RnsBggEncoding, RnsBggError> {
+        let finalized =
+            level.checked_add(1).ok_or(RnsBggError::Parameters("LUT level overflow"))?;
+        let ring = self.parameters.ring(finalized)?;
+        let member = self
+            .site()?
+            .indices
+            .first()
+            .cloned()
+            .ok_or(RnsBggError::Binding("a decoder smudge LUT must be a root family member"))?;
+        let (action, coefficient) =
+            super::smudge_member_action(self.parameters, declaration, member, finalized)?;
+        let act = |entry| super::act_on_entry(entry, &action, &coefficient);
+        Ok(RnsBggEncoding::new(
+            RnsBggPublicKey::new(output, map_matrix(mod_down_public(public_key, &ring), act)),
+            map_row(mod_down_encoding(row, &ring), act),
+            None,
+        ))
     }
 }
 
@@ -1675,6 +1721,7 @@ mod test {
             let mut lowerer = EncodingLowering {
                 encryption_artifact_prefix: None,
                 root_lut_helpers: None,
+                decoder_hint: None,
                 material_member: None,
                 parameters: &parameters,
                 hash_key: parameters.ring(0).unwrap().bytes_input(super::HASH_KEY_INPUT, 32),
@@ -1684,6 +1731,7 @@ mod test {
                 preprocess: production.clone(),
                 encryption: production,
                 manifests: BTreeMap::new(),
+                decoder_smudge: None,
                 artifact_prefix: None,
                 rhs_companions: BTreeMap::new(),
                 lut_material: BTreeMap::new(),
@@ -1751,6 +1799,7 @@ mod test {
         let lowerer = |program: &Arc<ExponentLutProgram>, output| EncodingLowering {
             encryption_artifact_prefix: None,
             root_lut_helpers: None,
+            decoder_hint: None,
             material_member: None,
             parameters: &parameters,
             hash_key: parameters.ring(0).unwrap().bytes_input(super::HASH_KEY_INPUT, 32),
@@ -1760,6 +1809,7 @@ mod test {
             preprocess: production.clone(),
             encryption: production.clone(),
             manifests: BTreeMap::new(),
+            decoder_smudge: None,
             artifact_prefix: None,
             rhs_companions: BTreeMap::new(),
             lut_material: BTreeMap::new(),
@@ -1905,6 +1955,7 @@ mod test {
         let mut lowerer = EncodingLowering {
             encryption_artifact_prefix: None,
             root_lut_helpers: None,
+            decoder_hint: None,
             material_member: None,
             parameters: &parameters,
             hash_key: parameters.ring(0).unwrap().bytes_input(super::HASH_KEY_INPUT, 32),
@@ -1914,6 +1965,7 @@ mod test {
             preprocess: production.clone(),
             encryption: production.clone(),
             manifests: BTreeMap::new(),
+            decoder_smudge: None,
             artifact_prefix: None,
             rhs_companions: BTreeMap::new(),
             lut_material: BTreeMap::new(),
@@ -1981,6 +2033,7 @@ mod test {
         let mut public_lowerer = EncodingLowering {
             encryption_artifact_prefix: None,
             root_lut_helpers: None,
+            decoder_hint: None,
             material_member: None,
             parameters: &parameters,
             hash_key: parameters.ring(0).unwrap().bytes_input(super::HASH_KEY_INPUT, 32),
@@ -1990,6 +2043,7 @@ mod test {
             preprocess: production.clone(),
             encryption: production,
             manifests: BTreeMap::new(),
+            decoder_smudge: None,
             artifact_prefix: None,
             rhs_companions: BTreeMap::new(),
             lut_material: BTreeMap::new(),
@@ -2062,6 +2116,7 @@ mod test {
         let mut lowerer = EncodingLowering {
             encryption_artifact_prefix: None,
             root_lut_helpers: None,
+            decoder_hint: None,
             material_member: None,
             parameters: &parameters,
             hash_key: parameters.ring(0).unwrap().bytes_input(super::HASH_KEY_INPUT, 32),
@@ -2071,6 +2126,7 @@ mod test {
             preprocess: production.clone(),
             encryption: production,
             manifests: BTreeMap::new(),
+            decoder_smudge: None,
             artifact_prefix: None,
             rhs_companions: BTreeMap::new(),
             lut_material: BTreeMap::new(),
@@ -2211,6 +2267,7 @@ mod test {
         let mut lowerer = EncodingLowering {
             encryption_artifact_prefix: None,
             root_lut_helpers: None,
+            decoder_hint: None,
             material_member: None,
             parameters: &parameters,
             hash_key: parameters.ring(0).unwrap().bytes_input(super::HASH_KEY_INPUT, 32),
@@ -2226,6 +2283,7 @@ mod test {
                 execution_nonce: [129; 32],
             },
             manifests: BTreeMap::new(),
+            decoder_smudge: None,
             artifact_prefix: None,
             rhs_companions: BTreeMap::new(),
             lut_material: BTreeMap::new(),
@@ -2414,6 +2472,7 @@ mod test {
         let mut lowerer = EncodingLowering {
             encryption_artifact_prefix: None,
             root_lut_helpers: None,
+            decoder_hint: None,
             material_member: None,
             parameters: &parameters,
             hash_key: parameters.ring(0).unwrap().bytes_input(super::HASH_KEY_INPUT, 32),
@@ -2423,6 +2482,7 @@ mod test {
             preprocess: production.clone(),
             encryption: production,
             manifests: BTreeMap::new(),
+            decoder_smudge: None,
             artifact_prefix: None,
             rhs_companions: BTreeMap::new(),
             lut_material: BTreeMap::new(),

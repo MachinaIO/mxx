@@ -978,8 +978,8 @@ fn test_gpu_direct_singleton_index_uses_candidate() {
 }
 
 /// Capacity diagnostic for two resident anchors and a full-width compact preimage,
-/// using the production planner at W=1, C=1. This is not an application round trip
-/// or a complete application peak: its other live rows must be accounted separately.
+/// using the production planner at W=1, C=1. This is not a DIO2 round trip or a
+/// complete DIO2 peak: its other live rows must be accounted separately.
 #[test]
 #[ignore = "requires a CUDA GPU"]
 #[serial_test::serial(gpu_context)]
@@ -989,7 +989,7 @@ fn test_gpu_direct_preimage_capacity() {
 
 /// Include retained caller rows explicitly instead of assuming the sampler's
 /// allocation ledger covers them. This is a synthetic capacity envelope, not a
-/// complete application plan; its row count is overridable with MXX_TEST_STREAMED_MEMBERS.
+/// complete DIO2 plan; its row count is overridable with MXX_TEST_STREAMED_MEMBERS.
 #[test]
 #[ignore = "requires a CUDA GPU"]
 #[serial_test::serial(gpu_context)]
@@ -1022,7 +1022,7 @@ fn preimage_capacity(live_rows: usize) {
     .unwrap();
     let rows = (live_rows != 0)
         .then(|| parallel(live_rows, |_| Ok(ring.uniform_residue((1, digits)))).unwrap());
-    // Two chunks of step zero: the production selector is instance / chunks.
+    // Two refresh chunks of step zero: the production selector is instance / chunks.
     let preimages = parallel(2usize, |member| {
         let target = match &rows {
             Some(rows) => {

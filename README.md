@@ -270,7 +270,7 @@ make autoresearch in lattice cryptography, research carried out by AI systems, f
 | [`mxx-backends`](crates/backends/README.md) | Polynomial and matrix arithmetic, samplers, the CPU executor, the GPU runtime and native CUDA/HIP, and artifacts. |
 | [`mxx-khe`](crates/khe/README.md) | Key-homomorphic encodings: BGG+ keys, encodings, circuit evaluation, lookups, and slot transfer, with the circuits and gadgets they evaluate, and WEE25 commitments. |
 | [`mxx-fhe`](crates/fhe/README.md) | TFHE with NAND bootstrapping, and leveled BGV with SIMD, rotations, and noise tracking. |
-| [`mxx-exponent-lut`](crates/exponent-lut/README.md) | The shared Exponent-LUT library: programs over exponent-encoded values, their RNS-BGG evaluation with Static and Dynamic RHS packages, output decoding, and noise simulation. |
+| [`mxx-exponent-lut`](crates/exponent-lut/README.md) | The shared Exponent-LUT library: programs over exponent-encoded values, their RNS-BGG evaluation with Static and Dynamic RHS packages, decoders, and noise simulation. |
 | [`mxx-pe`](crates/pe/README.md) | Predicate encryption for branching programs, built on the Dynamic RNS-BGG evaluator of `mxx-exponent-lut`. |
 | `mxx-we` | Diamond witness encryption. Temporarily disabled: it is excluded from the workspace until its protocol family is redesigned, and builds only with `--manifest-path crates/we/Cargo.toml`. |
 | `mxx-func-enc`, `mxx-io` | Functional-encryption and iO interfaces only; their implementations have been removed. |

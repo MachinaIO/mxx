@@ -1,0 +1,12 @@
+BATCH 0 8
+GATE_MODULE LHInitialArtifacts 13
+GATE_MODULE LHInitialEncoding 3
+GATE_MODULE LHInitialHelper 1
+GATE_MODULE LHInitialHint 1
+GATE_MODULE LHInitialInput 1
+GATE_MODULE LHInitialPrivatePub 2
+GATE_MODULE LHInitialRun 15
+GATE_MODULE LHInitialStateLabel 3
+GATE_PASS roots=39 axioms=[propext, Quot.sound, Classical.choice]
+
+EXIT 0

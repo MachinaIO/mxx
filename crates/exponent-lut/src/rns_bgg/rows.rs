@@ -5,8 +5,10 @@
 //! A Program's lowered output is an encoding in the form its carrier names: the state form
 //! `Delta_l G^st_l` of a private wire at level `l` (a raw coefficient wire is one too), or the
 //! public gadget `G_(Q_l)` of a public wire. A protocol that combines outputs of several
-//! Programs, or rows that are not Program wires, moves them to one form by `Gamma` and
-//! multiplies them by public encodings here.
+//! Programs, or rows that are not Program wires (Diamond iO 2 combines component rows whose
+//! targets are not of the payload-secret form, see `mxx-io`), moves them to one form by
+//! `Gamma` and multiplies them by public encodings here. [`RnsBggParameters::retarget_noise`]
+//! bounds the error a `Gamma` leaves.
 
 use super::*;
 use mxx_dsl::GraphValue;
@@ -273,6 +275,52 @@ impl RnsBggParameters {
             }
         })
     }
+
+    /// The error a re-targeting ([`Self::retarget_encoding`]) of an encoding in `form` at
+    /// `level` with error `noise` to the target row of integer entries `weights` at
+    /// `target_level` leaves: the largest `l1` norm `g` of the digit columns
+    /// `G_N^-1((N / Q_t) w)` (balanced, as the runtime decomposes them) scales it, and a ModDown
+    /// by `p = Q_l / Q_t > 1` divides it and adds the roundings, `ceil((2 g e + (n + 2)(p - 1))
+    /// / 2p)` (the bound of [`Self::lut_mod_down_bound`] at ratio `p`). The digits are constants,
+    /// so the moments scale coherently.
+    pub fn retarget_noise(
+        &self,
+        (level, form): (usize, RnsBggForm),
+        (target_level, weights): (usize, &[BigUint]),
+        noise: &RefreshSigmaNoise,
+    ) -> Result<RefreshSigmaNoise, RnsBggError> {
+        let gadget_level = Self::gadget_level(level, form);
+        let gadget_modulus: BigUint = self.level(gadget_level)?.modulus().as_ref().clone();
+        let target_modulus: BigUint = self.level(target_level)?.modulus().as_ref().clone();
+        if target_level < gadget_level || !(&gadget_modulus % &target_modulus).is_zero() {
+            return Err(RnsBggError::Parameters("a re-targeting needs a divisor of its gadget"));
+        }
+        let ratio = &gadget_modulus / &target_modulus;
+        let target = BigInt::from(target_modulus.clone());
+        let gadget = BigInt::from(gadget_modulus);
+        let gain = weights.iter().try_fold(BigUint::zero(), |largest, weight| {
+            let weight = BigInt::from(weight.clone());
+            let centered = if &weight * 2 > target { weight - &target } else { weight };
+            let lifted = canonical_residue(centered * BigInt::from(ratio.clone()), &gadget);
+            let (l1, _) = self.gadget_inverse_norms(gadget_level, &lifted)?;
+            Ok::<_, RnsBggError>(largest.max(l1))
+        })?;
+        let source_modulus: BigUint = self.level(level)?.modulus().as_ref().clone();
+        let p = &source_modulus / &target_modulus;
+        let error = &noise.error * &gain;
+        let moments = noise.moments.as_ref().map(|moments| moments.scaled(&gain));
+        if p.is_one() {
+            return Ok(RefreshSigmaNoise { error, moments });
+        }
+        let n = BigUint::from(self.level(level)?.ring_dimension());
+        let twice_p = &p * 2u8;
+        Ok(RefreshSigmaNoise {
+            error: (error * 2u8 + (&n + 2u8) * (&p - 1u8) + &twice_p - 1u8) / twice_p,
+            moments: moments
+                .map(|moments| super::noise::mod_down_moments_by(&n, &p, &moments))
+                .transpose()?,
+        })
+    }
 }
 
 /// `value` modulo `modulus` in `[0, modulus)`.
@@ -283,13 +331,17 @@ fn canonical_residue(value: BigInt, modulus: &BigInt) -> BigUint {
     residue.to_biguint().expect("a nonnegative residue")
 }
 
-/// An encoding a composition re-targets, multiplies and recombines.
+/// An encoding the refresh composition re-targets, multiplies and recombines.
 pub trait Carrier: GraphValue {
     /// A public encoding: the carrier and, for a row carrier, its clear plaintext.
     type Public: GraphValue;
 
     /// The matrices of a component ([`Self::component`]).
     const WIDTH: usize;
+
+    /// The component entries a decoder of this carrier produces: the decoded key rows
+    /// `[K_0, K_1]` for a key, the decoded row `d` for a row.
+    const DECODED: &'static [usize];
 
     /// `Gamma` of this encoding in `form` at `level` to the form `target` (a row in the ring of
     /// `target_level`) at `target_level` (spec §2.1).
@@ -393,6 +445,7 @@ fn key_of_components(first: &[Mat], second: &[Mat]) -> Key {
 impl Carrier for Key {
     type Public = Key;
     const WIDTH: usize = 2;
+    const DECODED: &'static [usize] = &[0, 1];
 
     fn retarget(
         self,
@@ -453,6 +506,7 @@ impl Carrier for Key {
 impl Carrier for Row {
     type Public = PublicRow;
     const WIDTH: usize = 3;
+    const DECODED: &'static [usize] = &[2];
 
     fn retarget(
         self,

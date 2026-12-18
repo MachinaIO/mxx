@@ -3,11 +3,15 @@
 //! ciphertexts or add validation passes to their evaluation.
 use crate::{
     ExponentLutError,
-    decoder::simulation::AverageCaseConfig,
-    program::ExponentLutProgram,
+    decoder::{
+        decoding::{DecoderDeclaration, DecoderError, fit_smudge_digits},
+        simulation::AverageCaseConfig,
+    },
+    program::{ExponentLutProgram, Operand, WireId},
+    program_gadgets::prf::{PrfKeyShape, SparseLwrPrfProfile},
     rns_bgg::{
-        RhsMode, RnsBggDerivedWorkload, RnsBggNoiseBindings, RnsBggNoiseTrace, RnsBggParameters,
-        RnsBggPlanRequest,
+        RhsMode, RnsBggDecoderNoise, RnsBggDerivedWorkload, RnsBggNoiseBindings, RnsBggNoiseTrace,
+        RnsBggParameters, RnsBggPlanRequest, simulate_decoder_noise,
     },
 };
 use bigdecimal::{BigDecimal, Zero};
@@ -16,7 +20,7 @@ use mxx_dsl::{Family, GraphValue, Int};
 use mxx_ir_core::{ParamEnv, Rational, RealExpr};
 use num_bigint::{BigInt, BigUint};
 use num_traits::ToPrimitive;
-use std::{env, error::Error, fmt};
+use std::{collections::BTreeMap, env, error::Error, fmt, process::Command};
 
 /// Read an optional unsigned environment setting without accepting malformed values.
 pub fn env_usize(name: &str, default: usize) -> Result<usize, String> {
@@ -117,6 +121,54 @@ pub fn ring_dimension_candidates(
         .collect()
 }
 
+/// Obtain one positive integer estimate from `lattice-estimator-cli` for the
+/// output of a refresh ([`crate::refresh`]): RLWE in
+/// dimension `ring_dimension` over `modulus` with a binary secret and a
+/// CBD(`eta`) error, given `samples` published coefficient equations (the
+/// estimator's LWE model, ignoring the ring structure as the other gates do).
+pub fn refresh_output_security_bits(
+    ring_dimension: u32,
+    modulus: &BigUint,
+    eta: u32,
+    samples: u64,
+) -> Result<u64, String> {
+    if ring_dimension == 0 || modulus.is_zero() || eta == 0 || samples == 0 {
+        return Err("refresh output parameters must be positive".to_owned());
+    }
+    let output = Command::new("lattice-estimator-cli")
+        .arg(ring_dimension.to_string())
+        .arg(modulus.to_string())
+        .arg("--s-dist")
+        .arg(r#"{"name":"Binary"}"#)
+        .arg("--e-dist")
+        .arg(format!(r#"{{"name":"CenteredBinomial","eta":{eta}}}"#))
+        .arg("--m")
+        .arg(samples.to_string())
+        .output()
+        .map_err(|error| format!("failed to start lattice-estimator-cli: {error}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "lattice-estimator-cli failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        ));
+    }
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let bits = stdout
+        .lines()
+        .rev()
+        .find(|line| !line.trim().is_empty())
+        .ok_or_else(|| "lattice-estimator-cli returned no security estimate".to_owned())?
+        .trim()
+        .parse::<u64>()
+        .map_err(|error| {
+            format!("lattice-estimator-cli returned a non-integer security estimate: {error}")
+        })?;
+    if bits == 0 {
+        return Err("lattice-estimator-cli returned a non-positive security estimate".to_owned());
+    }
+    Ok(bits)
+}
+
 /// Audit one exact CRT-depth candidate using the same workload and noise path
 /// as the public search API.  Keeping the requested terminal depth unchanged
 /// lets callers try deeper source CRT chains without silently changing the
@@ -189,7 +241,8 @@ fn plan_chain(
     )
     .map_err(|_| "unsupported prime pool".to_owned())?;
     let primes = pool.to_crt().0;
-    // A Program may request successors beyond its last LUT level.
+    // A decoder source keeps successors beyond its last LUT level: the level
+    // below it supplies the plaintext modulus `p` of the decoded output.
     // A Dynamic chain keeps every evaluated carrier in full-gadget form, so
     // it reaches one gadget successor past its normalized outputs.
     let gadget_successor = usize::from(request.rhs_mode == RhsMode::Dynamic);
@@ -269,6 +322,256 @@ fn audit_planned(
     Ok(trace)
 }
 
+/// A decoder for [`select_decoder_at_crt_depth`]: the decoded scalar output,
+/// the smudge PRF profile, the key shape of `n` smudge members (one key per
+/// member, with one bucket count for every `n`), the hiding
+/// target `statistical_bits` (`P^d > E 2^bits`) and the unmask trapdoor
+/// sigma.
+pub struct DecoderRequest<'a> {
+    pub output: WireId,
+    pub profile: SparseLwrPrfProfile,
+    pub keys: &'a dyn Fn(usize) -> Result<PrfKeyShape, String>,
+    pub statistical_bits: usize,
+    pub unmask_sigma: f64,
+}
+
+/// The parameters [`select_decoder_at_crt_depth`] chose for one candidate:
+/// the source chain, the smudge chain, the source audit, the declaration with
+/// its digit count, and its decoder noise.
+pub struct DecoderSelection {
+    pub parameters: RnsBggParameters,
+    pub smudge_parameters: RnsBggParameters,
+    pub trace: RnsBggNoiseTrace,
+    pub declaration: DecoderDeclaration,
+    pub noise: RnsBggDecoderNoise,
+}
+
+/// Plan one candidate `request` for `program` with the decoder `decoder` of
+/// one of its outputs, or fail so the caller tries its next candidate (a
+/// larger `max_crt_depth` or `primes_per_drop`).
+///
+/// The candidate's `max_crt_depth` primes are the whole chain, the smudge
+/// child's included. The smudge Program needs `H = primes_per_drop
+/// ceil((s + 1) / operations_per_drop)` primes above the decoding level `L`
+/// (`s` its final LUT input level), so the source chain is planned below a
+/// lower top when its own levels above `L` do not leave them. Every level
+/// after `L` keeps at most `depth(L) - primes_per_drop` primes, so the
+/// decoding spacing `q_L / q_(L+1)` is `primes_per_drop` primes. The smudge
+/// digit count is the smallest `d` whose range `P^d` hides the simulated
+/// decoder noise `E(d)` (`P^d > E(d) 2^bits`), and the
+/// candidate must fit `P^d/2 + E(d) < spacing/2`.
+pub fn select_decoder_at_crt_depth(
+    request: &RnsBggPlanRequest,
+    program: &ExponentLutProgram,
+    bindings: &RnsBggNoiseBindings,
+    terminal_value_bounds: &[BigUint],
+    average: Option<&AverageCaseConfig>,
+    decoder: &DecoderRequest<'_>,
+) -> Result<DecoderSelection, String> {
+    let to_string = |error: &dyn fmt::Display| error.to_string();
+    let workload =
+        RnsBggDerivedWorkload::from_program(program).map_err(|error| to_string(&error))?;
+    let level = workload.level(decoder.output).map_err(|error| to_string(&error))?;
+    let output_index = program
+        .outputs()
+        .iter()
+        .position(|output| matches!(output, Operand::Scalar(wire) if *wire == decoder.output))
+        .ok_or_else(|| "the decoded wire is not a scalar Program output".to_owned())?;
+    let coefficients = request.ring_dimension as usize;
+    let (per_drop, primes_per_drop) = (request.operations_per_drop, request.primes_per_drop);
+    if per_drop == 0 || primes_per_drop == 0 {
+        return Err("invalid CRT-depth search request".to_owned());
+    }
+    // A Dynamic chain keeps the candidate's `max_crt_depth` primes at every
+    // level; its decoder rounds to the explicit plaintext modulus of the
+    // first `max_crt_depth - primes_per_drop` primes, so its spacing is
+    // `primes_per_drop` primes, as a Static drop's.
+    let dynamic = request.rhs_mode == RhsMode::Dynamic;
+    let dynamic_plaintext = if dynamic {
+        let depth = request
+            .max_crt_depth
+            .checked_sub(primes_per_drop)
+            .filter(|depth| *depth > 0)
+            .ok_or_else(|| "the decoding spacing leaves no plaintext prime".to_owned())?;
+        let pool = DCRTPolyParams::try_new(
+            request.ring_dimension,
+            request.max_crt_depth,
+            request.crt_bits,
+            request.base_bits,
+            None,
+            None,
+        )
+        .map_err(|_| "unsupported prime pool".to_owned())?;
+        Some(pool.to_crt().0[..depth].iter().copied().map(BigUint::from).product::<BigUint>())
+    } else {
+        None
+    };
+    let declaration_with = |digits: usize| {
+        let keys = (decoder.keys)(coefficients * digits)?;
+        let declaration = DecoderDeclaration::new(
+            program,
+            decoder.output,
+            decoder.profile,
+            coefficients,
+            digits,
+            keys,
+            crate::decoder::decoding::DecoderTarget::Output,
+        )
+        .map_err(|error| to_string(&error))?;
+        match &dynamic_plaintext {
+            Some(p) => {
+                declaration.with_plaintext_modulus(p.clone()).map_err(|error| to_string(&error))
+            }
+            None => Ok(declaration),
+        }
+    };
+    let first = declaration_with(1)?;
+    let smudge_level =
+        RnsBggParameters::decoder_smudge_level(&first).map_err(|error| to_string(&error))?;
+    if dynamic {
+        // One equal-basis chain: the source and the smudge share `q`.
+        let mut candidate = request.clone();
+        candidate.terminal_depth = request.max_crt_depth;
+        let (pool, parameters) = plan_chain(&candidate, program, 1, candidate.max_crt_depth, None)?;
+        let trace = audit_planned(
+            &candidate,
+            &parameters,
+            program,
+            bindings,
+            terminal_value_bounds,
+            average,
+        )?;
+        let smudge_parameters = parameters
+            .decoder_smudge_parameters(&first, program, &pool, primes_per_drop)
+            .map_err(|error| to_string(&error))?;
+        let (_, _, spacing) =
+            parameters.decoder_plaintext(&first, program).map_err(|error| to_string(&error))?;
+        return fit_decoder(
+            &parameters,
+            smudge_parameters,
+            trace,
+            &first,
+            smudge_level,
+            &spacing,
+            &declaration_with,
+            program,
+            bindings,
+            output_index,
+            decoder,
+        );
+    }
+    let headroom = primes_per_drop * (smudge_level + 1).div_ceil(per_drop);
+    let above = (level / per_drop) * primes_per_drop;
+    let top_depth = request
+        .max_crt_depth
+        .checked_sub(headroom.saturating_sub(above))
+        .ok_or_else(|| "the smudge chain exceeds the candidate's primes".to_owned())?;
+    let decoding_depth = crate::rns_bgg::planned_crt_depth(
+        level,
+        per_drop,
+        primes_per_drop,
+        top_depth,
+        request.terminal_depth,
+    )
+    .map_err(|error| to_string(&error))?;
+    let cap = decoding_depth
+        .checked_sub(primes_per_drop)
+        .filter(|cap| *cap >= request.terminal_depth)
+        .ok_or_else(|| "the decoding drop goes below the terminal depth".to_owned())?;
+    if decoding_depth + headroom > request.max_crt_depth {
+        return Err("the smudge chain exceeds the candidate's primes".to_owned());
+    }
+    // One successor level past the last output supplies the decoded
+    // output's plaintext modulus `p`.
+    let (pool, parameters) = plan_chain(request, program, 1, top_depth, Some((level, cap)))?;
+    let trace =
+        audit_planned(request, &parameters, program, bindings, terminal_value_bounds, average)?;
+    let smudge_parameters = parameters
+        .decoder_smudge_parameters(&first, program, &pool, primes_per_drop)
+        .map_err(|error| to_string(&error))?;
+    let spacing = parameters.scale(level).map_err(|error| to_string(&error))?.clone();
+    fit_decoder(
+        &parameters,
+        smudge_parameters,
+        trace,
+        &first,
+        smudge_level,
+        &spacing,
+        &declaration_with,
+        program,
+        bindings,
+        output_index,
+        decoder,
+    )
+}
+
+/// Fit the smudge digit count of a decoder on planned `parameters` and its
+/// smudge chain: the smallest count whose smudge hides the simulated noise
+/// and fits the margin of `spacing` (see [`fit_smudge_digits`]).
+#[allow(clippy::too_many_arguments)]
+fn fit_decoder(
+    parameters: &RnsBggParameters,
+    smudge_parameters: RnsBggParameters,
+    trace: RnsBggNoiseTrace,
+    first: &DecoderDeclaration,
+    smudge_level: usize,
+    spacing: &BigUint,
+    declaration_with: &dyn Fn(usize) -> Result<DecoderDeclaration, String>,
+    program: &ExponentLutProgram,
+    bindings: &RnsBggNoiseBindings,
+    output_index: usize,
+    decoder: &DecoderRequest<'_>,
+) -> Result<DecoderSelection, String> {
+    let to_string = |error: &dyn fmt::Display| error.to_string();
+    let mut trials = BTreeMap::<usize, (DecoderDeclaration, RnsBggDecoderNoise)>::new();
+    let mut failure = None;
+    let fitted =
+        fit_smudge_digits(&first.digit_base(), decoder.statistical_bits, spacing, |digits| {
+            let trial = declaration_with(digits).and_then(|declaration| {
+                if RnsBggParameters::decoder_smudge_level(&declaration)
+                    .map_err(|error| to_string(&error))? !=
+                    smudge_level
+                {
+                    return Err("smudge keys change the smudge level".to_owned());
+                }
+                let noise = simulate_decoder_noise(
+                    parameters,
+                    &smudge_parameters,
+                    program,
+                    bindings,
+                    &declaration,
+                    output_index,
+                    decoder.unmask_sigma,
+                )
+                .map_err(|error| to_string(&error))?;
+                Ok((declaration, noise))
+            });
+            match trial {
+                Ok((declaration, noise)) => {
+                    let error = noise.error.clone();
+                    trials.insert(digits, (declaration, noise));
+                    Ok(error)
+                }
+                Err(error) => {
+                    failure = Some(error);
+                    Err(DecoderError::InvalidSmudgeProgram)
+                }
+            }
+        });
+    let (digits, _) =
+        fitted.map_err(|error| failure.take().unwrap_or_else(|| to_string(&error)))?;
+    let (declaration, noise) =
+        trials.remove(&digits).ok_or_else(|| "the fitted trial is missing".to_owned())?;
+    Ok(DecoderSelection {
+        parameters: parameters.clone(),
+        smudge_parameters,
+        trace,
+        declaration,
+        noise,
+    })
+}
+
+/// Errors raised while converting a finite decimal into an exact IR real.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum DecimalExpressionError {
     ExponentOutOfRange,
@@ -510,13 +813,13 @@ mod tests {
         }
     }
     #[test]
-    fn public_segments_preserve_slot_axis_without_implicit_family_capture() {
+    fn public_prf_segments_preserve_slot_axis_without_implicit_family_capture() {
         let ring = explicit_ring(&primes(4, 1, 17), 4);
-        let routed = ring.input_family("routed-public", 15, (2, 4));
+        let routed = ring.input_family("routed-public-prf", 15, (2, 4));
         let reduced = reduce_family_segments(routed, 3, 5, |left, right| left + right).unwrap();
         assert_eq!(reduced.count(), &IntExpr::constant(3));
         assert_eq!(reduced.element_type(), &ring.matrix_type((2, 4)));
-        let graph = DslContext::new("public-segments")
+        let graph = DslContext::new("public-prf-segments")
             .output("slot-targets", reduced)
             .unwrap()
             .build()

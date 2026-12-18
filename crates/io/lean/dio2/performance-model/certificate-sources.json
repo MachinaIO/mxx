@@ -1,0 +1,63 @@
+{
+  "scope": "logical declared key domains; execution correspondence NOT proved",
+  "publication_module": "Stage_input_artifacts_0",
+  "sources": {
+    "crates/io/scripts/production-performance-model-calibrated.json": "2c0b0feb62d9abe301378cc7f831783002027444f562acd97ab00a3b748b3106",
+    "crates/io/lean/dio2/production-average-n131072-110-100/generated/Claim.lean": "4482916af9d62d17efc48520190bec17a5a190c5a72659ab5eed7b8f6b284a41",
+    "crates/io/lean/dio2/production-average-n131072-110-100/generated/stages.json": "1b11af4031c15b103ee77f2ca98d71d2ca38ba17d5ec3c1fb8b7cf1915d34241",
+    "crates/io/lean/dio2/production-average-n131072-110-100/generated/Stage_input_artifacts_0.lean": "0dcf5b47c5d40bcbc8b023c6776da4bdaf6478fd9d76581e1257f82ac91d4004",
+    "crates/io/lean/dio2/production-average-n131072-110-100/generated/Ideal.lean": "e51cbf66024da0962b4271a1b6b7dcd4829c2d07e560192c0cf7438be9a34b3b",
+    "crates/io/scripts/export_performance_proof.py": "f9ffd7efa489fc681941e33a4255d37ed1d493744bad81b0d9ef2370e858b038",
+    "crates/io/scripts/predict_evaluation.py": "cb6a4b040b93569e79ae7765685a7e2a00cc429e5645ef7518b3bf55f3716553"
+  },
+  "prediction": {
+    "scope": "one full input evaluation; declared logical PRF outputs only",
+    "count_basis": "declared-logical",
+    "dimensions": {
+      "steps": 110,
+      "columns": 86,
+      "refresh_parts": 2832,
+      "buckets": 34,
+      "bucket_width": 130,
+      "raw_bits_per_output": 5
+    },
+    "workload_signature": "2d51b19e40596419d32ec8d7eebb7e32ba6785242b757fd9e3b1e99572c2f99e",
+    "logical_prf_outputs": {
+      "fresh-secret": 14286848,
+      "cbd": 3479590404096,
+      "smudge": 73614214589054976,
+      "output": 64487424
+    },
+    "prf_outputs": {
+      "fresh-secret": 14286848,
+      "cbd": 3479590404096,
+      "smudge": 73614214589054976,
+      "output": 64487424
+    },
+    "raw_prf_bits": {
+      "fresh-secret": 71434240,
+      "cbd": 17397952020480,
+      "smudge": 368071072945274880,
+      "output": 322437120
+    },
+    "total_raw_prf_bits": 368088471291166720,
+    "preprocessed_rhs": {
+      "scope": "all evaluator chunk choices; logical declarations, static payload only",
+      "matrices": 1301560834485565522360,
+      "packed_bytes_per_matrix": 3635281920,
+      "packed_payload_bytes": 4731540569385488844410663731200
+    },
+    "prf_compute_hours": "51491356555006045988.029429548640974282025554698402",
+    "prf_compute_hours_exact": {
+      "numerator": 230055294556979200000000000000000,
+      "denominator": 4467842953627
+    },
+    "total_evaluation_hours": null,
+    "prf_compute_hours_by_role": {
+      "fresh-secret": "9992831096.2129950458611055181923461041790559536437",
+      "cbd": "2433773999144867.3694095639711667822783650174356218",
+      "smudge": "51488922725908814067.228735374004445881090308868015",
+      "output": "45105255957.218289564804256100464534708771518616447"
+    }
+  }
+}

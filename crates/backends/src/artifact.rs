@@ -3336,15 +3336,15 @@ mod tests {
         assert!(!payload_matches(&ArtifactType::Int, &ArtifactPayload::TypedBlob(vec![0])));
     }
 
-    /// An artifact name longer than the file-name limit (a namespaced
-    /// LUT's switching material is named by its namespace commitment, its
+    /// An artifact name longer than the file-name limit (a decoder smudge
+    /// LUT's switching material is named by its declaration commitment, its
     /// level and its layout) still stores and loads: the path names it by its
     /// digest.
     #[test]
     fn file_store_round_trips_an_artifact_name_beyond_the_file_name_limit() {
         let directory = tempdir().expect("temporary artifact directory");
         let production = production(31);
-        let name = format!("namespace/{}/child/lut-switching/2/3", "ab".repeat(200));
+        let name = format!("decoder/{}/smudge/lut-switching/2/3", "ab".repeat(200));
         let artifact_type = ArtifactType::Bytes { length: 1 };
         let descriptor = ManifestArtifact {
             artifact_type: artifact_type.clone(),

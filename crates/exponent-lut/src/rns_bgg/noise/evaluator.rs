@@ -130,6 +130,8 @@ impl<'a> RnsBggNoiseEvaluator<'a> {
             current_site: None,
             event_multiplier: BigUint::one(),
             finalized_outputs: BTreeMap::new(),
+            decoder_smudge: None,
+            unmask_trapdoor_sigma: None,
             lane_indices: Vec::new(),
             lane_counts: Vec::new(),
             payload_support: BTreeMap::new(),
@@ -553,6 +555,81 @@ impl<'a> RnsBggNoiseEvaluator<'a> {
         node: crate::noise_utils::NoiseDependencyNode,
     ) -> Result<(WireId, RnsBggNoiseValue), RnsBggError> {
         self.operation_node_with_multiplier(wire, value, node, self.event_multiplier.clone())
+    }
+
+    pub(super) fn merge_decoder_trace(&mut self, other: &RnsBggNoiseTrace) {
+        self.trace.joint_event_count += &other.joint_event_count;
+        for (wire, value) in &other.wires {
+            self.trace.wires.entry(*wire).or_insert_with(|| value.clone());
+        }
+        let offset = self.trace.dependencies.nodes.len();
+        let shift = |node: crate::noise_utils::NoiseNodeId| {
+            crate::noise_utils::NoiseNodeId(node.0 + offset)
+        };
+        for node in &other.dependencies.nodes {
+            let node = match node {
+                crate::noise_utils::NoiseDependencyNode::Binding(binding) => {
+                    crate::noise_utils::NoiseDependencyNode::Binding(binding.clone())
+                }
+                crate::noise_utils::NoiseDependencyNode::Add { gate, lhs, rhs } => {
+                    crate::noise_utils::NoiseDependencyNode::Add {
+                        gate: *gate,
+                        lhs: shift(*lhs),
+                        rhs: shift(*rhs),
+                    }
+                }
+                crate::noise_utils::NoiseDependencyNode::MulPublic { gate, lhs, rhs } => {
+                    crate::noise_utils::NoiseDependencyNode::MulPublic {
+                        gate: *gate,
+                        lhs: shift(*lhs),
+                        rhs: shift(*rhs),
+                    }
+                }
+                crate::noise_utils::NoiseDependencyNode::MulPrivate {
+                    gate,
+                    input,
+                    rhs,
+                    helper,
+                } => crate::noise_utils::NoiseDependencyNode::MulPrivate {
+                    gate: *gate,
+                    input: shift(*input),
+                    rhs: shift(*rhs),
+                    helper: helper.map(shift),
+                },
+                crate::noise_utils::NoiseDependencyNode::Lut { gate, table, input, helper } => {
+                    crate::noise_utils::NoiseDependencyNode::Lut {
+                        gate: *gate,
+                        table: *table,
+                        input: shift(*input),
+                        helper: helper.map(shift),
+                    }
+                }
+                crate::noise_utils::NoiseDependencyNode::Reduction { gate, input, range } => {
+                    crate::noise_utils::NoiseDependencyNode::Reduction {
+                        gate: *gate,
+                        input: shift(*input),
+                        range: range.clone(),
+                    }
+                }
+                crate::noise_utils::NoiseDependencyNode::MulSmallConstant { gate, input } => {
+                    crate::noise_utils::NoiseDependencyNode::MulSmallConstant {
+                        gate: *gate,
+                        input: shift(*input),
+                    }
+                }
+            };
+            self.trace.dependencies.nodes.push(node);
+        }
+        for (node, count) in &other.node_event_counts {
+            self.trace.node_event_counts.insert(node + offset, count.clone());
+        }
+        for (wire, node) in &other.dependencies.wires {
+            self.trace
+                .dependencies
+                .wires
+                .entry(*wire)
+                .or_insert(crate::noise_utils::NoiseNodeId(node.0 + offset));
+        }
     }
 
     fn reduce_add(
@@ -1440,6 +1517,13 @@ impl ExponentLUTProgramLowering for RnsBggNoiseEvaluator<'_> {
             .map_err(|_| RnsBggError::Graph("invalid LUT input metadata".into()))? ==
             crate::program::AttributeKnowledge::PublicPayload;
         let lut = self.program.lut_id_at(self.site()?.output).map_err(|_| RnsBggError::Lut)?;
+        if public &&
+            self.decoder_smudge
+                .as_ref()
+                .is_some_and(|declaration| declaration.smudge().lut() == lut)
+        {
+            return Err(RnsBggError::Parameters("a decoder smudge LUT needs a private input"));
+        }
         let level = self.level(input.0)?;
         if table.automorphism_index().is_some() &&
             (public || self.parameters.rhs_mode() == RhsMode::Dynamic)
@@ -1454,7 +1538,7 @@ impl ExponentLUTProgramLowering for RnsBggNoiseEvaluator<'_> {
             } else {
                 self.dynamic_lut(input, table)?
             };
-            return Ok(value);
+            return self.finish_lut(lut, level, value);
         }
         if public {
             return self.public_lut(input, table, lut, level);
@@ -1541,12 +1625,13 @@ impl ExponentLUTProgramLowering for RnsBggNoiseEvaluator<'_> {
             input: self.node_for_wire(input.0)?,
             helper: None,
         };
-        self.operation_node_with_multiplier(
+        let value = self.operation_node_with_multiplier(
             wire,
             value,
             node,
             self.event_multiplier.clone() * BigUint::from(table.input_width()),
-        )
+        )?;
+        self.finish_lut(lut, level, value)
     }
 }
 
@@ -1683,6 +1768,32 @@ impl RnsBggNoiseEvaluator<'_> {
             node,
             self.event_multiplier.clone() * BigUint::from(branches),
         )
+    }
+
+    /// The common tail of a LUT at `level`: a decoder smudge member is
+    /// normalized once in its root body, then weighted and placed.
+    fn finish_lut(
+        &mut self,
+        lut: LutId,
+        level: usize,
+        (wire, value): (WireId, RnsBggNoiseValue),
+    ) -> Result<(WireId, RnsBggNoiseValue), RnsBggError> {
+        if let Some(declaration) = self.decoder_smudge.clone() &&
+            declaration.smudge().lut() == lut
+        {
+            // A decoder smudge member: moved down once in its root body, then
+            // weighted by `G^-1(w)` for its halved weight `w = 2^-1 P^digit mod
+            // q`, and placed by a monomial, as the encoding does. The error
+            // gain is the largest `l1(G^-1(w))` over the halved weights; the
+            // payload `P^digit delta / 2` is bounded by the largest numerator.
+            let value = self.normalize_coefficient(wire, value)?;
+            let numerators = declaration.member_weights();
+            let weights = self.parameters.halved_weights(level + 1, &numerators)?;
+            let l1 = self.parameters.gadget_inverse_l1(level + 1, &weights)?;
+            let weight = numerators.iter().max().cloned().unwrap_or_default();
+            return Ok((wire, value.constant_digit_action(&l1, &weight)));
+        }
+        Ok((wire, value))
     }
 }
 

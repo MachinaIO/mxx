@@ -1,0 +1,28 @@
+{
+ "utc": "2026-10-25T18:31:19.981250+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Actual refresh output transport to lastInput, conditional on the refreshed invariant and payload",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHRefreshOutput",
+   "source_sha256": "fab678fbfce40c75e94ea37fac0e005cac07d03ba12ea94b2a8edbad92ddb67c",
+   "olean_sha256": "0185744f6412d48c94080f5c356a43bce07c438932709e7ddd34097d8e2d3d5f",
+   "public_theorems": 3
+  }
+ ],
+ "public_theorems": 3,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/refresh-output-proof-gates.log",
+ "exit_code": 0
+}

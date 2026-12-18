@@ -1,5 +1,72 @@
-//! The online evaluation stage adapter.
+//! The online evaluation stage adapter and its decoding.
 use super::*;
+
+/// The family of input encodings whose fields are the imported families:
+/// four public-key parts, two row parts, and an optional payload.
+fn encoding_family(
+    wire: WireId,
+    key_parts: &[Family<Mat>],
+    rows: &[Family<Mat>],
+    payload: Option<&Family<Mat>>,
+    count: IntExpr,
+) -> Result<Family<RnsBggEncoding>, ApiError> {
+    let ([k0, k1, k2, k3], [r0, r1]) = (key_parts, rows) else {
+        return Err(ApiError::input("an input encoding family has the wrong field count"));
+    };
+    let first = |family: &Family<Mat>| family.at(Int::constant(0));
+    let element = RnsBggEncoding::new(
+        RnsBggPublicKey::new(wire, ((first(k0), first(k1)), (first(k2), first(k3)))),
+        (first(r0), first(r1)),
+        payload.map(first),
+    );
+    let fields = key_parts
+        .iter()
+        .chain(rows)
+        .chain(payload)
+        .map(|family| family.value_handle().clone())
+        .collect::<Vec<_>>();
+    family_of_fields(&element, count, &fields).map_err(ApiError::scheme)
+}
+
+/// The public payloads of a PRF input family on `ring`: member `i < v` is
+/// the signed monomial `X^(a_i stride)` of label value `a_i` in `layout` (its
+/// rotation reduced modulo `2n`, negated past `X^n`) and member `v` is
+/// `mono(0) = 1`, as [`crate::program_gadgets::prf::SparseLwrPrf::plaintext_inputs`]
+/// encodes them.
+fn label_payloads(
+    ring: &mxx_dsl::Ring,
+    values: &[usize],
+    layout: ExpLayout,
+    count: &IntExpr,
+) -> Result<Family<Mat>, ApiError> {
+    let dimension = ring.ring_dimension() as usize;
+    let (coefficients, exponents): (Vec<_>, Vec<_>) = values
+        .iter()
+        .copied()
+        .chain([0])
+        .map(|value| {
+            let rotation = (value * layout.stride()) % (2 * dimension);
+            let sign = if rotation >= dimension { -1 } else { 1 };
+            (IntExpr::constant(sign), IntExpr::constant(rotation % dimension))
+        })
+        .unzip();
+    if IntExpr::constant(coefficients.len()) != *count {
+        return Err(ApiError::input("the refresh label does not match the PRF input family"));
+    }
+    mxx_dsl::parallel(count.clone(), |index| {
+        let select = |branches: &Vec<IntExpr>| {
+            Ok::<_, DslError>(Int::from(IntExpr::Select {
+                selector: Box::new(index.expression()?),
+                branches: branches.clone(),
+            }))
+        };
+        Ok(crate::rns_bgg::signed_monomial(ring, select(&coefficients)?, select(&exponents)?))
+    })
+    .map_err(ApiError::scheme)
+}
+
+/// Named hash-key graph inputs and their key bytes.
+type HashKeyInputs = Vec<(String, Vec<u8>)>;
 
 impl<'a> RnsOnlineEvalBuild<'a> {
     /// Select this instance's namespace before binding, which checks the preprocess descriptor.
@@ -133,6 +200,17 @@ impl<'a> RnsOnlineEvalBuild<'a> {
         Ok(())
     }
 
+    /// Bind the graph-produced hint used when a decoder is applied to graph rows.
+    pub fn bind_decoder_hint(&mut self, hint: Mat) -> Result<(), ApiError> {
+        let evaluator =
+            self.evaluator.as_mut().ok_or_else(|| ApiError::input("bind_rows first"))?;
+        if evaluator.root_lut_helpers.is_none() {
+            return Err(ApiError::input("a graph decoder hint requires bind_rows"));
+        }
+        evaluator.decoder_hint = Some(hint);
+        Ok(())
+    }
+
     /// Bind the Program's integer data families to graph values, before the rows, as their
     /// preprocessing did (`RnsPreprocessBuild::bind_data_values`). They replace
     /// [`Self::with_data`] and its resident inputs.
@@ -169,7 +247,7 @@ impl<'a> RnsOnlineEvalBuild<'a> {
         runtime.insert(
             instance_name(
                 self.artifact_prefix.as_deref(),
-                &crate::rns_bgg::hash_key_input_name(self.hash_namespace.as_ref()),
+                &crate::rns_bgg::refresh::hash_key_input_name(self.hash_namespace.as_ref()),
             ),
             RuntimeValue::Bytes(self.hash_key.as_slice().into()),
         );
@@ -202,6 +280,8 @@ impl<'a> RnsOnlineEvalBuild<'a> {
             evaluator: None,
             families: OnlineEvalFamilies::new(parameters),
             environment: Environment::new(),
+            pending_decoder: None,
+            unmask_preimage_bound: None,
             output_use: RnsOutputUse::default(),
             output_carriers: Vec::new(),
             dynamic: None,
@@ -209,6 +289,7 @@ impl<'a> RnsOnlineEvalBuild<'a> {
             graph_data: None,
             material_member: None,
             hash_namespace: None,
+            pending_refresh: None,
             inputs_by_shape: false,
             root_inputs: BTreeMap::new(),
             extra_outputs: Vec::new(),
@@ -284,6 +365,61 @@ impl<'a> RnsOnlineEvalBuild<'a> {
         self
     }
 
+    /// Bind every integer data family of the child Program `program` to the
+    /// entries preprocessing exported under `name("data/<id>")` (recorded in
+    /// its binding `preprocess`), as a resident graph input of the same name:
+    /// a protocol links the input to that artifact. The coordinate tables of
+    /// `prf` must be those of its committed key set. A family preprocessing
+    /// bound by shape only is bound with its declared count and no value.
+    /// Returns the data inputs, which the child's lowering reads.
+    fn bind_child_data(
+        &mut self,
+        program: &ExponentLutProgram,
+        preprocess: &RnsBggArtifactBinding,
+        prf: &crate::program_gadgets::prf::SparseLwrPrf,
+        name: impl Fn(&str) -> String,
+    ) -> Result<BTreeMap<crate::program::DataId, Family<Int>>, ApiError> {
+        let mut bound = crate::program::ProgramData::new();
+        let mut shape_only = false;
+        let mut inputs = BTreeMap::new();
+        for (id, declaration) in program.data_families() {
+            let name = name(&format!("data/{id:?}"));
+            let entries = preprocess
+                .child_data(&name)
+                .ok_or_else(|| ApiError::compatibility("preprocessing exported no such data"))?;
+            match entries {
+                Some(entries) => {
+                    self.runtime.insert(
+                        name.clone(),
+                        RuntimeValue::integer_values(
+                            entries.iter().map(|entry| BigInt::from(*entry)).collect(),
+                        ),
+                    );
+                    bound = bound.with(*id, entries.to_vec());
+                }
+                None => shape_only = true,
+            }
+            inputs.insert(*id, mxx_dsl::int_family_input(name, declaration.count()));
+        }
+        // Data bound by shape only have no entries to check.
+        if !shape_only {
+            bound.validate(program).map_err(|_| {
+                ApiError::compatibility("the exported data do not match the Program")
+            })?;
+            prf.check_tables(&bound).map_err(|_| {
+                ApiError::compatibility("the exported data are not those of the key set")
+            })?;
+        }
+        Ok(inputs)
+    }
+
+    /// The value of the caller's `A'` of a refresh (see
+    /// `RnsPreprocessBuild::with_refresh_matrix`).
+    pub fn with_refresh_matrix(mut self, a_prime: RuntimeValue) -> Self {
+        self.runtime.insert(crate::rns_bgg::REFRESH_MATRIX_INPUT.to_owned(), a_prime);
+        self
+    }
+
     /// This builder binding the Program's integer data by their declared shapes only (graph
     /// inputs without values, unchecked): with a preprocessing bound by shape (see
     /// `RnsPreprocessBuild::with_inputs_by_shape`), the stage graph is recorded and exported
@@ -320,7 +456,8 @@ impl<'a> RnsOnlineEvalBuild<'a> {
     /// Check the Dynamic compatibility of `preprocess` (the compiled
     /// Program) and `encryption` (the ciphertext): both belong to the bound
     /// setup, the Program was compiled with the bound mapping, and the
-    /// ciphertext names no Program.
+    /// ciphertext names no Program unless it carries a decoder, whose
+    /// unmask hint the Program's preprocessing fixes.
     fn validate_dynamic_stages(
         &self,
         program: &ExponentLutProgram,
@@ -343,7 +480,12 @@ impl<'a> RnsOnlineEvalBuild<'a> {
                 "the Program was compiled with another setup mapping",
             ));
         }
-        if !encryption_binding.sources().is_empty() || encryption_binding.program().is_some() {
+        let decoded = preprocess_binding.decoder_commitment().is_some();
+        let expected_sources: &[ProductionId] =
+            if decoded { std::slice::from_ref(preprocess.production()) } else { &[] };
+        if encryption_binding.sources() != expected_sources ||
+            (!decoded && encryption_binding.program().is_some())
+        {
             return Err(ApiError::compatibility(
                 "a Dynamic ciphertext names a Program it was not encrypted for",
             ));
@@ -358,11 +500,479 @@ impl<'a> RnsOnlineEvalBuild<'a> {
         self
     }
 
-    /// Make this builder sample its public matrices from the stage hash key
-    /// derived under `namespace`, as its preprocessing and encryption did.
+    /// Bind this builder, on [`RnsBggParameters::decoder_smudge_parameters`],
+    /// to `declaration`'s smudge Program: its inputs and material are imported
+    /// from the source's preprocess and encryption productions under the
+    /// decoder namespace, and its smudge LUT members are finalized and
+    /// transformed in their root bodies.
+    pub fn bind_decoder_smudge(
+        &mut self,
+        declaration: &DecoderDeclaration,
+        preprocess: &StageArtifacts<RnsBggPreprocessOnlineEvalDescriptor>,
+        encryption: &StageArtifacts<RnsBggEncryptionDescriptor>,
+        hash_key: &[u8],
+    ) -> Result<(), ApiError> {
+        if declaration.target() != crate::decoder::decoding::DecoderTarget::Output {
+            return Err(ApiError::input(
+                "a refresh decoder binds through bind_refresh_smudge_child",
+            ));
+        }
+        let commitment = *declaration.commitment();
+        let key = declaration.artifact_key();
+        self.bind_child(
+            declaration.smudge().program(),
+            declaration.smudge().prf(),
+            commitment,
+            Some(declaration.clone()),
+            decoder_artifact_name(&key, "smudge"),
+            None,
+            preprocess,
+            encryption,
+            hash_key,
+        )
+    }
+
+    /// Bind this builder to the fresh-noise child of part `part` (`(chain, component)`) of
+    /// `declaration`'s refresh; it must carry [`RefreshDeclaration::fresh_namespace`] (see
+    /// [`Self::with_hash_namespace`]). Its inputs and material are imported under the child's
+    /// namespace; the public payload of its PRF label is the label hashed from `label_tag` (see
+    /// [`RefreshDeclaration::label`]), not the encrypted one.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bind_refresh_fresh_child(
+        &mut self,
+        declaration: &RefreshDeclaration,
+        part: (usize, usize),
+        label_tag: &[u8],
+        preprocess: &StageArtifacts<RnsBggPreprocessOnlineEvalDescriptor>,
+        encryption: &StageArtifacts<RnsBggEncryptionDescriptor>,
+        hash_key: &[u8],
+    ) -> Result<(), ApiError> {
+        let declaration =
+            crate::rns_bgg::refresh::refresh_part(declaration, part).map_err(ApiError::scheme)?;
+        let spec = *declaration.spec();
+        self.bind_refresh_child(
+            declaration,
+            (declaration.fresh_namespace(), declaration.fresh().program()),
+            declaration.fresh().sampler().prf(),
+            None,
+            crate::rns_bgg::refresh::refresh_artifact_name(spec, "fresh"),
+            label_tag,
+            (preprocess, encryption),
+            hash_key,
+        )
+    }
+
+    /// Bind this builder to the smudge child of the decoder of part `part` of `declaration`'s
+    /// refresh (see [`Self::bind_refresh_fresh_child`]); it must carry the decoder's commitment
+    /// ([`RefreshDeclaration::decoder`]) as its hash namespace.
+    #[allow(clippy::too_many_arguments)]
+    pub fn bind_refresh_smudge_child(
+        &mut self,
+        declaration: &RefreshDeclaration,
+        part: (usize, usize),
+        label_tag: &[u8],
+        preprocess: &StageArtifacts<RnsBggPreprocessOnlineEvalDescriptor>,
+        encryption: &StageArtifacts<RnsBggEncryptionDescriptor>,
+        hash_key: &[u8],
+    ) -> Result<(), ApiError> {
+        let declaration =
+            crate::rns_bgg::refresh::refresh_part(declaration, part).map_err(ApiError::scheme)?;
+        let decoder = declaration.decoder();
+        self.bind_refresh_child(
+            declaration,
+            (*decoder.commitment(), decoder.smudge().program()),
+            decoder.smudge().prf(),
+            Some(decoder.clone()),
+            decoder_artifact_name(&decoder.artifact_key(), "smudge"),
+            label_tag,
+            (preprocess, encryption),
+            hash_key,
+        )
+    }
+
+    /// Bind this builder to the refresh child `program` of the part `declaration`, under the
+    /// hash namespace `namespace` and the artifact prefix `prefix`, with its PRF `prf`'s label
+    /// from `label_tag`; `decoder_smudge` for the decoder's smudge child.
+    #[allow(clippy::too_many_arguments)]
+    fn bind_refresh_child(
+        &mut self,
+        declaration: &RefreshPartDeclaration,
+        (namespace, program): ([u8; 32], &ExponentLutProgram),
+        prf: &crate::program_gadgets::prf::SparseLwrPrf,
+        decoder_smudge: Option<DecoderDeclaration>,
+        prefix: String,
+        label_tag: &[u8],
+        (preprocess, encryption): (
+            &StageArtifacts<RnsBggPreprocessOnlineEvalDescriptor>,
+            &StageArtifacts<RnsBggEncryptionDescriptor>,
+        ),
+        hash_key: &[u8],
+    ) -> Result<(), ApiError> {
+        let key: [u8; 32] =
+            hash_key.try_into().map_err(|_| ApiError::input("the hash key is not 32 bytes"))?;
+        let label =
+            declaration.label(key, label_tag).map_err(|_| ApiError::input("refresh label"))?;
+        if self.hash_namespace != Some(namespace) {
+            return Err(ApiError::input("the refresh child's hash namespace does not match"));
+        }
+        let label = Some((prf.input_vector(), label, prf.profile().layout));
+        self.bind_child(
+            program,
+            prf,
+            *declaration.spec(),
+            decoder_smudge,
+            prefix,
+            label,
+            preprocess,
+            encryption,
+            hash_key,
+        )
+    }
+
+    /// Make this builder a refresh child that samples its public matrices
+    /// from the stage hash key derived under `namespace`.
     pub fn with_hash_namespace(mut self, namespace: [u8; 32]) -> Self {
         self.hash_namespace = Some(namespace);
         self
+    }
+
+    /// Bind this child builder to `prepared`, whose stage artifacts carry the
+    /// decoder or refresh commitment `commitment`: its inputs are imported
+    /// under `name("input-<wire>.<port>")` and its RHS material under
+    /// `name(role)`; a `decoder_smudge` child transforms its smudge members;
+    /// `label`, the PRF's public input family with its label values and
+    /// exponent layout, replaces that family's encrypted public payload;
+    /// the integer data of `prepared` (the coordinate tables of `prf`, the
+    /// child's PRF) are bound from the entries preprocessing exported under
+    /// `name("data/<id>")`.
+    #[allow(clippy::too_many_arguments)]
+    fn bind_child(
+        &mut self,
+        prepared: &ExponentLutProgram,
+        prf: &crate::program_gadgets::prf::SparseLwrPrf,
+        commitment: [u8; 32],
+        decoder_smudge: Option<DecoderDeclaration>,
+        prefix: String,
+        label: Option<(WireId, Vec<usize>, ExpLayout)>,
+        preprocess: &StageArtifacts<RnsBggPreprocessOnlineEvalDescriptor>,
+        encryption: &StageArtifacts<RnsBggEncryptionDescriptor>,
+        hash_key: &[u8],
+    ) -> Result<(), ApiError> {
+        let encryption_prefix = encryption.descriptor().artifact_name(&prefix);
+        let prefix = preprocess.descriptor().artifact_name(&prefix);
+        let name = |role: &str| format!("{prefix}/{role}");
+        let ciphertext_name = |role: &str| format!("{encryption_prefix}/{role}");
+        let preprocess_binding = preprocess.descriptor().binding();
+        self.artifact_prefix = preprocess.descriptor().artifact_prefix().map(str::to_owned);
+        let encryption_binding = encryption.descriptor().binding();
+        let expected_hash_key = hash_key_commitment(hash_key);
+        for binding in [preprocess_binding, encryption_binding] {
+            if binding.context() != &self.context ||
+                binding.hash_key_commitment() != &expected_hash_key ||
+                binding.decoder_commitment() != Some(&commitment)
+            {
+                return Err(ApiError::compatibility(
+                    "decoder smudge artifacts do not match the source declaration",
+                ));
+            }
+        }
+        // A Dynamic ciphertext names no Program.
+        if decoder_smudge.as_ref().is_some_and(|decoder| {
+            [preprocess_binding, encryption_binding].iter().any(|binding| {
+                binding.program().is_some_and(|program| program != decoder.source_program())
+            })
+        }) {
+            return Err(ApiError::compatibility(
+                "decoder smudge artifacts do not match the source declaration",
+            ));
+        }
+        if !preprocess_binding.sources().is_empty() ||
+            encryption_binding.sources().len() != 1 ||
+            !encryption_binding.sources().contains(preprocess.production())
+        {
+            return Err(ApiError::compatibility(
+                "RNS-BGG decoder encryption source is not the preprocess production",
+            ));
+        }
+        let preprocess_production = preprocess.production().clone();
+        let encryption_production = encryption.production().clone();
+        let mut manifests = BTreeMap::new();
+        manifests.insert(preprocess_production.clone(), preprocess.manifest().clone());
+        manifests.insert(encryption_production.clone(), encryption.manifest().clone());
+        let prelude = encryption_binding.ciphertext_prelude().map(|(production, manifest)| {
+            manifests.insert(production.clone(), manifest.clone());
+            production.clone()
+        });
+        let workload = Arc::new(
+            RnsBggDerivedWorkload::from_program_with_parameters(self.parameters, prepared)
+                .map_err(ApiError::scheme)?,
+        );
+        self.hash_key_commitment = expected_hash_key;
+        self.hash_key = match &self.hash_namespace {
+            Some(namespace) => crate::rns_bgg::refresh::child_hash_key(hash_key, namespace),
+            None => hash_key.to_vec(),
+        };
+        // The child's encryption publishes each input at its logical level
+        // with its public key, under the child's namespace.
+        self.environment = Environment::new();
+        let hash_key = self.parameters.ring(0).map_err(ApiError::scheme)?.bytes_input(
+            instance_name(
+                self.artifact_prefix.as_deref(),
+                &crate::rns_bgg::refresh::hash_key_input_name(self.hash_namespace.as_ref()),
+            ),
+            self.hash_key.len(),
+        );
+        // A Dynamic child's inputs are encodings of its setup's coordinates
+        // published under the child's namespace; a Static child's keys are
+        // published by the encryption as well.
+        let dynamic = self.dynamic.clone();
+        if dynamic.is_some() {
+            self.bind_encrypted_inputs(
+                prepared,
+                &workload,
+                &encryption_production,
+                &hash_key,
+                dynamic.as_ref(),
+                label.as_ref(),
+                |role| ciphertext_name(&role),
+            )?;
+        } else {
+            for (wire, input) in prepared.inputs() {
+                let public = matches!(input.knowledge(), AttributeKnowledge::PublicPayload);
+                let level = workload.level(*wire).map_err(ApiError::scheme)?;
+                let ring = self.parameters.ring(level).map_err(ApiError::scheme)?;
+                let columns = self
+                    .parameters
+                    .key_component_columns(level, input.knowledge())
+                    .map_err(ApiError::scheme)?;
+                let port = |port: usize, columns: usize| {
+                    ring.artifact_input(
+                        encryption_production.clone(),
+                        ciphertext_name(&format!("input-{wire:?}.{port}")),
+                        (1, columns),
+                        ArtifactAvailability::Transferred,
+                    )
+                };
+                let family_port = |port: usize, count: &IntExpr, columns: usize| {
+                    ring.family_artifact_input(
+                        encryption_production.clone(),
+                        ciphertext_name(&format!("input-{wire:?}.{port}")),
+                        count.clone(),
+                        (1, columns),
+                        ArtifactAvailability::Transferred,
+                    )
+                };
+                let binding = match input.shape() {
+                    InputBinding::Scalar(()) => InputBinding::Scalar(RnsBggEncoding::new(
+                        RnsBggPublicKey::new(
+                            *wire,
+                            (
+                                (port(0, columns), port(1, columns)),
+                                (port(2, columns), port(3, columns)),
+                            ),
+                        ),
+                        (port(4, columns), port(5, columns)),
+                        public.then(|| port(6, 1)),
+                    )),
+                    InputBinding::Family(count) => {
+                        let key_parts = (0..4)
+                            .map(|index| family_port(index, count, columns))
+                            .collect::<Vec<_>>();
+                        let rows = (4..6)
+                            .map(|index| family_port(index, count, columns))
+                            .collect::<Vec<_>>();
+                        let payload = match &label {
+                            Some((label_wire, values, layout)) if label_wire == wire => {
+                                Some(label_payloads(&ring, values, *layout, count)?)
+                            }
+                            _ => public.then(|| family_port(6, count, 1)),
+                        };
+                        InputBinding::Family(OnlineEvalWireFamily::Stored(encoding_family(
+                            *wire,
+                            &key_parts,
+                            &rows,
+                            payload.as_ref(),
+                            count.clone(),
+                        )?))
+                    }
+                };
+                self.environment
+                    .bind_wire(*wire, binding)
+                    .map_err(|error| ApiError::input(error.to_string()))?;
+            }
+        }
+        let data = self.bind_child_data(prepared, preprocess_binding, prf, name)?;
+        self.families.data = data.clone();
+        for (rhs, binding) in import_rhs_bindings(
+            self.parameters,
+            prepared,
+            &workload,
+            &preprocess_production,
+            prelude.as_ref(),
+            dynamic.as_ref().map(|(setup, binding)| (setup.as_ref(), binding)),
+            &hash_key,
+            None,
+            |role: String| {
+                if dynamic.is_some() { ciphertext_name(&role) } else { name(&role) }
+            },
+        )? {
+            self.environment
+                .bind_rhs(rhs, binding)
+                .map_err(|error| ApiError::input(error.to_string()))?;
+        }
+        let mut evaluator = EncodingLowering {
+            encryption_artifact_prefix: Some(encryption_prefix),
+            root_lut_helpers: None,
+            decoder_hint: None,
+            material_member: None,
+            parameters: self.parameters,
+            program: Arc::new(prepared.clone()),
+            workload,
+            preprocess: preprocess_production,
+            encryption: encryption_production,
+            manifests,
+            decoder_smudge: decoder_smudge.map(Arc::new),
+            artifact_prefix: Some(prefix),
+            current_site: None,
+            hash_key,
+            root_hash_key: self.parameters.root_hash_key_input(),
+            rhs_companions: BTreeMap::new(),
+            lut_material: BTreeMap::new(),
+            data,
+            output_use: RnsOutputUse::default(),
+            dynamic: dynamic.map(|(setup, binding)| DynamicEvaluation {
+                setup,
+                binding,
+                automorphisms: None,
+            }),
+        };
+        if evaluator.dynamic.is_some() {
+            evaluator.import_dynamic_packages().map_err(ApiError::scheme)?;
+        } else {
+            evaluator.import_body_lut_material().map_err(ApiError::scheme)?;
+        }
+        self.evaluator = Some(evaluator);
+        Ok(())
+    }
+
+    /// Apply `declaration`'s decoder to output `output_index` when the
+    /// graph is built: the bound smudge child `smudge` is lowered once, and that
+    /// output becomes the plaintext `mu mod q_(L+1)` (see
+    /// [`crate::decoder`]) instead of an encoding.
+    pub fn apply_decoder(
+        &mut self,
+        output_index: usize,
+        declaration: &DecoderDeclaration,
+        smudge: RnsOnlineEvalBuild<'a>,
+    ) -> Result<(), ApiError> {
+        if self.pending_decoder.is_some() {
+            return Err(ApiError::input("decoder was already applied"));
+        }
+        let evaluator = self
+            .evaluator
+            .as_ref()
+            .ok_or_else(|| ApiError::input("online evaluation artifacts are not bound"))?;
+        self.parameters
+            .validate_decoder_smudge_parameters(smudge.parameters, declaration, &evaluator.program)
+            .map_err(ApiError::scheme)?;
+        if smudge
+            .evaluator
+            .as_ref()
+            .and_then(|child| child.decoder_smudge.as_ref())
+            .map(|bound| *bound.commitment()) !=
+            Some(*declaration.commitment()) ||
+            evaluator.program.outputs().get(output_index) !=
+                Some(&Operand::Scalar(declaration.source_output()))
+        {
+            return Err(ApiError::scheme(RnsBggError::Decoder(DecoderError::TargetMismatch)));
+        }
+        self.pending_decoder = Some((output_index, declaration.clone(), Box::new(smudge)));
+        Ok(())
+    }
+
+    /// The plaintext `round((p/q)(b K - c))` of the pending decoder, for the
+    /// summed decode row `c` of the source and the lowered smudge.
+    fn decode_output(
+        &mut self,
+        output_index: usize,
+        declaration: &DecoderDeclaration,
+        mut smudge: RnsOnlineEvalBuild<'a>,
+        outputs: &[RnsBggEncoding],
+    ) -> Result<Mat, RnsBggError> {
+        let source = outputs
+            .get(output_index)
+            .ok_or(RnsBggError::Decoder(DecoderError::TargetMismatch))?
+            .clone();
+        let evaluator = self
+            .evaluator
+            .as_mut()
+            .ok_or(RnsBggError::Binding("online evaluation artifacts are not bound"))?;
+        let level = evaluator.workload.level(source.wire())?;
+        let mut decoder = RnsBggDecoder { lowerer: evaluator, source };
+        let encoding = apply_decoder(declaration, &mut decoder, |_| {
+            let (child, families, environment) = smudge
+                .lowering_state_inner()
+                .map_err(|error| RnsBggError::Graph(error.to_string()))?;
+            let program = child.program.clone();
+            crate::program::lower_program(&program, child, families, environment)
+                .map_err(|error| RnsBggError::Graph(error.to_string()))
+        })?;
+        let child_manifests =
+            smudge.evaluator.as_ref().map(|child| child.manifests.clone()).unwrap_or_default();
+        self.runtime.append(&mut smudge.runtime);
+        // A namespaced child reads its own hash key input, which this graph supplies.
+        if smudge.hash_namespace.is_some() {
+            self.runtime.insert(
+                instance_name(
+                    smudge.artifact_prefix.as_deref(),
+                    &crate::rns_bgg::refresh::hash_key_input_name(smudge.hash_namespace.as_ref()),
+                ),
+                RuntimeValue::Bytes(smudge.hash_key.clone().into()),
+            );
+        }
+        let evaluator = self
+            .evaluator
+            .as_mut()
+            .ok_or(RnsBggError::Binding("online evaluation artifacts are not bound"))?;
+        evaluator.manifests.extend(child_manifests);
+        let key = declaration.artifact_key();
+        let ring = self.parameters.ring(level)?;
+        let columns = mxx_ir_core::types::TrapdoorInstantiation::Computational
+            .columns(
+                crate::decoder::unmask::UNMASK_ROWS,
+                self.parameters.level(level)?.modulus_digits(),
+            )
+            .ok_or(RnsBggError::Parameters("the unmask trapdoor width overflows"))?;
+        let bound = self
+            .unmask_preimage_bound
+            .clone()
+            .ok_or(RnsBggError::Binding("the unmask preimage bound is not bound"))?;
+        let preimage = ring.preimage_artifact_input(
+            evaluator.preprocess.clone(),
+            evaluator.preprocess_artifact_name(decoder_artifact_name(&key, "unmask-preimage")),
+            (columns, 1),
+            BigInt::from(bound),
+            ArtifactAvailability::Transferred,
+        );
+        let hint = if let Some(hint) = &evaluator.decoder_hint {
+            hint.clone()
+        } else if evaluator.root_lut_helpers.is_some() {
+            return Err(RnsBggError::Binding("graph row decoding requires a graph hint"));
+        } else {
+            ring.artifact_input(
+                evaluator.encryption.clone(),
+                evaluator.encryption_artifact_name(decoder_artifact_name(&key, "unmask-hint")),
+                (1, columns),
+                ArtifactAvailability::Transferred,
+            )
+        };
+        // The halved smudge weights leave `2^-1` in every coefficient (see
+        // `crate::decoder::decoding`); removing it centers the smudge.
+        let modulus: BigUint = self.parameters.level(level)?.modulus().as_ref().clone();
+        let plaintext = self.parameters.decoder_plaintext_ring(declaration, &evaluator.program)?;
+        Ok(crate::decoder::unmask::centered_decode(
+            &ring, &modulus, &plaintext, hint, preimage, encoding,
+        ))
     }
 
     /// Bind every input of `program` from the encryption production
@@ -370,7 +980,9 @@ impl<'a> RnsOnlineEvalBuild<'a> {
     /// public key is derived from the hash key here, or where a family
     /// member is read. A Static input is stored at its logical level under
     /// its wire; a Dynamic one at the setup ring under its setup coordinate.
-    /// `name` maps a role to its artifact name.
+    /// `label`, a public input family with its label values and exponent
+    /// layout, replaces that family's encrypted public payload (see
+    /// [`Self::bind_refresh_fresh_child`]). `name` maps a role to its artifact name.
     fn bind_encrypted_inputs(
         &mut self,
         program: &ExponentLutProgram,
@@ -378,6 +990,7 @@ impl<'a> RnsOnlineEvalBuild<'a> {
         encryption: &ProductionId,
         hash_key: &Bytes,
         dynamic: Option<&(Arc<RnsBggDynamicSetup>, RnsBggDynamicBinding)>,
+        label: Option<&(WireId, Vec<usize>, ExpLayout)>,
         name: impl Fn(String) -> String,
     ) -> Result<(), ApiError> {
         for (wire, declaration) in program.inputs() {
@@ -460,7 +1073,12 @@ impl<'a> RnsOnlineEvalBuild<'a> {
                         hash_key: hash_key.clone(),
                         rows: family_of_fields(&element, count.clone(), &fields)
                             .map_err(ApiError::scheme)?,
-                        payloads: public.then(|| port(2, 1)),
+                        payloads: match label {
+                            Some((label_wire, values, layout)) if label_wire == wire => {
+                                Some(label_payloads(&ring, values, *layout, count)?)
+                            }
+                            _ => public.then(|| port(2, 1)),
+                        },
                     })
                 }
             };
@@ -469,6 +1087,224 @@ impl<'a> RnsOnlineEvalBuild<'a> {
                 .map_err(|error| ApiError::input(error.to_string()))?;
         }
         Ok(())
+    }
+
+    /// Apply part `part` (`(chain, component)`) of `declaration`'s refresh to output
+    /// `target_index` when the graph is built: the bound children (`fresh` and the decoder's
+    /// `smudge`) are lowered once, and the graph gains the output `refresh`, the CRT term of the
+    /// part's residue `y_j mod q` of its output prime `q`, a `1 x w_0` row in the ring of the
+    /// product `P` of the refreshed primes (the residue itself when `P = q`); the terms of every
+    /// chain sum to `y_j mod P` (see [`crate::refresh`]).
+    ///
+    /// `sigma` is the row `g` of the caller's encoding of `sigma_0 G` of the part's chain (shared
+    /// by its two parts) whose key the part's preprocessing read (see [Caller
+    /// inputs](crate::refresh#caller-inputs)): component 1 of that Program's first output, `1 x
+    /// m` in the decoding ring (port [`crate::rns_bgg::SIGMA_ROW_OUTPUT`] of its online
+    /// evaluation). The graph reads it as a plain input; without a value the stage can be
+    /// recorded but not executed. `A'` is the graph input
+    /// [`crate::rns_bgg::REFRESH_MATRIX_INPUT`] (see [`Self::with_refresh_matrix`]).
+    pub fn apply_refresh(
+        &mut self,
+        target_index: usize,
+        declaration: &RefreshDeclaration,
+        part: (usize, usize),
+        sigma: Option<RuntimeValue>,
+        fresh: RnsOnlineEvalBuild<'a>,
+        smudge: RnsOnlineEvalBuild<'a>,
+    ) -> Result<(), ApiError> {
+        let declaration =
+            crate::rns_bgg::refresh::refresh_part(declaration, part).map_err(ApiError::scheme)?;
+        if self.pending_decoder.is_some() || self.pending_refresh.is_some() {
+            return Err(ApiError::input("a decoder or refresh was already applied"));
+        }
+        let evaluator = self
+            .evaluator
+            .as_ref()
+            .ok_or_else(|| ApiError::input("online evaluation artifacts are not bound"))?;
+        self.parameters
+            .validate_refresh_children(
+                declaration,
+                &evaluator.program,
+                fresh.parameters,
+                smudge.parameters,
+            )
+            .map_err(ApiError::scheme)?;
+        let child_program = |child: &RnsOnlineEvalBuild<'a>| {
+            child.evaluator.as_ref().map(|child| child.program.id())
+        };
+        let mismatch = || ApiError::scheme(RnsBggError::Decoder(DecoderError::TargetMismatch));
+        let decoder = declaration.decoder();
+        if evaluator.program.outputs().get(target_index) !=
+            Some(&Operand::Scalar(declaration.target_output())) ||
+            child_program(&fresh) != Some(declaration.fresh().id()) ||
+            fresh.hash_namespace != Some(declaration.fresh_namespace()) ||
+            smudge.hash_namespace != Some(*decoder.commitment()) ||
+            smudge
+                .evaluator
+                .as_ref()
+                .and_then(|child| child.decoder_smudge.as_ref())
+                .map(|bound| *bound.commitment()) !=
+                Some(*decoder.commitment())
+        {
+            return Err(mismatch());
+        }
+        if let Some(sigma) = sigma {
+            self.runtime.insert(
+                crate::rns_bgg::refresh::refresh_sigma_input_name(*declaration.spec()),
+                sigma,
+            );
+        }
+        self.pending_refresh =
+            Some((target_index, declaration.clone(), Box::new(fresh), Box::new(smudge)));
+        Ok(())
+    }
+
+    /// The refreshed row of the pending refresh for the lowered Program
+    /// `outputs`, and the hash-key inputs of its children.
+    fn refresh_row(
+        &mut self,
+        target_index: usize,
+        declaration: &RefreshPartDeclaration,
+        mut fresh: RnsOnlineEvalBuild<'a>,
+        mut smudge: RnsOnlineEvalBuild<'a>,
+        outputs: &[RnsBggEncoding],
+    ) -> Result<(Mat, HashKeyInputs), RnsBggError> {
+        use crate::rns_bgg::refresh::{
+            hash_key_input_name, refresh_artifact_name, refresh_combination,
+            refresh_sigma_input_name,
+        };
+        let target = outputs
+            .get(target_index)
+            .ok_or(RnsBggError::Decoder(DecoderError::TargetMismatch))?
+            .clone();
+        let lower = |child: &mut RnsOnlineEvalBuild<'a>| {
+            let (lowerer, families, environment) = child
+                .lowering_state_inner()
+                .map_err(|error| RnsBggError::Graph(error.to_string()))?;
+            let program = lowerer.program.clone();
+            let outputs = crate::program::lower_program(&program, lowerer, families, environment)
+                .map_err(|error| RnsBggError::Graph(error.to_string()))?;
+            let manifests = lowerer.manifests.clone();
+            Ok::<_, RnsBggError>((outputs, manifests))
+        };
+        let evaluator = self
+            .evaluator
+            .as_ref()
+            .ok_or(RnsBggError::Binding("online evaluation artifacts are not bound"))?;
+        let level = evaluator.workload.level(target.wire())?;
+        let ring = self.parameters.ring(level)?;
+        let (fresh_outputs, mut manifests) = lower(&mut fresh)?;
+        // The fresh carrier row's component-1 row, moved down once to the
+        // decoding ring and never finalized for decryption.
+        let fresh_row = fresh_outputs
+            .into_iter()
+            .next()
+            .map(|encoding| (mod_down_encoding(encoding.row, &ring).1, declaration.columns()))
+            .ok_or(RnsBggError::Decoder(DecoderError::TargetMismatch))?;
+        let spec = *declaration.spec();
+        let columns = self.parameters.level(level)?.modulus_digits();
+        let encryption = evaluator.encryption.clone();
+        let preprocess = evaluator.preprocess.clone();
+        let one = (
+            ring.artifact_input(
+                encryption.clone(),
+                evaluator.encryption_artifact_name(refresh_artifact_name(spec, "one-encoding.0")),
+                (1, columns),
+                ArtifactAvailability::Transferred,
+            ),
+            ring.artifact_input(
+                encryption.clone(),
+                evaluator.encryption_artifact_name(refresh_artifact_name(spec, "one-encoding.1")),
+                (1, columns),
+                ArtifactAvailability::Transferred,
+            ),
+        );
+        let hint_columns = crate::decoder::unmask::UNMASK_ROWS * (columns + 2);
+        let hint = ring.artifact_input(
+            encryption,
+            evaluator.encryption_artifact_name(refresh_artifact_name(spec, "unmask-hint")),
+            (1, hint_columns),
+            ArtifactAvailability::Transferred,
+        );
+        let bound = self
+            .unmask_preimage_bound
+            .clone()
+            .ok_or(RnsBggError::Binding("the unmask preimage bound is not bound"))?;
+        let a_prime = self.parameters.refresh_matrix(level, declaration)?;
+        // The one encoding: the caller's row `g` of the encoding of `sigma_0 G` (a carrier of
+        // the decoding ring) for the first block.
+        let one = (ring.input(refresh_sigma_input_name(spec), (1, columns)), one.1);
+        let target_row =
+            if declaration.component() == 0 { target.row.0.clone() } else { target.row.1.clone() };
+        let output_columns = declaration.columns();
+        // The halved smudge weights leave `2^-1` in every coefficient (see
+        // `crate::decoder::decoding`); removing it centers the smudge.
+        let modulus: BigUint = self.parameters.level(level)?.modulus().as_ref().clone();
+        // The output prime's row is decoded at once: its smudge child sums each column's
+        // members into its column, and the preimage has one column per decoded column.
+        let decoder = declaration.decoder();
+        let actions = self.parameters.refresh_actions(
+            level,
+            a_prime,
+            declaration.output_prime(),
+            declaration.reference(),
+            None,
+        )?;
+        let (fresh_row, blocks) = fresh_row;
+        let fresh_term = crate::rns_bgg::refresh::row_fresh_term(fresh_row, blocks, &actions)?;
+        let decoded = refresh_combination(one, target_row, fresh_term, &actions)?;
+        let (smudge_outputs, child_manifests) = lower(&mut smudge)?;
+        manifests.extend(child_manifests);
+        let smudge_output = smudge_outputs
+            .into_iter()
+            .next()
+            .ok_or(RnsBggError::Decoder(DecoderError::TargetMismatch))?;
+        let encoding = decoded + checked_modulus_convert(smudge_output.row.1, &ring)?;
+        let preimage = ring.preimage_artifact_input(
+            preprocess,
+            evaluator.preprocess_artifact_name(decoder_artifact_name(
+                &decoder.artifact_key(),
+                "unmask-preimage",
+            )),
+            (hint_columns, output_columns),
+            BigInt::from(bound),
+            ArtifactAvailability::Transferred,
+        );
+        let residue = crate::decoder::unmask::centered_decode(
+            &ring,
+            &modulus,
+            &Ring::from_crt_moduli(
+                vec![IntExpr::from(declaration.output_modulus())],
+                self.parameters.level(level)?.ring_dimension(),
+            ),
+            hint,
+            preimage,
+            encoding,
+        );
+        // The part rounds `Q_q y + M + N` to its residue `y mod q` and outputs its CRT term
+        // modulo the product `P` of the refreshed primes; the chains' terms sum to `y mod P`.
+        let refreshed = crate::rns_bgg::refresh::top_residue_term(declaration, residue)?;
+        let evaluator = self
+            .evaluator
+            .as_mut()
+            .ok_or(RnsBggError::Binding("online evaluation artifacts are not bound"))?;
+        evaluator.manifests.extend(manifests);
+        let hash_keys = [&fresh, &smudge]
+            .into_iter()
+            .map(|child| {
+                (
+                    instance_name(
+                        child.artifact_prefix.as_deref(),
+                        &hash_key_input_name(child.hash_namespace.as_ref()),
+                    ),
+                    child.hash_key.clone(),
+                )
+            })
+            .collect::<Vec<_>>();
+        for child in [&mut fresh, &mut smudge] {
+            self.runtime.append(&mut child.runtime);
+        }
+        Ok((refreshed, hash_keys))
     }
 
     fn lowering_state_inner(
@@ -662,6 +1498,21 @@ impl<'a> OnlineEvalBuild for RnsOnlineEvalBuild<'a> {
         mut graph: DslContext,
         outputs: Vec<RnsBggEncoding>,
     ) -> Result<GraphEmission<()>, ApiError> {
+        let decoded = match self.pending_decoder.take() {
+            Some((index, declaration, smudge)) => Some((
+                index,
+                self.decode_output(index, &declaration, *smudge, &outputs)
+                    .map_err(ApiError::scheme)?,
+            )),
+            None => None,
+        };
+        let refreshed = match self.pending_refresh.take() {
+            Some((index, declaration, fresh, smudge)) => Some(
+                self.refresh_row(index, &declaration, *fresh, *smudge, &outputs)
+                    .map_err(ApiError::scheme)?,
+            ),
+            None => None,
+        };
         let evaluator = self
             .evaluator
             .as_mut()
@@ -687,18 +1538,29 @@ impl<'a> OnlineEvalBuild for RnsOnlineEvalBuild<'a> {
         let outputs = evaluator.finish_outputs(outputs).map_err(ApiError::scheme)?;
         let name = |role: &str| instance_name(self.artifact_prefix.as_deref(), role);
         let mut hash_keys = vec![(
-            name(&crate::rns_bgg::hash_key_input_name(self.hash_namespace.as_ref())),
+            name(&crate::rns_bgg::refresh::hash_key_input_name(self.hash_namespace.as_ref())),
             self.hash_key.clone(),
         )];
         if let Some(root) = self.parameters.root() {
             hash_keys.push((root.hash_key_input_name(), root.hash_key().to_vec()));
         }
+        if let Some((row, child_keys)) = refreshed {
+            graph = graph.output(name("refresh"), row).map_err(ApiError::scheme)?;
+            hash_keys.extend(child_keys);
+        }
         for output in std::mem::take(&mut self.extra_outputs) {
             graph = output(graph).map_err(ApiError::scheme)?;
         }
         for (index, output) in outputs.into_iter().enumerate() {
-            graph =
-                graph.output(name(&format!("output-{index}")), output).map_err(ApiError::scheme)?;
+            // A decoded output is its plaintext modulo `q_(L+1)`, not an
+            // encoding.
+            graph = match &decoded {
+                Some((decoded, plaintext)) if *decoded == index => {
+                    graph.output(name(&format!("output-{index}")), plaintext.clone())
+                }
+                _ => graph.output(name(&format!("output-{index}")), output),
+            }
+            .map_err(ApiError::scheme)?;
         }
         for (name, key) in hash_keys {
             self.runtime.insert(name, RuntimeValue::Bytes(key.as_slice().into()));
@@ -828,11 +1690,19 @@ impl RnsOnlineEvalBuild<'_> {
                 })?,
             )?),
         };
+        if encryption_binding.is_some_and(|binding| {
+            preprocess_binding.decoder_commitment() != binding.decoder_commitment()
+        }) {
+            return Err(ApiError::compatibility(
+                "RNS-BGG decoder declaration commitment differs between stages",
+            ));
+        }
         if preprocess_binding.output_use() != self.output_use {
             return Err(ApiError::compatibility(
                 "RNS-BGG output use differs from the preprocessed Program",
             ));
         }
+        self.unmask_preimage_bound = preprocess_binding.unmask_preimage_bound().cloned();
         self.output_carriers = preprocess_binding.output_carriers().to_vec();
         let mut manifests = BTreeMap::new();
         manifests.insert(preprocess_production.clone(), preprocess.manifest().clone());
@@ -850,16 +1720,11 @@ impl RnsOnlineEvalBuild<'_> {
                 .map_err(ApiError::scheme)?,
         );
         self.hash_key_commitment = expected_hash_key;
-        // A namespaced Program samples from its derived key, as its preprocessing and
-        // encryption did; every binding still names the stage key.
-        self.hash_key = match &self.hash_namespace {
-            Some(namespace) => crate::rns_bgg::child_hash_key(hash_key, namespace),
-            None => hash_key.to_vec(),
-        };
+        self.hash_key = hash_key.to_vec();
         let hash_key = self.parameters.ring(0).map_err(ApiError::scheme)?.bytes_input(
             instance_name(
                 self.artifact_prefix.as_deref(),
-                &crate::rns_bgg::hash_key_input_name(self.hash_namespace.as_ref()),
+                &crate::rns_bgg::refresh::hash_key_input_name(self.hash_namespace.as_ref()),
             ),
             self.hash_key.len(),
         );
@@ -870,6 +1735,7 @@ impl RnsOnlineEvalBuild<'_> {
                 &encryption_production,
                 &hash_key,
                 dynamic.as_ref(),
+                None,
                 |role| encryption.expect("encryption branch").descriptor().artifact_name(&role),
             )?;
         }
@@ -896,6 +1762,7 @@ impl RnsOnlineEvalBuild<'_> {
                 .and_then(|stage| stage.descriptor().artifact_prefix())
                 .map(str::to_owned),
             root_lut_helpers: encryption.is_none().then(BTreeMap::new),
+            decoder_hint: None,
             material_member: self.material_member.clone(),
             parameters: self.parameters,
             program: Arc::new(program.clone()),
@@ -903,6 +1770,7 @@ impl RnsOnlineEvalBuild<'_> {
             preprocess: preprocess_production,
             encryption: encryption_production,
             manifests,
+            decoder_smudge: None,
             artifact_prefix: self.artifact_prefix.clone(),
             current_site: None,
             hash_key,

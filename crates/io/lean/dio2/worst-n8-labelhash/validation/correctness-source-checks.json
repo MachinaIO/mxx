@@ -1,0 +1,8 @@
+{
+  "reachable_proof_modules": 1350,
+  "forbidden_token_hits": {},
+  "generator_syntax_files": 10,
+  "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+  "build_log": "validation/correct-run-build.jsonl",
+  "generator_reproducibility": "10 regenerated artifacts identical"
+}

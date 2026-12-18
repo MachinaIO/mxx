@@ -1,0 +1,5 @@
+BATCH 0 1
+GATE_MODULE LHRefreshOutput 3
+GATE_PASS roots=3 axioms=[propext, Quot.sound, Classical.choice]
+
+EXIT 0

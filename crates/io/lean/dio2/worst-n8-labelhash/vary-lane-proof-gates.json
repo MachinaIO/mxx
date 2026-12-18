@@ -1,0 +1,118 @@
+{
+ "utc": "2026-10-25T12:51:47.251680+00:00",
+ "frozen_claim_sha256": "41f94ef618e0fb3cfdfc10e152cdcc781c97ac3540344f2329b697c99f63d654",
+ "scope": "Refresh decoder assemblies with per-call lane witnesses and actual component outputs; other operational premises explicit",
+ "method": "Lean CollectAxioms.collect over every non-private theorem of every module (one shared visited set per audit batch); axiom union restricted to the standard three; sources scanned for sorry/admit/native_decide/axiom/unsafe/implemented_by/extern.",
+ "modules": [
+  {
+   "module": "LHComponentRows",
+   "source_sha256": "7c2d0a4e9f8768eb4088e418406a7246827d25af644b6e8b5c168ed7efad0e10",
+   "olean_sha256": "cb28076680301f0142c305379664397b9332e4f12efcec1214bc57041f0d8303",
+   "public_theorems": 6
+  },
+  {
+   "module": "LHDecColVary100",
+   "source_sha256": "d63d9a2df001e704f438cace6b15e8c926f601862abda1ef80f4ca467142a8bd",
+   "olean_sha256": "0e50478faae23c2cfd228d80051e52492f841316f054678c2ea15571685b4bcf",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecColVary103",
+   "source_sha256": "9837dfda72a2f669f010091b375dacb855ed3ab8edeb9c50ccab917f16a667e7",
+   "olean_sha256": "ff5902b2dca3ab194030ccc841dc85b7265c0dee2e4cefc6a2ea9c8ca3acf6ec",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecColVary104",
+   "source_sha256": "877492dd28e089aa68a9914409de98c750cc84ca8b0719d1e9457ada7cb08779",
+   "olean_sha256": "1e33bdc0fda090de1849520e625b0e056ee8200b4e3212161fd826be52270def",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecColVary353",
+   "source_sha256": "bd17db188c7a2410617afa676c6383daeeb05d0a1b2c835c116a9e066db4072d",
+   "olean_sha256": "a311388d2862082a54c661a7fbbe05156b1ea6cf3d3947012a28460dae8ce0a4",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecColVary97",
+   "source_sha256": "6ca7f00d34e71db51ce96f9cc02fe969371d31ef0f71a2a197372595862de245",
+   "olean_sha256": "39aa6352b7e5f29137c141284220e8189c966c67a2f043ef7b8cc5756f055b3b",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecColVary98",
+   "source_sha256": "09658c134b13c983efecbe5f65d783099be864fcec4b6af6fb8026c106eec238",
+   "olean_sha256": "7e0c2ef2efc0c81726c8c075c73aa1017120a8f32f2242cbece2be676a626820",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecColVary99",
+   "source_sha256": "248efe3ce31ce3329eee04b768bbd8839d1251586337894ab87e30bcc7a11e5e",
+   "olean_sha256": "ff28102ba787056e3bb84f659b4cc10131c86f017064ccd3cf8608202a4cebe9",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowVary100",
+   "source_sha256": "4faa715b4e340069eb6dc37721ffc50516049c6947ba5139e55fcfa0c6e3aec5",
+   "olean_sha256": "0bcc735c1290318472f96098678611af06c2c6eac9933ddf86f3d51bb834c04d",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowVary103",
+   "source_sha256": "46fae6cc1114da6a9a59b0473fa64657c17074ee39b4243e274e1c659acd6d94",
+   "olean_sha256": "5189a56abbb2f2e42203fe0605b4244d01e3357d05d3ce3a0c48eba8d15ae1cd",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowVary104",
+   "source_sha256": "6f1a7e8c4ab8abf71e4ab1da4278d4ee633cb2762add7ac2ca08b252964ce84a",
+   "olean_sha256": "8b1b46220b86a6c0a92f94760bac492bfc07d9cedf2128fdfcc97deffec4a8b3",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowVary353",
+   "source_sha256": "ef5b139cbe5bfa5c6ff588576a1fb24c3914f97ee84982b68584cc27c9fb68f8",
+   "olean_sha256": "f0a619b3a73714bee42cd0cd7260ea6947805f4017142f10621679b75438dc5f",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowVary97",
+   "source_sha256": "8d4f2ae9c7d9fb3dc790fa9199ea677e4d2804537507e46f9a62bb74a2b65aca",
+   "olean_sha256": "20c2fc1e717bf7c444f881d8b6ee6e89b46da68e69415eec8ba8a09b11d9648f",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowVary98",
+   "source_sha256": "f19b5e12a067bd26cec0baff70373e4a3a80afb9e4cc95074a0987be9c8fa96b",
+   "olean_sha256": "1293b393d589c3a2eb7cbe6ac5efc68882063bf9ea2d2e2cc70a273dd34da0e0",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHDecRowVary99",
+   "source_sha256": "85204187e3dcf9e1b30889df1395fdd0943a5561ff2dfd2c4eb2afada665d668",
+   "olean_sha256": "3b2d77033370c0c1f282dd9950c6423923a5ce5e63a1cbbb9fd2c6bcfba86e90",
+   "public_theorems": 1
+  },
+  {
+   "module": "LHRefreshedHintVary",
+   "source_sha256": "66edc128731ca2ed3206dfe06ef1382603977958adebfbe30adde1261f055699",
+   "olean_sha256": "0390c02bf6bef99b766a3a6ae8b6f9eb2348901370089285f89a4d05e6c1c245",
+   "public_theorems": 3
+  }
+ ],
+ "public_theorems": 23,
+ "axioms_allowed": [
+  "propext",
+  "Classical.choice",
+  "Quot.sound"
+ ],
+ "axioms_used": [
+  "Classical.choice",
+  "Quot.sound",
+  "propext"
+ ],
+ "rejected": {},
+ "audit_log": "crates/io/lean/dio2/worst-n8-labelhash/validation/vary-lane-proof-gates.log",
+ "exit_code": 0
+}

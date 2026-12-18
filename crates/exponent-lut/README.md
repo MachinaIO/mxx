@@ -14,11 +14,12 @@ built on it, such as [`mxx-pe`](../pe/README.md), depend on it as a library. It 
 | `api` | The stage lifecycle: preprocessing, encryption, online evaluation, and noise simulation, with their artifacts and executions. |
 | `rns_bgg` | The RNS-BGG evaluator: parameters and level chains, public-key preprocessing, encryption, online evaluation, output verification, and the noise simulator. |
 | `rns_bgg::setup`, `rns_bgg::dynamic` | The Dynamic setup schema and its shared packages, automorphism helpers, and public scalar actions. |
-| `decoder` | Trapdoor unmasking of encodings, and the noise-model settings shared with Program audits. |
+| `decoder` | Decoders of program outputs, including the smudged decoder. |
+| `refresh`, `rns_bgg::RnsBggRefresh` | The noise refresh of an exponent LUT output to a level-0 encoding: its declaration from PRF settings, and its RNS-BGG chains, noise acceptance, security estimate, run and claim. |
 | `claim` | Building blocks of the closed-protocol claim of recorded stage graphs. |
-| `nand_circuit`, `program_gadgets` | NAND circuits compiled to programs, and gadgets such as an AIR constraint step, public inner products, and the counter-mode TurboSHAKE128 label hash. |
+| `nand_circuit`, `program_gadgets` | NAND circuits compiled to programs, and gadgets such as the sparse LWR PRF, public inner products, and the counter-mode TurboSHAKE128 label hash. |
 | `lean/` | Lean proofs of the evaluator's correctness claims. |
-| `tests/` | Integration tests: NAND circuits, public inner products, and the TurboSHAKE128 label hash. |
+| `tests/` | Integration tests: NAND circuits, the LWR PRF, decoders, public inner products, the noise refresh, and the TurboSHAKE128 label hash. |
 
 ## Caller-owned graphs
 
@@ -34,20 +35,20 @@ bindings for inputs that freezing pruned.
 loop over a Program family: every family member is lowered where it is read (a `Sum` is one
 sequential loop over the members), and the `Sum` outputs at the positions `deferred` come back
 as `DeferredColumns`, whose column blocks `ProgramBuild::deferred_block` lowers in the caller's
-current graph scope. A caller that reads a sampler's row one part at a time thus never holds
-the family of all members or the row of all parts.
+current graph scope. A caller that reads a sampler's or PRF's row one part at a time (the
+`dio2` refresh) thus never holds the family of all members or the row of all parts.
 
 Give each Program instance a distinct, nonempty `with_artifact_prefix` **before binding**.
 Preprocessing prefixes its generated hash-key, plaintext and Program-data inputs, public keys,
-RHS ciphertexts, and LUT material. Online evaluation infers the namespace from its
-preprocessing descriptor (or checks an explicitly supplied prefix) and prefixes its `output-N`
-names as well. A hash namespace (`with_hash_namespace`) additionally derives the instance's
-sampling key, so Programs of one shape never share a hash-derived matrix.
+RHS ciphertexts, LUT material, and composed child artifacts. Online evaluation infers the
+namespace from its preprocessing descriptor (or checks an explicitly supplied prefix) and
+prefixes its `output-N` names as well. A composed preprocessing child must use the parent's
+instance prefix; its existing hash namespace still distinguishes its inputs from the parent's.
 Application-supplied graph expressions and intentionally shared root/reference inputs remain
 caller-owned: choose their names and bindings consistently. Prefixes do not change hash tags or
 sampling seeds.
 
-For a graph that samples its own secrets, `RnsBggPayloadSecret::from_row(parameters, polynomial)` and
+For an obfuscate-like graph, `RnsBggPayloadSecret::from_row(parameters, polynomial)` and
 `RnsBggMaskSecret::from_row` construct `(polynomial, 1)` secret rows without a resident-secret
 handoff. `RnsPreprocessBuild::bind_rhs_values` takes Static RHS plaintext `Mat`/`Family<Mat>`
 expressions at level zero, retaining symbolic family counts instead of expanding host vectors.
@@ -58,8 +59,9 @@ public plaintexts as scalar/family graph values, plus its preprocessing artifact
 encryption production. On a rooted chain, supply the same `with_root_inputs` tags as
 preprocessing: rows are at the root modulus and retargeting happens in the graph at each input's
 level. Without a root, supply rows in the input's logical ring and width. LUTs additionally need
-`bind_lut_helper_rows`, keyed by `LutTable::helper_family_key`. Dynamic ciphertext packages
-still use `bind_artifacts`.
+`bind_lut_helper_rows`, keyed by `LutTable::helper_family_key`; a composed decoder can take its
+graph-produced hint with `bind_decoder_hint`. Dynamic ciphertext packages still use
+`bind_artifacts`.
 
 Multiple emitted preprocessings may publish into one production. Retain each returned
 descriptor with its prefix; after finalizing that production, attach descriptors with
@@ -106,8 +108,10 @@ instance's outputs before using the standalone verification/decoding helpers.
   The noise simulator treats a selected RHS member as member 0.
   A data family declared with a bound (every entry below it) may also select wire members
   wherever a member read is valid (the key of a Dynamic input member is tagged by a static
-  index, so a selection reads Static input families and evaluated families). The noise
-  simulator treats such a member as unknown.
+  index, so a selection reads Static input families and evaluated families): a multi-member PRF
+  reads its input vector at each key cell's coordinate this way. The noise simulator treats such a member as unknown.
+  The data of a decoder's or refresh's child Program are bound to its preprocessing builder,
+  exported by preprocessing, and read by online evaluation from that export.
 
 ## LUTs on public payloads
 

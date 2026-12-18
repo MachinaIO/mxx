@@ -521,7 +521,7 @@ where
 /// [`lower_program_deferred`], also returning the lowered families of `exports`: root
 /// materialized `Parallel` steps ([`super::ExponentLutProgramBuilder::parallel_materialized`]),
 /// each captured when it is lowered, and root input families, captured as bound. A caller reads
-/// their members (for example one per lane) without lowering a family again.
+/// their members (for example one per refresh lane) without lowering a family again.
 #[allow(clippy::type_complexity)]
 pub(crate) fn lower_program_deferred_exporting<E, F>(
     program: &ExponentLutProgram,

@@ -223,7 +223,7 @@ binding per fragment. Only conjunction association changes; every atom and witne
 Protocol export partitions large graph/facts sources at declaration boundaries into modules of
 at most 3,000,000 bytes. Each part imports its predecessor, restores local notation/section
 environments, and preserves all declarations and their namespaces. The original module name
-re-exports the final part. This bounds individual files even when fixed CRT circuit bodies
+re-exports the final part. This bounds individual files even when fixed CRT/PRF circuit bodies
 are large; it does not remove atoms or reduce the total elaborated proposition.
 
 ## 6. Examples

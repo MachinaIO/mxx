@@ -4,7 +4,8 @@
 //! a symbolic graph from public setup contracts; it does not execute a GPU
 //! graph or inspect ciphertext samples. Deterministic bounds are kept separate
 //! from conditional average-case moments. Fresh encoding errors use the
-//! configured Gaussian sigma and runtime cutoff.
+//! configured Gaussian sigma and runtime cutoff; a decoder adds the unmask
+//! error of its trapdoor preimage (see the `decoder` submodule).
 //!
 //! Source-aware propagation retains at most 256 normalized contributions and
 //! 4096 member coordinates per breakdown. Larger decompositions become one
@@ -15,7 +16,10 @@
 #![warn(missing_docs)]
 use super::{RhsMode, RnsBggError, RnsBggParameters, workload::RnsBggDerivedWorkload};
 use crate::{
-    decoder::simulation::NoiseModelKind,
+    decoder::{
+        decoding::{Decoder, DecoderDeclaration, DecoderError},
+        simulation::NoiseModelKind,
+    },
     noise_utils::{
         NoiseCorrelation, NoiseHeuristicId, NoiseHeuristicLedger, NoiseMomentPolicy, NoiseMoments,
         NoiseSourceProvenance, NonnegativeRational, RightActionNoiseGain, ceil_div_nonnegative,
@@ -39,11 +43,18 @@ use crate::noise_utils::{NoiseBreakdown, ReductionCounts, SampleCoordinate};
 
 mod audit;
 mod build;
+mod decoder;
 mod dynamic;
 mod evaluator;
+mod refresh;
 mod rules;
 
-pub use self::audit::{RnsBggNoiseTrace, RnsBggParameterManifest, RnsBggPlanRequest};
+pub use self::{
+    audit::{RnsBggNoiseTrace, RnsBggParameterManifest, RnsBggPlanRequest},
+    decoder::RnsBggDecoderNoise,
+    refresh::{RefreshSigmaNoise, RnsBggRefreshNoise, simulate_refresh_noise},
+};
+pub(crate) use self::{decoder::simulate_decoder_noise, refresh::mod_down_moments_by};
 
 /// Evaluator-owned noise contracts for one Program lowering.
 ///
@@ -253,6 +264,36 @@ impl RnsBggNoiseBindings {
         }
         Ok(bindings)
     }
+
+    /// Bind the selector RHS families of a sparse-LWR PRF by their payload
+    /// contract ([`crate::program_gadgets::prf::SparseLwrPrf::selector_families`]):
+    /// at most `max_nonzero` one bits in the family, or in every aligned row
+    /// of `row_length` bits. [`crate::program_gadgets::prf::SparseLwrPrf::key_inputs`]
+    /// is the producer of these plaintexts and sets exactly the selected slot
+    /// of every key's row, so the contract holds for every bound key set.
+    /// It bounds payloads only: the evaluator still sums every member's
+    /// sampled errors and residuals.
+    ///
+    /// Without it, a family is bound with full support, and every row sum of a
+    /// multi-member PRF multiplies the state's payload bound by the row width
+    /// `W`, once per bucket (`W^buckets` overall).
+    pub fn with_selector_families(
+        mut self,
+        families: &[crate::program_gadgets::prf::PrfSelectorFamily],
+    ) -> Result<Self, RnsBggError> {
+        for selector in families {
+            let Some(InputBinding::Family(family)) = self.rhs.get_mut(&selector.rhs) else {
+                return Err(RnsBggError::Binding("PRF selector is not an RHS family"));
+            };
+            if family.validate_support()? != BigUint::from(selector.members) {
+                return Err(RnsBggError::Binding("PRF selector family size mismatch"));
+            }
+            family.max_nonzero_payloads = selector.max_nonzero.into();
+            family.row_length = selector.row_length.map(BigUint::from);
+            family.validate_support()?;
+        }
+        Ok(self)
+    }
 }
 
 /// Deterministic coefficient-error and payload envelope.
@@ -305,7 +346,7 @@ pub struct RnsBggNoiseValue {
     /// Stable source/route identities for shared correlations.
     ///
     /// A value may aggregate several sampled sources, such as the members of
-    /// a family sum. Keeping the complete source set (rather than one
+    /// a decoder smudge. Keeping the complete source set (rather than one
     /// representative source) lets a later combination recognize a shared
     /// sample.
     pub provenance: BTreeMap<[u8; 32], NoiseSourceProvenance>,
@@ -455,6 +496,26 @@ impl RnsBggNoiseValue {
             .breakdown
             .map(|breakdown| Arc::new(breakdown.as_ref().clone().independent_members()));
         self
+    }
+
+    /// The image under a right action by constant integer digits whose `l1`
+    /// norm is `l1`, such as a gadget inverse `G^-1(w)`, followed by a
+    /// monomial: the payload is scaled by `weight`. The digits combine the
+    /// same coefficient of several columns, so the image is coherent: mean
+    /// gain `l1` and variance gain `l1^2`, with no independence claim.
+    pub(crate) fn constant_digit_action(mut self, l1: &BigUint, weight: &BigUint) -> Self {
+        self.bound.error *= l1;
+        self.bound.payload_l1 *= weight;
+        self.payload_l2_squared *= weight.pow(2u32);
+        let mean_gain =
+            NonnegativeRational::new(l1.clone(), BigUint::one()).expect("unit denominator");
+        let variance_gain = l1.pow(2u32);
+        let breakdown = self.contributions("constant-digit-action").map(|terms| {
+            terms.transform(|term| {
+                (mean_gain.clone(), term.moments.variance.scaled(&variance_gain), false)
+            })
+        });
+        self.with_breakdown(breakdown)
     }
 
     /// Replace the moments by the total of `breakdown`, when one exists.
@@ -677,6 +738,10 @@ pub struct RnsBggNoiseEvaluator<'a> {
     current_site: Option<crate::program::LoweringSite>,
     event_multiplier: BigUint,
     finalized_outputs: BTreeMap<WireId, RnsBggNoiseValue>,
+    /// The decoder declaration when this evaluator lowers its smudge Program.
+    decoder_smudge: Option<Arc<DecoderDeclaration>>,
+    /// The unmask trapdoor sigma when this evaluator composes a decoder.
+    unmask_trapdoor_sigma: Option<f64>,
     /// Lane index of each enclosing parallel family, innermost last.
     lane_indices: Vec<IntExpr>,
     /// The concrete lane count of each entry of `lane_indices`.
@@ -699,7 +764,7 @@ struct PayloadSupport {
 }
 
 /// Common API noise-stage adapter.  It owns only graph handles and the
-/// evaluator; sampled matrices stay at their stages.
+/// evaluator; sampled matrices and decoder artifacts stay at their stages.
 pub struct RnsNoiseBuild<'a> {
     evaluator: Option<RnsBggNoiseEvaluator<'a>>,
     families: RnsBggNoiseFamilies,
@@ -709,6 +774,7 @@ pub struct RnsNoiseBuild<'a> {
         (WireId, RnsBggNoiseFamily),
         (RhsId, FamilyRange),
     >,
+    pending_decoder: Option<RnsBggDecoderNoise>,
 }
 
 #[cfg(test)]

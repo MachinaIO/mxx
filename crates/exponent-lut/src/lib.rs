@@ -13,6 +13,7 @@ pub mod nand_circuit;
 pub mod noise_utils;
 pub mod program;
 pub mod program_gadgets;
+pub mod refresh;
 pub mod rns_bgg;
 pub mod utils;
 
@@ -21,6 +22,7 @@ mod test_support;
 
 pub use nand_circuit::{CompiledNandCircuit, NandCircuit, NandCircuitError};
 pub use program::{ExpLayout, ExponentLutProgram, ExponentLutProgramId, LayoutError};
+pub use program_gadgets::prf::SparseLwrPrfProfile;
 use thiserror::Error;
 
 /// Shared declaration and graph-construction errors, independent of a backend.

@@ -316,6 +316,329 @@ where
     Ok(value)
 }
 
+/// The polynomial `sum_k v_k X^k` of the integer input family `{name}.coefficients` (one member
+/// per coefficient, centered), whose values `value` are inserted into `runtime`: one node
+/// ([`mxx_dsl::Ring::from_coefficients`]), whatever the ring dimension. Unlike
+/// [`super::plaintext_inputs`], `value` need not be a monomial.
+fn polynomial_input<P: Poly>(
+    ring: &mxx_dsl::Ring,
+    modulus: &BigUint,
+    name: &str,
+    value: &P,
+    runtime: &mut BTreeMap<String, RuntimeValue>,
+) -> Result<Mat, ApiError> {
+    let modulus = BigInt::from(modulus.clone());
+    let coefficients = value
+        .coeffs_biguints()
+        .into_iter()
+        .map(|value| {
+            let value = BigInt::from(value);
+            if &value * 2u8 > modulus { value - &modulus } else { value }
+        })
+        .collect::<Vec<_>>();
+    let count = coefficients.len();
+    let input = format!("{name}.coefficients");
+    runtime.insert(input.clone(), RuntimeValue::integer_values(coefficients));
+    let family = DslContext::new("polynomial")
+        .input::<mxx_dsl::Family<Int>>(
+            input,
+            mxx_dsl::FamilyType {
+                element: mxx_dsl::IntType,
+                count: IntExpr::constant(count),
+                member_slot: None,
+            },
+        )
+        .map_err(ApiError::scheme)?;
+    Ok(ring.from_coefficients(&family))
+}
+
+/// The name of the decode stage's family input of the parts' CRT terms: member `2 chain + j`
+/// is the output `refresh` of part `(chain, j)`.
+pub const REFRESH_TERMS_INPUT: &str = "top-refresh-terms";
+
+/// The error rows `e'_j = y_j - (sigma A'_(j) - Delta_0 r_j x G^st_0)` (`j = 0, 1`) of the
+/// refresh, as graph values, and the runtime inputs they read: `y_j` sums, in
+/// one loop over the chains, the members `2 chain + j` of the family input
+/// [`REFRESH_TERMS_INPUT`] (the parts' CRT terms); see [`refresh_error`].
+#[allow(clippy::too_many_arguments)]
+fn refresh_error_rows<P: Poly>(
+    top: &RefreshDeclaration,
+    results: Option<&[[&StageOutputs; 2]]>,
+    reference: &RnsBggParameters,
+    payload: &RnsBggPayloadSecret,
+    sigma: &P,
+    expected: &P,
+    a_prime: Option<&RuntimeValue>,
+) -> Result<([Mat; 2], BTreeMap<String, RuntimeValue>), ApiError> {
+    use crate::rns_bgg::refresh::{
+        REFRESH_MATRIX_INPUT, component_matrix, top_matrix_input, top_output_ring,
+    };
+    let declaration = top.reference();
+    let columns = declaration.columns();
+    if results.is_some_and(|results| results.len() != top.chains()) {
+        return Err(ApiError::input("one pair of part results per chain"));
+    }
+    let ring = reference.ring(0).map_err(ApiError::scheme)?;
+    let mut runtime = BTreeMap::new();
+    if let Some(a_prime) = a_prime {
+        runtime.insert(REFRESH_MATRIX_INPUT.to_owned(), a_prime.clone());
+    }
+    let a_input = top_matrix_input(declaration);
+    let modulus: BigUint = reference.level(0).map_err(ApiError::scheme)?.modulus().as_ref().clone();
+    let sigma = polynomial_input(&ring, &modulus, "top-refresh-sigma", sigma, &mut runtime)?;
+    let expected = match super::plaintext_inputs(
+        &ring,
+        "top-refresh-expected",
+        &InputBinding::Scalar(expected.clone()),
+        &mut runtime,
+    )
+    .map_err(ApiError::input)?
+    {
+        InputBinding::Scalar(value) => value,
+        InputBinding::Family(_) => unreachable!("a scalar plaintext binds a scalar"),
+    };
+    let r = reduce_secret(reference, &payload.row, 0).map_err(ApiError::scheme)?;
+    let delta = reference
+        .scalar(0, reference.message_scale(0).map_err(ApiError::scheme)?)
+        .map_err(ApiError::scheme)?;
+    let gadget = reference.state_gadget(0).map_err(ApiError::scheme)?;
+    // The parts' CRT terms, part `(chain, j)` at `2 chain + j`.
+    let output_ring = top_output_ring(top);
+    let term_type = output_ring.matrix_type((1, columns));
+    if let Some(results) = results {
+        let values = results
+            .iter()
+            .flat_map(|parts| parts.iter())
+            .map(|part| {
+                part.outputs
+                    .get("refresh")
+                    .cloned()
+                    .ok_or_else(|| ApiError::input("a part's residue term is missing"))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let ring = term_type
+            .ring
+            .resolve(&mxx_ir_core::ParamEnv::default())
+            .map_err(|error| ApiError::input(error.to_string()))?;
+        let element_type =
+            mxx_ir_core::types::ConcreteWireType::Matrix(mxx_ir_core::types::ConcreteMatrixType {
+                ring,
+                rows: 1,
+                columns,
+            });
+        runtime.insert(
+            REFRESH_TERMS_INPUT.to_owned(),
+            RuntimeValue::IndexedFamily { element_type, values: values.into() },
+        );
+    }
+    let terms = DslContext::new("top-refresh-terms")
+        .input::<mxx_dsl::Family<Mat>>(
+            REFRESH_TERMS_INPUT,
+            mxx_dsl::FamilyType {
+                element: mxx_dsl::MatType(term_type),
+                count: IntExpr::constant(2 * top.chains()),
+                member_slot: None,
+            },
+        )
+        .map_err(ApiError::scheme)?;
+    let rows = [0, 1].map(|component| -> Result<Mat, ApiError> {
+        let part =
+            top.part((0, component)).ok_or_else(|| ApiError::input("the refresh has no part"))?;
+        let first = terms.at(Int::constant(component as i64));
+        let refreshed = match top.chains() {
+            1 => first,
+            chains => mxx_dsl::iterate(chains - 1, first, |chain, sum| {
+                Ok(sum + terms.at(chain.add(1usize).mul(2usize).add(component)))
+            })
+            .map_err(ApiError::scheme)?,
+        };
+        let a_prime = component_matrix(a_input.clone(), part);
+        let a_row = |row: usize| {
+            a_prime.clone().slice(
+                Some(mxx_ir_core::node::IndexRange {
+                    start: IntExpr::constant(row),
+                    end: IntExpr::constant(row + 1),
+                }),
+                None,
+            )
+        };
+        let payload_secret = if component == 0 { r.0.clone() } else { r.1.clone() };
+        let encoding = sigma.clone() * a_row(0) + a_row(1) -
+            delta.clone() * payload_secret * expected.clone() * gadget.clone();
+        // A refresh of some slots only compares modulo their product `P`.
+        let encoding = if top.chains() == declaration.top.len() {
+            encoding
+        } else {
+            encoding.reduce_modulus(&top_output_ring(top))
+        };
+        Ok(refreshed - encoding)
+    });
+    let [first, second] = rows;
+    let rows = [first?, second?];
+    if let Some(binding) = &payload.binding {
+        binding.bind(&mut runtime);
+    }
+    Ok((rows, runtime))
+}
+
+/// The error rows `e'_j = y_j - (sigma A'_(j) - Delta_0 r_j x G^st_0)`
+/// (`j = 0, 1`) of the refresh `top`: `y_j` recombines the
+/// output `refresh` of every part `(chain, j)` (`results[chain][j]`, the
+/// residue `y_j mod q`) modulo the product `P` of the refreshed primes (`Q_0` when every slot
+/// is refreshed); `sigma = (sigma_0, 1)` with the caller's binary
+/// polynomial `sigma_0 = sigma`, `x = expected`, `r` the payload secret,
+/// and `Delta_0`, `G^st_0` those of the reference chain `reference`
+/// ([`RnsBggParameters::refresh_chain`] with `None`). `A'_(j)` is read from
+/// the caller's `a_prime` (the input [`crate::rns_bgg::REFRESH_MATRIX_INPUT`],
+/// see [Caller inputs](crate::refresh#caller-inputs)). Per column, the `n`
+/// coefficients centered modulo `P`.
+#[allow(clippy::too_many_arguments)]
+pub fn refresh_error<E, S, P>(
+    top: &RefreshDeclaration,
+    results: &[[&StageOutputs; 2]],
+    reference: &RnsBggParameters,
+    payload: &RnsBggPayloadSecret,
+    sigma: &P,
+    expected: &P,
+    a_prime: &RuntimeValue,
+    execution: &mut E,
+    store: &mut S,
+) -> Result<[Vec<Vec<BigInt>>; 2], ApiError>
+where
+    E: StageExecution<S>,
+    S: SessionStore,
+    P: Poly,
+{
+    let columns = top.reference().columns();
+    let (rows, runtime) =
+        refresh_error_rows(top, Some(results), reference, payload, sigma, expected, Some(a_prime))?;
+    let mut graph = DslContext::new("rns-bgg-top-refresh-error");
+    for (component, row) in rows.into_iter().enumerate() {
+        graph = graph
+            .output(format!("top-refresh-error-{component}"), row)
+            .map_err(ApiError::scheme)?;
+    }
+    let graph = graph.build().map_err(ApiError::scheme)?;
+    let runtime = declared_runtime_inputs(&graph, runtime);
+    let outputs = crate::api::execute_graph(
+        StageGraph::new(graph, runtime, BTreeMap::new()),
+        &mxx_ir_core::ParamEnv::default(),
+        execution,
+        store,
+        |_| Ok(()),
+    )?;
+    let modulus = top.output_primes().into_iter().map(BigInt::from).product::<BigInt>();
+    let mut errors = [Vec::new(), Vec::new()];
+    for (component, rows) in errors.iter_mut().enumerate() {
+        let error = execution.download_matrix(
+            outputs
+                .outputs
+                .get(&format!("top-refresh-error-{component}"))
+                .ok_or_else(|| ApiError::input("the refresh error is missing"))?,
+        )?;
+        *rows = (0..columns)
+            .map(|column| {
+                error
+                    .entry(0, column)
+                    .coeffs_biguints()
+                    .into_iter()
+                    .map(|value| {
+                        let value = BigInt::from(value);
+                        if &value * 2u8 > modulus { value - &modulus } else { value }
+                    })
+                    .collect()
+            })
+            .collect();
+    }
+    Ok(errors)
+}
+
+/// The number of the canonical coefficients `v` of the `1 x columns` `row` (ring dimension
+/// `dimension`, modulus `modulus`) that threshold-decode to one modulo two, `floor((2 v +
+/// floor(q / 2)) / q) mod 2` as the runtime's threshold decoding: one loop over the columns and
+/// one over the coefficients, so the graph does not grow with either.
+fn threshold_ones(
+    row: Mat,
+    columns: usize,
+    dimension: usize,
+    modulus: &BigUint,
+) -> Result<Int, ApiError> {
+    let half = Int::evaluate(IntExpr::constant(modulus / 2u8));
+    let modulus = Int::evaluate(IntExpr::constant(modulus.clone()));
+    mxx_dsl::iterate(columns, Int::constant(0), |column, total| {
+        let start = column.expression()?;
+        let end =
+            IntExpr::Add(Box::new(start.clone()), Box::new(IntExpr::constant(1))).canonicalize();
+        let coefficients = row
+            .clone()
+            .slice(None, Some(mxx_ir_core::node::IndexRange { start, end }))
+            .coefficients();
+        mxx_dsl::iterate(dimension, total, |coefficient, total| {
+            let value = coefficients.at(coefficient);
+            Ok(total.add(value.mul(2).add(half.clone()).div(modulus.clone()).rem(2)))
+        })
+    })
+    .map_err(ApiError::scheme)
+}
+
+/// The decode stage of the refresh: the number of coefficients of the error
+/// rows of [`refresh_error`] that threshold-decode to one modulo 2 (an error of at least
+/// `P / 4`, `P` the product of the refreshed primes); zero when both rows are level-0 encodings
+/// of `expected` under `sigma` modulo `P` with errors below `P / 4`. Without `results` the graph is
+/// built and observed but not executed (its family input [`REFRESH_TERMS_INPUT`] is then
+/// unbound), as the export of its claim needs. The graph decodes in loops over the columns and
+/// coefficients and sums the parts' terms in a loop over the chains, so it does not grow with
+/// the ring dimension, the columns or the refreshed slots. `a_prime` is the caller's `A'` (see
+/// [`refresh_error`]), absent for a graph that is not executed.
+#[allow(clippy::too_many_arguments)]
+pub fn decode_refresh<E, S, P>(
+    top: &RefreshDeclaration,
+    results: Option<&[[&StageOutputs; 2]]>,
+    reference: &RnsBggParameters,
+    payload: &RnsBggPayloadSecret,
+    sigma: &P,
+    expected: &P,
+    a_prime: Option<&RuntimeValue>,
+    execution: &mut E,
+    store: &mut S,
+    before_execute: impl FnOnce(&mxx_ir_core::ValidatedGraph) -> Result<(), ApiError>,
+) -> Result<BigInt, ApiError>
+where
+    E: StageExecution<S>,
+    S: SessionStore,
+    P: Poly,
+{
+    let columns = top.reference().columns();
+    let dimension = top.reference().ring_dimension as usize;
+    let (rows, runtime) =
+        refresh_error_rows(top, results, reference, payload, sigma, expected, a_prime)?;
+    let modulus = top.output_primes().into_iter().map(BigUint::from).product::<BigUint>();
+    let mut total = Int::constant(0);
+    for row in rows {
+        total = total.add(threshold_ones(row, columns, dimension, &modulus)?);
+    }
+    let graph = DslContext::new("rns-bgg-top-refresh-decode")
+        .output("decoded-residual", total)
+        .map_err(ApiError::scheme)?
+        .build()
+        .map_err(ApiError::scheme)?;
+    let runtime = declared_runtime_inputs(&graph, runtime);
+    let outputs = crate::api::execute_graph(
+        StageGraph::new(graph, runtime, BTreeMap::new()),
+        &mxx_ir_core::ParamEnv::default(),
+        execution,
+        store,
+        before_execute,
+    )?;
+    let value = outputs
+        .outputs
+        .get("decoded-residual")
+        .ok_or_else(|| ApiError::input("decoded residual is missing"))?;
+    let [value] = <[BigInt; 1]>::try_from(execution.download_integers(value)?)
+        .map_err(|_| ApiError::input("decoded residual is not one integer"))?;
+    Ok(value)
+}
+
 #[allow(clippy::too_many_arguments)]
 fn verify_output_carrier<E, S, P>(
     program: &ExponentLutProgram,
@@ -558,6 +881,7 @@ mod test {
         let mut lowerer = EncodingLowering {
             encryption_artifact_prefix: None,
             root_lut_helpers: None,
+            decoder_hint: None,
             material_member: None,
             parameters,
             hash_key: parameters.ring(0).unwrap().bytes_input(super::HASH_KEY_INPUT, 32),
@@ -567,6 +891,7 @@ mod test {
             preprocess: production.clone(),
             encryption: production,
             manifests: BTreeMap::new(),
+            decoder_smudge: None,
             artifact_prefix: None,
             rhs_companions: BTreeMap::new(),
             lut_material: BTreeMap::new(),
@@ -1432,6 +1757,51 @@ mod test {
         verify(&expected, &mut execution, &mut store).unwrap();
         let wrong = expected + DCRTPoly::const_one(&level);
         assert!(verify(&wrong, &mut execution, &mut store).is_err());
+    }
+
+    /// The loop count of [`super::threshold_ones`] equals the sum of the runtime's threshold
+    /// decodings modulo two of every coefficient of a random row.
+    #[test]
+    fn threshold_ones_counts_the_runtime_threshold_decodings() {
+        let parameters =
+            mxx_backends::poly::dcrt::params::DCRTPolyParams::new(8, 2, 30, 15, None, None);
+        let ring = crate::test_support::ring_of(&parameters);
+        let modulus: BigUint = parameters.modulus().as_ref().clone();
+        let row = ring.hash_matrix(ring.bytes_input("hash-key", 32), b"threshold".to_vec(), (1, 3));
+        let looped = super::threshold_ones(row.clone(), 3, 8, &modulus).unwrap();
+        let mut unrolled = Int::constant(0);
+        for column in 0..3 {
+            let entry = row.clone().slice(
+                None,
+                Some(mxx_ir_core::node::IndexRange {
+                    start: IntExpr::constant(column),
+                    end: IntExpr::constant(column + 1),
+                }),
+            );
+            for decoded in entry.threshold_decode_ints(2u8, 8) {
+                unrolled = unrolled.add(decoded);
+            }
+        }
+        let graph = DslContext::new("threshold-ones")
+            .output("looped", looped)
+            .unwrap()
+            .output("unrolled", unrolled)
+            .unwrap()
+            .build()
+            .unwrap();
+        let result = crate::test_support::execute_cpu(
+            &crate::test_support::validate(&graph),
+            [parameters],
+            BTreeMap::from([(
+                "hash-key".to_owned(),
+                RuntimeValue::Bytes(rand::random::<[u8; 32]>().as_slice().into()),
+            )]),
+        );
+        let value = |name: &str| match &result.outputs[name] {
+            RuntimeValue::Int(value) => value.clone(),
+            other => panic!("{name} is not an integer: {other:?}"),
+        };
+        assert_eq!(value("looped"), value("unrolled"));
     }
 
     /// Coefficient LUT samples `T[e_o]` placed at `X^o` by a monomial small

@@ -1,4 +1,4 @@
-//! Noise-simulation settings shared by Program audits.
+//! Noise-simulation settings shared by Program audits and the decoder.
 //!
 //! The concrete noise terms are owned by the backend noise evaluators; this
 //! module only names the noise model and fixes the average-case tail

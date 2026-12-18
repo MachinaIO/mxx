@@ -259,12 +259,14 @@ impl<'a> PublicKeyLowering<'a> {
             workload,
             payload_secret,
             hash_key,
+            decoder_smudge: None,
             output_use: RnsOutputUse::default(),
             dynamic: None,
             data: BTreeMap::new(),
             rhs: BTreeMap::new(),
             rhs_material: BTreeMap::new(),
             lut_material: BTreeMap::new(),
+            unmask: None,
             data_values: None,
             current_site: None,
             public_actions: BTreeMap::new(),
@@ -1320,6 +1322,13 @@ impl ExponentLUTProgramLowering for PublicKeyLowering<'_> {
             .map_err(|_| RnsBggError::Binding("LUT input metadata"))? ==
             AttributeKnowledge::PublicPayload;
         let lut_id = self.program.lut_id_at(self.site()?.output).map_err(|_| RnsBggError::Lut)?;
+        if public &&
+            self.decoder_smudge
+                .as_ref()
+                .is_some_and(|declaration| declaration.smudge().lut() == lut_id)
+        {
+            return Err(RnsBggError::Binding("a decoder smudge LUT needs a private input"));
+        }
         let source_level = self.workload.level(input.wire)?;
         if table.automorphism_index().is_some() &&
             (public || self.parameters.rhs_mode() == RhsMode::Dynamic)
@@ -1346,11 +1355,11 @@ impl ExponentLUTProgramLowering for PublicKeyLowering<'_> {
                 }
             };
             self.record_public_action(&result, branches)?;
-            return self.finish_lut(result);
+            return self.finish_lut(lut_id, source_level, result);
         }
         if public {
             let result = self.static_public_lut_key(source_level, &input.matrix, table)?;
-            return self.finish_lut(result);
+            return self.finish_lut(lut_id, source_level, result);
         }
         let switching_ciphertexts =
             self.prepare_lut_switching_ciphertexts(source_level, lut_id, table)?;
@@ -1415,7 +1424,7 @@ impl ExponentLUTProgramLowering for PublicKeyLowering<'_> {
                 Ok(super::add_public_matrices(sum, branch))
             })
             .map_err(graph)?;
-        self.finish_lut(result)
+        self.finish_lut(lut_id, source_level, result)
     }
 }
 
@@ -1469,10 +1478,36 @@ impl PublicKeyLowering<'_> {
         .ok_or(RnsBggError::Lut)
     }
 
-    /// The common tail of a LUT key: the ModDown of an exponent output to
-    /// its level.
-    fn finish_lut(&mut self, result: RnsBggMatrix) -> Result<RnsBggPublicKey, RnsBggError> {
+    /// The common tail of a LUT key at `source_level`: a decoder smudge
+    /// member's normalization and transform, or the ModDown of an exponent
+    /// output to its level.
+    fn finish_lut(
+        &mut self,
+        lut_id: LutId,
+        source_level: usize,
+        result: RnsBggMatrix,
+    ) -> Result<RnsBggPublicKey, RnsBggError> {
+        let next_level =
+            source_level.checked_add(1).ok_or(RnsBggError::Parameters("LUT level overflow"))?;
         let output = self.output()?;
+        if let Some(declaration) = self.decoder_smudge.clone() &&
+            declaration.smudge().lut() == lut_id
+        {
+            // The decoder smudge member is finalized once and transformed in
+            // its root body, exactly as the encoding does.
+            let finalized = next_level;
+            let member =
+                self.site()?.indices.first().cloned().ok_or(RnsBggError::Binding(
+                    "a decoder smudge LUT must be a root family member",
+                ))?;
+            let (action, coefficient) =
+                super::smudge_member_action(self.parameters, &declaration, member, finalized)?;
+            let finalized = super::mod_down_public(result, &self.parameters.ring(finalized)?);
+            return Ok(RnsBggPublicKey::new(
+                output,
+                map_matrix(finalized, |entry| super::act_on_entry(entry, &action, &coefficient)),
+            ));
+        }
         if !self
             .program
             .wire_is_coefficient_output(output)
@@ -1619,6 +1654,7 @@ mod test {
         let mut online_eval = EncodingLowering {
             encryption_artifact_prefix: None,
             root_lut_helpers: None,
+            decoder_hint: None,
             material_member: None,
             parameters: &parameters,
             program: owned_program,
@@ -1626,6 +1662,7 @@ mod test {
             preprocess: production.clone(),
             encryption: production,
             manifests: BTreeMap::new(),
+            decoder_smudge: None,
             artifact_prefix: None,
             rhs_companions: BTreeMap::new(),
             lut_material: BTreeMap::new(),

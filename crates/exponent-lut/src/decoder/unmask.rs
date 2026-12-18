@@ -3,7 +3,7 @@
 //! An encoding under the mask secret `s = (s_bar, 1)` with public key
 //! `A in R_q^(2 x w)` is a row `c = s A - P + e_c`. Unmasking removes the
 //! `s A` term without rounding, so the payload `P` keeps its error; removing
-//! that error is the job of a decoder built on top of it.
+//! that error is the job of the decoder built on top of it.
 //!
 //! - Preprocessing samples a public `B in R_q^(2 x m_B)` together with its trapdoor
 //!   ([`sample_trapdoor`]) and a short preimage `K in R_q^(m_B x w)` with `B K = A` ([`preimage`]);
@@ -53,6 +53,40 @@ pub fn unmask_hint(secret: Mat, public: Mat, error: Mat) -> Mat {
 /// product and never expanded.
 pub fn unmask(hint: Mat, preimage: Preimage, encoding: Mat) -> Mat {
     hint.mul_small_rhs(preimage) - encoding
+}
+
+/// Unmask a halved-digit smudge encoding and remove its coefficientwise center.
+/// The caller explicitly supplies the decoding ring and odd modulus; this low-level
+/// contract also supports equal-modulus computation followed by first-prime rounding.
+/// It does not change Static/Dynamic source admission. The preimage remains compact.
+pub fn centered_unmask(
+    ring: &Ring,
+    modulus: &num_bigint::BigUint,
+    hint: Mat,
+    preimage: Preimage,
+    encoding: Mat,
+) -> Mat {
+    let shape = encoding.matrix_type();
+    let half = ring.all_coefficients(
+        (shape.rows.clone(), shape.columns.clone()),
+        IntExpr::constant((modulus + 1u8) / 2u8),
+    );
+    hint.mul_small_rhs(preimage).reduce_modulus(ring) - encoding - half
+}
+
+/// Decode a halved-digit smudge encoding into an explicitly chosen plaintext ring.
+/// The source computation may keep a fixed modulus; source admission and the noise
+/// margin for the destination modulus are the caller's separate obligations.
+/// Both refresh residues and final plaintext outputs use this same centering and rounding.
+pub fn centered_decode(
+    source: &Ring,
+    modulus: &num_bigint::BigUint,
+    destination: &Ring,
+    hint: Mat,
+    preimage: Preimage,
+    encoding: Mat,
+) -> Mat {
+    centered_unmask(source, modulus, hint, preimage, encoding).modulus_switch(destination)
 }
 
 #[cfg(test)]

@@ -5421,7 +5421,7 @@ pub(super) fn lower_resident_matrix_constant(
         // A scalar constant polynomial `c` (a single coefficient or a power of a base) is lifted
         // from its integer where it is read, like a loop-dependent one: a host-driven loop
         // resolves its index, so uploading it would keep one resident ring-sized constant per
-        // iteration (for example every digit weight) for the whole plan.
+        // iteration (for example every smudge digit weight) for the whole plan.
         let scalar = match value {
             ConstantMatrix::Polynomial { coefficients } if coefficients.len() == 1 => {
                 Some(coefficients[0].evaluate(env).map_err(|error| error.to_string())?)
@@ -5539,7 +5539,7 @@ fn lower_loop_power_of_base(
     };
     // The powers reached are one resident integer table, read by the exponent and lifted where
     // the power is used: a table of ring-sized constants would keep every power resident for the
-    // whole plan (for example every digit weight).
+    // whole plan (for example every smudge digit weight).
     let base = base.evaluate(env).map_err(|error| error.to_string())?;
     let modulus = ty
         .ring
@@ -15826,10 +15826,10 @@ mod tests {
         let count = test_count("MXX_TEST_GATHER_COUNT", 7);
         let reads = 8usize;
         // Also nested: an outer loop of two instances, each of whose lanes is a wave of the
-        // inner loop (as a hash part's key graph loops over a composition's instances).
+        // inner loop (as a hash part's key graph loops over the obfuscation's instances).
         // Shape 0: one loop; 1: nested, index families outside; 2: nested, each instance's
         // index families (with the instance as base) computed in its body, as a hash part's
-        // key graph computes its gather indices per instance.
+        // key graph computes its gather indices per obfuscation instance.
         for shape in [0usize, 1, 2] {
             let nested = shape > 0;
             let run = |window: &str| {

@@ -1,0 +1,25 @@
+{
+  "graph_export": {
+    "trapdoor_sigma": 4,
+    "encoding_error_sigma": 4,
+    "failure_probability_log2": 100,
+    "label_hash_rounds": 12
+  },
+  "parameters": {
+    "input_bits": 110,
+    "eval_chunk_bits": 1,
+    "ring_dimension": 131072,
+    "crt_depth": 43,
+    "crt_bits": 60,
+    "base_bits": 30,
+    "levels": 38,
+    "lwr_dimension": 1024,
+    "support_weight": 31,
+    "input_modulus": 256,
+    "output_modulus": 32,
+    "bucket_width": 0,
+    "smudge_digits": 492,
+    "helper_count": 131,
+    "chain_bits": 256
+  }
+}

@@ -77,7 +77,86 @@ impl<'a> RnsNoiseBuild<'a> {
             evaluator: Some(evaluator),
             families: RnsBggNoiseFamilies::default(),
             environment,
+            pending_decoder: None,
         })
+    }
+
+    /// Configure this builder to lower `declaration`'s smudge Program: its
+    /// smudge LUT members are finalized and transformed in their root bodies,
+    /// as the encoding does.
+    pub fn bind_decoder_smudge(
+        &mut self,
+        declaration: &DecoderDeclaration,
+    ) -> Result<(), RnsBggError> {
+        let evaluator =
+            self.evaluator.as_mut().ok_or(RnsBggError::Binding("noise evaluator consumed"))?;
+        declaration.validate_smudge_program(evaluator.program.id())?;
+        if evaluator.decoder_smudge.is_some() {
+            return Err(RnsBggError::Binding("decoder smudge is already bound"));
+        }
+        evaluator.decoder_smudge = Some(Arc::new(declaration.clone()));
+        Ok(())
+    }
+
+    /// Compose the noise of `declaration`'s decoder of output `output_index`,
+    /// whose lowered source value is `source`, with the bound smudge child
+    /// `smudge` (on [`RnsBggParameters::decoder_smudge_parameters`]) and the
+    /// unmask trapdoor sigma `trapdoor_sigma`. The report is returned in
+    /// the trace as [`RnsBggNoiseTrace::decoder`].
+    pub fn apply_decoder(
+        &mut self,
+        output_index: usize,
+        declaration: &DecoderDeclaration,
+        source: (WireId, RnsBggNoiseValue),
+        mut smudge: RnsNoiseBuild<'a>,
+        trapdoor_sigma: f64,
+    ) -> Result<(), RnsBggError> {
+        if self.pending_decoder.is_some() {
+            return Err(RnsBggError::Binding("decoder output was already selected"));
+        }
+        let evaluator =
+            self.evaluator.as_mut().ok_or(RnsBggError::Binding("noise evaluator consumed"))?;
+        let child =
+            smudge.evaluator.as_ref().ok_or(RnsBggError::Binding("noise evaluator consumed"))?;
+        evaluator.parameters.validate_decoder_smudge_parameters(
+            child.parameters,
+            declaration,
+            evaluator.program,
+        )?;
+        if child.decoder_smudge.as_ref().map(|bound| *bound.commitment()) !=
+            Some(*declaration.commitment()) ||
+            evaluator.program.outputs().get(output_index) !=
+                Some(&crate::program::Operand::Scalar(declaration.source_output()))
+        {
+            return Err(RnsBggError::Decoder(DecoderError::TargetMismatch));
+        }
+        evaluator.unmask_trapdoor_sigma = Some(trapdoor_sigma);
+        let mut decoder = super::super::RnsBggDecoder { lowerer: evaluator, source };
+        let report = crate::api::apply_decoder(declaration, &mut decoder, |_| {
+            let child = smudge
+                .evaluator
+                .as_mut()
+                .ok_or(RnsBggError::Binding("noise evaluator consumed"))?;
+            let outputs = crate::program::lower_program(
+                child.program,
+                child,
+                &mut smudge.families,
+                &mut smudge.environment,
+            )
+            .map_err(|error| RnsBggError::Graph(error.to_string()))?;
+            Ok(outputs.into_iter().map(|(_, value)| value).collect())
+        })?;
+        let child_trace = smudge
+            .evaluator
+            .as_ref()
+            .ok_or(RnsBggError::Binding("noise evaluator consumed"))?
+            .trace
+            .clone();
+        let evaluator =
+            self.evaluator.as_mut().ok_or(RnsBggError::Binding("noise evaluator consumed"))?;
+        evaluator.merge_decoder_trace(&child_trace);
+        self.pending_decoder = Some(report);
+        Ok(())
     }
 }
 
@@ -121,6 +200,7 @@ impl<'a> crate::api::NoiseBuild for RnsNoiseBuild<'a> {
             .map_err(|error| crate::api::ApiError::scheme(error))?;
         let mut trace = evaluator.trace;
         trace.outputs = finalized;
+        trace.decoder = self.pending_decoder;
         Ok(trace)
     }
 }

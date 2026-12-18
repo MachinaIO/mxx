@@ -17,10 +17,13 @@ pub struct RnsBggNoiseTrace {
     pub wires: BTreeMap<WireId, RnsBggNoiseValue>,
     /// Physical event budget for each dependency node. A family body and LUT
     /// branch set are represented once in the symbolic trace, so their active
-    /// multiplicities are expanded before this map is recorded.
+    /// multiplicities are expanded before this map is recorded. Decoder
+    /// transcript nodes store their already-expanded physical event count.
     pub node_event_counts: BTreeMap<usize, BigUint>,
     /// Finalized declared outputs in declaration order.
     pub outputs: Vec<RnsBggNoiseValue>,
+    /// The noise of the composed decoder, if any.
+    pub decoder: Option<super::RnsBggDecoderNoise>,
 }
 
 /// Trace one Program using one workload and one evaluator path.
@@ -232,6 +235,7 @@ fn trace_commitment(trace: &RnsBggNoiseTrace) -> [u8; 32] {
         &trace.node_event_counts,
         &trace.outputs,
         &trace.joint_event_count,
+        &trace.decoder,
     ))
 }
 

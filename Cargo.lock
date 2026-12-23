@@ -543,14 +543,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mxx-func-enc"
-version = "0.1.0"
-
-[[package]]
-name = "mxx-io"
-version = "0.1.0"
-
-[[package]]
 name = "mxx-ir-core"
 version = "0.1.0"
 dependencies = [

@@ -1,9 +1,29 @@
 # mxx
 
-**Write a lattice-based cryptographic protocol in a Rust-based DSL, much as you would write it on paper, and
-run it on GPUs, with no handwritten GPU kernels and no hand-tuning of GPU memory or parallelism.**
+**Design, prove, and execute lattice-based cryptographic protocols end-to-end: Lean 4 formal
+specifications and Turing-machine security/correctness/cost proofs verified against
+[SigabaNeo](https://github.com/MachinaIO/SigabaNeo), paired with shared IR lowering and GPU/CPU
+execution.**
 
 > **Status:** research code under active development. It has not been audited.
+
+## Lean-First `SigabaNeo` Architecture
+
+`mxx` pairs machine-checked Lean 4 protocol implementations against `SigabaNeo`'s trusted verifier
+(`SigabaNeo` + `SigabaNeoDSL` + `sigaba-exec-graph` runtime) with Rust/CUDA lattice backends:
+
+| Layer | Path | Responsibility |
+| --- | --- | --- |
+| Standard lattice library | [`std/`](std/) (`MxxStd`) | Reusable LWE / Ring-LWE / Module-LWE / Circular-BGV-RLWE / Circular-TFHE hardness assumptions, TM combinators, and parameter bounds. |
+| Cryptographic primitives & problems | [`primitives/`](primitives/) (`MxxPrimitives`) | `SigabaNeoDSL` primitive and closed problem definitions for Predicate Encryption (`GrowingBranchingPE`), leveled RNS-BGV (`BgvFHE`), bootstrapped CGGI TFHE (`TfheFHE`), and ideal obfuscation (`IdealObf`). |
+| Approved problem snapshots | [`approved/`](approved/) | Frozen `SigabaNeo` problem snapshots (`pe-explut.problem.json`, `fhe-bgv.problem.json`, `fhe-tfhe.problem.json`) checked by `sigaba_cli.py verify --against`. |
+| Shared lattice IR | [`irs/lattice-ir/`](irs/lattice-ir/) (`LatticeIR`) | Domain-agnostic extensible typed DAG IR (`OpSpec.extend`), shared polynomial/matrix/sampling opcodes, constant-state `padClock` TM compiler (`LatticeIR.compileWith`), `sigaba-exec-graph` (`format_version = 1`, `abi_version = 1`) JSON emission (`stageExecGraphJson`), and shared ABI v1 CUDA/PTX kernels ([`irs/lattice-ir/cuda/lattice_ir_abi_v1.cu`](irs/lattice-ir/cuda/lattice_ir_abi_v1.cu)). |
+| Verified implementations | [`implementations/`](implementations/) | Independent `SigabaNeo.Submission` packages over `LatticeIR`: [`implementations/pe/explut/`](implementations/pe/explut/) (0 custom opcodes), [`implementations/fhe/bgv/`](implementations/fhe/bgv/) (0 custom opcodes), and [`implementations/fhe/tfhe/`](implementations/fhe/tfhe/) (1 local custom opcode `tfhe.blind_rotation` + [`cuda/tfhe_blind_rotation_abi_v1.cu`](implementations/fhe/tfhe/cuda/tfhe_blind_rotation_abi_v1.cu)). |
+| Concrete LWE estimator | [`lwemodel/`](lwemodel/) | Python LWE concrete-hardness estimator and Lean mirror tests. |
+| Rust & GPU execution crates | [`crates/`](crates/) | Existing Rust/CUDA/HIP lattice arithmetic, samplers, FHE/PE/KHE libraries, and GPU planner/runtime. |
+
+See [`REDESIGN-SPEC.md`](REDESIGN-SPEC.md) and [`SIGABANEO-ADDITIONS-SPEC.md`](SIGABANEO-ADDITIONS-SPEC.md)
+for the full specification and `SigabaNeo` runtime/hardware-verification contract.
 
 ## Why mxx
 
@@ -272,8 +292,6 @@ make autoresearch in lattice cryptography, research carried out by AI systems, f
 | [`mxx-fhe`](crates/fhe/README.md) | TFHE with NAND bootstrapping, and leveled BGV with SIMD, rotations, and noise tracking. |
 | [`mxx-exponent-lut`](crates/exponent-lut/README.md) | The shared Exponent-LUT library: programs over exponent-encoded values, their RNS-BGG evaluation with Static and Dynamic RHS packages, output decoding, and noise simulation. |
 | [`mxx-pe`](crates/pe/README.md) | Predicate encryption for branching programs, built on the Dynamic RNS-BGG evaluator of `mxx-exponent-lut`. |
-| `mxx-we` | Diamond witness encryption. Temporarily disabled: it is excluded from the workspace until its protocol family is redesigned, and builds only with `--manifest-path crates/we/Cargo.toml`. |
-| `mxx-func-enc`, `mxx-io` | Functional-encryption and iO interfaces only; their implementations have been removed. |
 
 The crates form a pipeline from protocols to execution. An arrow points from a crate to the
 crate it builds on:

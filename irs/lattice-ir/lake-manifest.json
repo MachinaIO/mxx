@@ -5,7 +5,7 @@
   {
    "type": "path",
    "scope": "",
-   "name": "MxxStd",
+   "name": "Lattices",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
    "dir": "../../std",

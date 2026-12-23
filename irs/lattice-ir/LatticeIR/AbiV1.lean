@@ -57,7 +57,7 @@ def matrixNegRns64 (l deg polys : ℕ) := kernel "mxx_matrix_neg_rns64"
   [8 * l * deg * polys, tables l] [8 * l * deg * polys]
   [l, deg, polys] ((l * deg * polys + 255) / 256)
 
-/-- The caller supplies `fInv = q2 % t` matching `MxxImplFHEBgv.NativeProfile.drop_phase`
+/-- The caller supplies `fInv = q2 % t` matching `Bgv.NativeProfile.drop_phase`
     to cancel the level-drop scaling factor introduced by `mxx_rns_mod_down_64`. -/
 def bgvDecryptPhase (t fInv invQ0ModQ1 : ℕ) := kernel "mxx_bgv_decrypt_phase_rns64"
   [2 * row 2, row 2, tables 2] [row 1] [t, fInv, invQ0ModQ1] 1 16896 131072

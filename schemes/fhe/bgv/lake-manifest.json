@@ -14,16 +14,16 @@
   {
    "type": "path",
    "scope": "",
-   "name": "MxxFHEPrimitive",
+   "name": "FHE",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
-   "dir": "../primitive",
+   "dir": "..",
    "configFile": "lakefile.toml"
   },
   {
    "type": "path",
    "scope": "",
-   "name": "MxxStd",
+   "name": "Lattices",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
    "dir": "../../../std",
@@ -174,7 +174,7 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "MxxImplFHEBgv",
+ "name": "Bgv",
  "lakeDir": ".lake",
  "fixedToolchain": false
 }

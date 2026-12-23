@@ -147,7 +147,7 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "MxxStd",
+ "name": "Lattices",
  "lakeDir": ".lake",
  "fixedToolchain": false
 }

@@ -5,7 +5,7 @@
   {
    "type": "path",
    "scope": "",
-   "name": "MxxImplPERingBTVW",
+   "name": "RingBTVW",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
    "dir": "../ring-btvw",
@@ -23,16 +23,16 @@
   {
    "type": "path",
    "scope": "",
-   "name": "MxxPEPrimitive",
+   "name": "PE",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
-   "dir": "../primitive",
+   "dir": "..",
    "configFile": "lakefile.toml"
   },
   {
    "type": "path",
    "scope": "",
-   "name": "MxxStd",
+   "name": "Lattices",
    "manifestFile": "lake-manifest.json",
    "inherited": false,
    "dir": "../../../std",
@@ -183,7 +183,7 @@
    "configFile": "lakefile.toml"
   }
  ],
- "name": "MxxImplPEExpLUT",
+ "name": "ExpLUT",
  "lakeDir": ".lake",
  "fixedToolchain": false
 }

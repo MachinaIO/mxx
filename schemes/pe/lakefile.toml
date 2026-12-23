@@ -1,0 +1,13 @@
+name = "PE"
+version = "0.1.0"
+defaultTargets = ["PE"]
+
+[[require]]
+name = "SigabaNeo"
+git = "https://github.com/MachinaIO/SigabaNeo.git"
+rev = "009efaab1bdecbd9358355ba85d4d9df1b19f917"
+
+[[lean_lib]]
+name = "PE"
+roots = ["PE"]
+globs = ["PE", "PE.+"]

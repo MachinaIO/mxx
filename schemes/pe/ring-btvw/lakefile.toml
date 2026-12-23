@@ -1,6 +1,6 @@
-name = "MxxImplPERingBTVW"
+name = "RingBTVW"
 version = "0.1.0"
-defaultTargets = ["MxxImplPERingBTVW"]
+defaultTargets = ["RingBTVW"]
 
 [[require]]
 name = "SigabaNeo"
@@ -8,18 +8,18 @@ git = "https://github.com/MachinaIO/SigabaNeo.git"
 rev = "009efaab1bdecbd9358355ba85d4d9df1b19f917"
 
 [[require]]
-name = "MxxStd"
+name = "Lattices"
 path = "../../../std"
 
 [[require]]
-name = "MxxPEPrimitive"
-path = "../primitive"
+name = "PE"
+path = ".."
 
 [[require]]
 name = "LatticeIR"
 path = "../../../irs/lattice-ir"
 
 [[lean_lib]]
-name = "MxxImplPERingBTVW"
-roots = ["MxxImplPERingBTVW"]
-globs = ["MxxImplPERingBTVW", "MxxImplPERingBTVW.+"]
+name = "RingBTVW"
+roots = ["RingBTVW"]
+globs = ["RingBTVW", "RingBTVW.+"]

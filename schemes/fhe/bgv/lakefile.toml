@@ -1,26 +1,25 @@
-name = "MxxImplFHEBgv"
+name = "Bgv"
 version = "0.1.0"
-defaultTargets = ["MxxImplFHEBgv"]
+defaultTargets = ["Bgv"]
 
 [[require]]
 name = "SigabaNeo"
 git = "https://github.com/MachinaIO/SigabaNeo.git"
 rev = "009efaab1bdecbd9358355ba85d4d9df1b19f917"
 
-
 [[require]]
-name = "MxxStd"
+name = "Lattices"
 path = "../../../std"
 
 [[require]]
-name = "MxxFHEPrimitive"
-path = "../primitive"
+name = "FHE"
+path = ".."
 
 [[require]]
 name = "LatticeIR"
 path = "../../../irs/lattice-ir"
 
 [[lean_lib]]
-name = "MxxImplFHEBgv"
-roots = ["MxxImplFHEBgv"]
-globs = ["MxxImplFHEBgv", "MxxImplFHEBgv.+"]
+name = "Bgv"
+roots = ["Bgv"]
+globs = ["Bgv", "Bgv.+"]

@@ -15,13 +15,12 @@ ABI v1 GPU execution):
 
 | Layer | Path | Responsibility |
 | --- | --- | --- |
-| Scheme-agnostic lattice assumptions | [`std/`](std/) (`MxxStd`) | Single scheme-agnostic circular/KDM Module-LWE assumption extending upstream `SigabaNeoStd` ([`GeneralCircularRLWE`](std/MxxStd/Lattices/GeneralCircularRLWE.lean)): adds arbitrary public functions `shift` of the secret(s) to Module-LWE samples with no scheme-specific concepts (`evk`, `relin`, `BK`, `KSK`). Shared LWE/Ring-LWE/Module-LWE/TM foundations are imported directly from `SigabaNeoStd`. |
+| Lattice standard library | [`std/`](std/) (`Lattices`) | Self-contained lattice library migrated from `SigabaNeoStd/Lattices` plus the scheme-agnostic circular/KDM Module-LWE assumption ([`GeneralCircularRLWE`](std/Lattices/GeneralCircularRLWE.lean)): LWE/Ring-LWE/Module-LWE hardness, discrete Gaussians, trapdoors, Leftover Hash Lemma, BGG+/Ring-GSW homomorphic algebra, automorphisms, Mersenne/ring word tape programs, and lattice-dependent machine bridges. Zero `SigabaNeoStd.Lattices` imports remain in `mxx`. |
 | Shared lattice IR & ABI v1 CUDA | [`irs/lattice-ir/`](irs/lattice-ir/) (`LatticeIR`) | Shared typed DAG IR (`Op`, `Graph`, `PGraph`, `OpSemSpec`), structural TM compiler (`LatticeIR.Compiler`: `compileGraph`, `compileGraph_run`, `compileGraph_runPMF`, `compileDesignWith`), probabilistic semantics (`RandInterpreter`, `Graph.runPMF`), `sigaba-exec-graph` v1 DAG lowering (`ExecGraph`, `AbiV1`), and shared Lachesis-decodable ABI v1 PTX kernels ([`cuda/lattice_ir_abi_v1.cu`](irs/lattice-ir/cuda/lattice_ir_abi_v1.cu), [`cuda/kernels.json`](irs/lattice-ir/cuda/kernels.json)). |
-| FHE schemes | [`schemes/fhe/`](schemes/fhe/) | Primitive & closed `sigaba problem` specs ([`primitive/`](schemes/fhe/primitive/): `PublicKeyFHE`, `SecretKeyFHE`, `BgvFHE`, `TfheFHE`) paired with sibling `sigaba submission` packages [`bgv/`](schemes/fhe/bgv/) (`Bgv`, 0 custom opcodes) and [`tfhe/`](schemes/fhe/tfhe/) (`Tfhe`, 1 local custom opcode `tfhe.blind_rotation` + [`cuda/tfhe_blind_rotation_abi_v1.cu`](schemes/fhe/tfhe/cuda/tfhe_blind_rotation_abi_v1.cu)). |
-| Predicate Encryption schemes | [`schemes/pe/`](schemes/pe/) | Primitive & closed `sigaba problem` specs ([`primitive/`](schemes/pe/primitive/): `PredicateEncryption`, `GrowingBranchingPE`, `PECore`) paired with sibling packages [`ring-btvw/`](schemes/pe/ring-btvw/) (`MxxImplPERingBTVW`) and [`explut/`](schemes/pe/explut/) (`ExpLUT`, 0 custom opcodes). |
-| Ideal Obfuscation primitive | [`schemes/io/`](schemes/io/) | Re-export of upstream `SigabaNeoStd.Foundations.IdealObfuscation` ([`primitive/`](schemes/io/primitive/): `MxxIOPrimitive.IdealObf`; no separate local problem yet). |
+| FHE primitive & schemes | [`schemes/fhe/`](schemes/fhe/) | Implementation-agnostic `FHE` primitive ([`FHE.lean`](schemes/fhe/FHE.lean): `PublicKeyFHE` only, zero lattice dependencies) paired with sibling `sigaba submission` packages [`bgv/`](schemes/fhe/bgv/) (`Bgv`, problem `Bgv.BgvFHE` in [`Bgv/Problem.lean`](schemes/fhe/bgv/Bgv/Problem.lean), 0 custom opcodes) and [`tfhe/`](schemes/fhe/tfhe/) (`Tfhe`, public-key Regev-style CGGI TFHE, problem `Tfhe.TfheFHE` in [`Tfhe/Problem.lean`](schemes/fhe/tfhe/Tfhe/Problem.lean), 1 local custom opcode `tfhe.blind_rotation` + [`cuda/tfhe_blind_rotation_abi_v1.cu`](schemes/fhe/tfhe/cuda/tfhe_blind_rotation_abi_v1.cu)). |
+| Predicate Encryption primitive & schemes | [`schemes/pe/`](schemes/pe/) | Implementation-agnostic `PE` primitive ([`PE.lean`](schemes/pe/PE.lean): `PredicateEncryption` and `BranchingProgram`, zero lattice dependencies) paired with sibling packages [`ring-btvw/`](schemes/pe/ring-btvw/) (`RingBTVW`) and [`explut/`](schemes/pe/explut/) (`ExpLUT`, problem `ExpLUT.GrowingBranchingPE` in [`ExpLUT/Problem.lean`](schemes/pe/explut/ExpLUT/Problem.lean), 0 custom opcodes). |
+| Ideal Obfuscation primitive | [`schemes/io/`](schemes/io/) | Implementation-agnostic `IO` primitive ([`IO.lean`](schemes/io/IO.lean): re-export of `SigabaNeoStd.Foundations.IdealObfuscation`, zero lattice dependencies). |
 | Approved problem snapshots | [`approved/`](approved/) | Frozen `sigaba-problem-v1` snapshots (`fhe-bgv.problem.json`, `fhe-tfhe.problem.json`, `pe-explut.problem.json`) checked byte-for-byte by `verify_submissions.py` and `sigaba_cli.py verify --against`. |
-| Concrete LWE estimator | [`lwemodel/`](lwemodel/) | Python LWE concrete-hardness estimator and Lean mirror cross-checks against `SigabaNeoStd`. |
 | Build & audit scripts | [`scripts/`](scripts/) | Two-tier Lean submission auditor ([`verify_submissions.py`](scripts/verify_submissions.py)), deterministic PTX builder & manifest generator ([`build_ptx.sh`](scripts/build_ptx.sh)), and regression tests ([`tests/test_verify_submissions.py`](scripts/tests/test_verify_submissions.py)). |
 
 See [`docs/REDESIGN-SPEC.md`](docs/REDESIGN-SPEC.md) and
@@ -31,8 +30,8 @@ and Stage 1 / Stage 2 verification boundary.
 ### Stage 1 vs. Stage 2 Scope
 
 - **Stage 1 (implemented in this repository):**
-  - Closed `sigaba submission` proofs (`MxxImplFHEBgv.Bgv`, `MxxImplFHETfhe.Tfhe`, `MxxImplPEExpLUT.ExpLUT`) verify the monolithic protocol TM families against `approved/*.problem.json` using standard axioms only (`propext`, `Classical.choice`, `Quot.sound`).
-  - Each implementation is accompanied by a typed `LatticeIR` stage design (`design`), certified per-opcode TM contracts (`opTable_spec`), and structural DAG preview exporters (`stageExecGraphJson`); BGV and TFHE additionally provide native arithmetic profile proofs (`NativeProfile.lean`) and concrete PTX-bound ABI v1 GPU exporters (`MxxImplFHEBgv.nativeEvalExecGraphJson`, `MxxImplFHETfhe.nativeNandExecGraphJson`), while ExpLUT provides a single-layer schematic IR preview.
+  - Closed `sigaba submission` proofs (`Bgv.Bgv`, `Tfhe.Tfhe`, `ExpLUT.ExpLUT`) verify the monolithic protocol TM families against `approved/*.problem.json` using standard axioms only (`propext`, `Classical.choice`, `Quot.sound`).
+  - Each implementation is accompanied by a typed `LatticeIR` stage design (`design`), certified per-opcode TM contracts (`opTable_spec`), and structural DAG preview exporters (`stageExecGraphJson`); BGV and TFHE additionally provide native arithmetic profile proofs (`NativeProfile.lean`) and concrete PTX-bound ABI v1 GPU exporters (`Bgv.nativeEvalExecGraphJson`, `Tfhe.nativeNandExecGraphJson`), while ExpLUT provides a single-layer schematic IR preview.
   - All 24 checked-in ABI v1 PTX kernels (25 `opId`s) decode cleanly under Lachesis `decodeKernelText` with 6 `.u64` ABI parameters, zero `.global` declarations, zero `%envreg`, zero `trap`, and zero `.cc.` carry instructions.
 - **Stage 2 (deferred):**
   - End-to-end whole-schedule refinement proving that `LatticeIR.compileGraph` on each full protocol design equals the monolithic submission TM family.
@@ -43,13 +42,13 @@ and Stage 1 / Stage 2 verification boundary.
 ### 1. Lightweight submission audit (`--mode fast`, dev & PR CI)
 
 Runs incremental `lake build`, verifies exact byte-for-byte agreement with `approved/*.problem.json`
-(nonempty closure containing the declared problem module), scans `std/`, `schemes/*/primitive/`,
-`irs/lattice-ir/`, `schemes/pe/ring-btvw/`, and the target implementation for forbidden constructs
+(nonempty closure containing the declared problem module), scans `std/`, `schemes/`,
+`irs/lattice-ir/`, and the target implementation for forbidden constructs
 (`sorry`, `admit`, `axiom`, `unsafe`, `partial`, `implemented_by`, `extern`, `initialize`, `addDecl`),
 and checks `SigabaNeo.Submission.Goal` binding and standard-axiom-only dependencies:
 
 ```sh
-python3 scripts/verify_submissions.py --mode fast --target all
+python3 scripts/verify_submissions.py --mode fast --stream-build --target all
 python3 -m unittest discover -s scripts/tests -p 'test_verify_submissions.py'
 ```
 
@@ -63,11 +62,10 @@ python3 scripts/verify_submissions.py --mode full --target bgv \
   --sigaba-cli /path/to/SigabaNeo/python/sigaba_cli.py
 ```
 
-### 3. Reproducible ABI v1 PTX build & `lwemodel` tests
+### 3. Reproducible ABI v1 PTX build
 
 ```sh
 bash scripts/build_ptx.sh
-python3 -m unittest discover -s lwemodel/tests
 ```
 
 ## License

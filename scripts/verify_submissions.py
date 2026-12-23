@@ -45,39 +45,42 @@ TARGETS: dict[str, Target] = {
     "bgv": Target(
         name="bgv",
         project="schemes/fhe/bgv",
-        module="MxxImplFHEBgv",
-        theorem="MxxImplFHEBgv.Bgv",
-        problem_module="MxxFHEPrimitive.FHE",
-        problem="MxxFHEPrimitive.BgvFHE",
+        module="Bgv",
+        theorem="Bgv.Bgv",
+        problem_module="Bgv.Problem",
+        problem="Bgv.BgvFHE",
         snapshot="approved/fhe-bgv.problem.json",
     ),
     "tfhe": Target(
         name="tfhe",
         project="schemes/fhe/tfhe",
-        module="MxxImplFHETfhe",
-        theorem="MxxImplFHETfhe.Tfhe",
-        problem_module="MxxFHEPrimitive.FHE",
-        problem="MxxFHEPrimitive.TfheFHE",
+        module="Tfhe",
+        theorem="Tfhe.Tfhe",
+        problem_module="Tfhe.Problem",
+        problem="Tfhe.TfheFHE",
         snapshot="approved/fhe-tfhe.problem.json",
     ),
     "explut": Target(
         name="explut",
         project="schemes/pe/explut",
-        module="MxxImplPEExpLUT",
-        theorem="MxxImplPEExpLUT.ExpLUT",
-        problem_module="MxxPEPrimitive.PE",
-        problem="MxxPEPrimitive.GrowingBranchingPE",
+        module="ExpLUT",
+        theorem="ExpLUT.ExpLUT",
+        problem_module="ExpLUT.Problem",
+        problem="ExpLUT.GrowingBranchingPE",
         snapshot="approved/pe-explut.problem.json",
     ),
 }
 
 PACKAGE_DIRS: dict[str, Path] = {
-    "MxxStd": REPO_ROOT / "std",
-    "MxxFHEPrimitive": REPO_ROOT / "schemes/fhe/primitive",
-    "MxxPEPrimitive": REPO_ROOT / "schemes/pe/primitive",
-    "MxxIOPrimitive": REPO_ROOT / "schemes/io/primitive",
+    "Lattices": REPO_ROOT / "std",
+    "FHE": REPO_ROOT / "schemes/fhe",
+    "PE": REPO_ROOT / "schemes/pe",
+    "IO": REPO_ROOT / "schemes/io",
     "LatticeIR": REPO_ROOT / "irs/lattice-ir",
-    "MxxImplPERingBTVW": REPO_ROOT / "schemes/pe/ring-btvw",
+    "RingBTVW": REPO_ROOT / "schemes/pe/ring-btvw",
+    "Bgv": REPO_ROOT / "schemes/fhe/bgv",
+    "Tfhe": REPO_ROOT / "schemes/fhe/tfhe",
+    "ExpLUT": REPO_ROOT / "schemes/pe/explut",
 }
 
 FORBIDDEN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
@@ -183,10 +186,15 @@ def audit_snapshot(target: Target) -> list[str]:
 
 def audit_source_policy(dirs: list[Path]) -> list[str]:
     issues: list[str] = []
+    seen: set[Path] = set()
     for base in dirs:
         for lean_file in sorted(base.rglob("*.lean")):
             if ".lake" in lean_file.parts:
                 continue
+            resolved = lean_file.resolve()
+            if resolved in seen:
+                continue
+            seen.add(resolved)
             cleaned = strip_lean_comments_and_strings(lean_file.read_text(encoding="utf-8"))
             for label, pat in FORBIDDEN_PATTERNS:
                 m = pat.search(cleaned)
@@ -205,7 +213,7 @@ def lean_env() -> dict[str, str]:
     return env
 
 
-def run_fast(target: Target, skip_build: bool) -> dict[str, object]:
+def run_fast(target: Target, skip_build: bool, stream_build: bool = False) -> dict[str, object]:
     t0 = time.monotonic()
     proj_dir = REPO_ROOT / target.project
     env = lean_env()
@@ -222,22 +230,41 @@ def run_fast(target: Target, skip_build: bool) -> dict[str, object]:
     lake_bin = shutil.which("lake", path=env.get("PATH", "")) or "lake"
 
     if not skip_build:
-        build = subprocess.run(
-            [lake_bin, "build", target.module],
-            cwd=proj_dir,
-            env=env,
-            capture_output=True,
-            text=True,
-        )
-        if build.returncode != 0:
-            return {
-                "target": target.name,
-                "mode": "fast",
-                "ok": False,
-                "phase": "lake_build",
-                "stderr": build.stderr[-4000:],
-                "stdout": build.stdout[-4000:],
-            }
+        if stream_build:
+            print(f"[verify] lake build {target.module} (in {target.project})", file=sys.stderr, flush=True)
+            build = subprocess.run(
+                [lake_bin, "build", target.module],
+                cwd=proj_dir,
+                env=env,
+                stdout=sys.stderr,
+                stderr=sys.stderr,
+                text=True,
+            )
+            if build.returncode != 0:
+                return {
+                    "target": target.name,
+                    "mode": "fast",
+                    "ok": False,
+                    "phase": "lake_build",
+                    "returncode": build.returncode,
+                }
+        else:
+            build = subprocess.run(
+                [lake_bin, "build", target.module],
+                cwd=proj_dir,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            if build.returncode != 0:
+                return {
+                    "target": target.name,
+                    "mode": "fast",
+                    "ok": False,
+                    "phase": "lake_build",
+                    "stderr": build.stderr[-4000:],
+                    "stdout": build.stdout[-4000:],
+                }
 
     probe = f"""
 import Lean
@@ -336,9 +363,9 @@ open Lean
 def run_full(target: Target, sigaba_cli: Path, timeout: int) -> dict[str, object]:
     t0 = time.monotonic()
     prim_dep = (
-        f"MxxPEPrimitive={REPO_ROOT / 'schemes/pe/primitive'}"
+        f"PE={REPO_ROOT / 'schemes/pe'}"
         if target.name == "explut"
-        else f"MxxFHEPrimitive={REPO_ROOT / 'schemes/fhe/primitive'}"
+        else f"FHE={REPO_ROOT / 'schemes/fhe'}"
     )
     cmd = [
         sys.executable,
@@ -347,12 +374,12 @@ def run_full(target: Target, sigaba_cli: Path, timeout: int) -> dict[str, object
         "--project",
         str(REPO_ROOT / target.project),
         "--dependency",
-        f"MxxStd={REPO_ROOT / 'std'}",
+        f"Lattices={REPO_ROOT / 'std'}",
         "--dependency",
         prim_dep,
         "--dependency",
         f"LatticeIR={REPO_ROOT / 'irs/lattice-ir'}",
-        *(["--dependency", f"MxxImplPERingBTVW={REPO_ROOT / 'schemes/pe/ring-btvw'}"] if target.name == "explut" else []),
+        *(["--dependency", f"RingBTVW={REPO_ROOT / 'schemes/pe/ring-btvw'}"] if target.name == "explut" else []),
         "--against",
         str(REPO_ROOT / target.snapshot),
         "--module",
@@ -404,6 +431,11 @@ def main() -> int:
         help="In fast mode, skip `lake build` and run snapshot/policy/axiom checks on existing .olean files.",
     )
     parser.add_argument(
+        "--stream-build",
+        action="store_true",
+        help="In fast mode, stream `lake build` output to stderr instead of capturing it.",
+    )
+    parser.add_argument(
         "--sigaba-cli",
         type=Path,
         default=Path(os.environ["SIGABA_CLI"]) if "SIGABA_CLI" in os.environ else None,
@@ -436,7 +468,7 @@ def main() -> int:
     for target in selected:
         try:
             res = (
-                run_fast(target, skip_build=args.skip_build)
+                run_fast(target, skip_build=args.skip_build, stream_build=args.stream_build)
                 if args.mode == "fast"
                 else run_full(target, args.sigaba_cli, args.timeout)
             )

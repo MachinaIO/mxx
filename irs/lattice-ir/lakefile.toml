@@ -9,7 +9,7 @@ rev = "009efaab1bdecbd9358355ba85d4d9df1b19f917"
 
 
 [[require]]
-name = "MxxStd"
+name = "Lattices"
 path = "../../std"
 
 [[lean_lib]]

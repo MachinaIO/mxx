@@ -1,14 +1,13 @@
-name = "MxxStd"
+name = "Lattices"
 version = "0.1.0"
-defaultTargets = ["MxxStd"]
+defaultTargets = ["Lattices"]
 
 [[require]]
 name = "SigabaNeo"
 git = "https://github.com/MachinaIO/SigabaNeo.git"
 rev = "009efaab1bdecbd9358355ba85d4d9df1b19f917"
 
-
 [[lean_lib]]
-name = "MxxStd"
-roots = ["MxxStd"]
-globs = ["MxxStd", "MxxStd.+"]
+name = "Lattices"
+roots = ["Lattices"]
+globs = ["Lattices", "Lattices.+"]

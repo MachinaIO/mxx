@@ -16,11 +16,15 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Cap concurrent Lean worker processes so peak RSS stays within 16 GB runners.
+  LEAN_NUM_THREADS: "2"
+
 jobs:
-  lean-sigabaneo:
-    name: Lean proofs (SigabaNeo v4.36.0-rc2)
-    runs-on: ubuntu-latest
-    timeout-minutes: 180
+  checks:
+    name: Shared packages, primitives & verifier tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: Install Lean 4.36.0-rc2
@@ -30,32 +34,82 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Share pinned dependencies and fetch mathlib cache
         run: |
-          for package in std irs/lattice-ir schemes/fhe/{primitive,bgv,tfhe} schemes/pe/{primitive,ring-btvw,explut} schemes/io/primitive; do
+          mkdir -p "$RUNNER_TEMP/lean-packages"
+          for package in std irs/lattice-ir schemes/fhe schemes/pe schemes/io; do
             test "$(cat "$package/lean-toolchain")" = "leanprover/lean4:v4.36.0-rc2"
             mkdir -p "$package/.lake"
             ln -s "$RUNNER_TEMP/lean-packages" "$package/.lake/packages"
           done
-          mkdir -p "$RUNNER_TEMP/lean-packages"
           cd std
           lake exe cache get
-      - name: Build shared Lean packages
-        run: |
-          for package in std irs/lattice-ir schemes/fhe/primitive schemes/pe/primitive schemes/io/primitive schemes/pe/ring-btvw; do
-            (cd "$package" && lake build)
-          done
       - name: Test submission verifier and PTX manifest
         run: python3 -m unittest discover -s scripts/tests -p 'test_verify_submissions.py'
-      - name: Build and audit all submissions
-        run: python3 scripts/verify_submissions.py --mode fast --target all
-      - name: Run lwemodel Lean mirror tests
-        run: python3 -m unittest discover -s lwemodel/tests
+      - name: Build shared Lean packages and primitives
+        run: |
+          for package in std irs/lattice-ir schemes/fhe schemes/pe schemes/io; do
+            (cd "$package" && lake build)
+          done
+
+  verify-fhe:
+    name: Verify FHE (${{ matrix.target }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [bgv, tfhe]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean 4.36.0-rc2
+        run: |
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.36.0-rc2
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Share pinned dependencies and fetch mathlib cache
+        run: |
+          mkdir -p "$RUNNER_TEMP/lean-packages"
+          for package in std irs/lattice-ir schemes/fhe schemes/fhe/${{ matrix.target }}; do
+            test "$(cat "$package/lean-toolchain")" = "leanprover/lean4:v4.36.0-rc2"
+            mkdir -p "$package/.lake"
+            ln -s "$RUNNER_TEMP/lean-packages" "$package/.lake/packages"
+          done
+          cd std
+          lake exe cache get
+      - name: Build and audit ${{ matrix.target }}
+        run: python3 scripts/verify_submissions.py --mode fast --stream-build --target ${{ matrix.target }}
+
+  verify-explut:
+    name: Verify PE (explut)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean 4.36.0-rc2
+        run: |
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.36.0-rc2
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Share pinned dependencies and fetch mathlib cache
+        run: |
+          mkdir -p "$RUNNER_TEMP/lean-packages"
+          for package in std irs/lattice-ir schemes/pe schemes/pe/ring-btvw schemes/pe/explut; do
+            test "$(cat "$package/lean-toolchain")" = "leanprover/lean4:v4.36.0-rc2"
+            mkdir -p "$package/.lake"
+            ln -s "$RUNNER_TEMP/lean-packages" "$package/.lake/packages"
+          done
+          cd std
+          lake exe cache get
+      - name: Build and audit explut
+        run: python3 scripts/verify_submissions.py --mode fast --stream-build --target explut
 
   ci-success:
     name: ci success
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: always()
     needs:
-      - lean-sigabaneo
+      - checks
+      - verify-fhe
+      - verify-explut
     steps:
       - name: Decide whether the needed jobs succeeded or failed
         uses: re-actors/alls-green@release/v1

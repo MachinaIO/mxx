@@ -1,6 +1,6 @@
-name = "MxxImplPEExpLUT"
+name = "ExpLUT"
 version = "0.1.0"
-defaultTargets = ["MxxImplPEExpLUT"]
+defaultTargets = ["ExpLUT"]
 
 [[require]]
 name = "SigabaNeo"
@@ -8,22 +8,22 @@ git = "https://github.com/MachinaIO/SigabaNeo.git"
 rev = "009efaab1bdecbd9358355ba85d4d9df1b19f917"
 
 [[require]]
-name = "MxxStd"
+name = "Lattices"
 path = "../../../std"
 
 [[require]]
-name = "MxxPEPrimitive"
-path = "../primitive"
+name = "PE"
+path = ".."
 
 [[require]]
 name = "LatticeIR"
 path = "../../../irs/lattice-ir"
 
 [[require]]
-name = "MxxImplPERingBTVW"
+name = "RingBTVW"
 path = "../ring-btvw"
 
 [[lean_lib]]
-name = "MxxImplPEExpLUT"
-roots = ["MxxImplPEExpLUT"]
-globs = ["MxxImplPEExpLUT", "MxxImplPEExpLUT.+"]
+name = "ExpLUT"
+roots = ["ExpLUT"]
+globs = ["ExpLUT", "ExpLUT.+"]

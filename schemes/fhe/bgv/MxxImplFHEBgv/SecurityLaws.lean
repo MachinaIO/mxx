@@ -7,8 +7,8 @@ Establishes the four exact PMF identities driving the zero-loss 2-hybrid IND-CPA
 for leveled RNS-BGV:
 
 1. `keyGen_pkEvk_eq_circRLWE`: the public output `(pk, evk)` of `bgvImpl.KeyGen` has the exact
-   distribution `extractPkEvk <$> CircularQuadRLWE.sampleLaw (bgvCircParams κ)`.
-2. `extractPkEvk_uniform`: pushing the uniform ideal law of `CircularQuadRLWE` through
+   distribution `extractPkEvk <$> GeneralCircularRLWE.singleSampleLaw (bgvCircComp κ) (bgvCircShift κ)`.
+2. `extractPkEvk_uniform`: pushing the uniform ideal law of `GeneralCircularRLWE` through
    `extractPkEvk` yields the exact uniform law on `BgvPK κ × BgvEvk κ`.
 3. `scale3Pair_real` & `scale3Pair_ideal`: scaling a 2-sample `RingLWE.Game (bgvEncParams κ)`
    instance by the unit `3 ∈ (ℤ_Q)^×` yields `(pk, (c0_base, c1_base))` with exact Hybrid-1
@@ -203,34 +203,33 @@ theorem uniform_projRingQP (κ : ℕ) :
     OneHom.coe_mk, Negacyclic.coeffs_ofCoeffs, List.getD_eq_getElem _ _ hi,
     List.getD_eq_getElem _ _ hi', List.getElem_map]
 
-/-! ## 2. Exact `KeyGen` `(pk, evk)` law vs `CircularQuadRLWE.sampleLaw` -/
+/-! ## 2. Exact `KeyGen` `(pk, evk)` law vs `GeneralCircularRLWE.singleSampleLaw` -/
 
-theorem bgvCircParams_rows (κ : ℕ) : (bgvCircParams κ).rows = 1 + bgvWQ κ := by
-  simp [CircularQuadRLWE.Params.rows, bgvCircParams, bgvRelinGadget, CircularQuadRLWE.Params.rotEntries]
+theorem bgvCircParams_rows (κ : ℕ) : bgvCircRows κ = 1 + bgvWQ κ := by
+  simp [bgvCircRows, bgvRelinGadget]
 
-private theorem circ_toModule_rank (κ : ℕ) : (bgvCircParams κ).toModule.rank = 1 := rfl
-private theorem circ_toModule_m (κ : ℕ) : (bgvCircParams κ).toModule.m = (bgvCircParams κ).rows := rfl
+private theorem circ_toModule_rank (κ : ℕ) : (bgvCircMod κ).rank = 1 := rfl
+private theorem circ_toModule_m (κ : ℕ) : (bgvCircMod κ).m = bgvCircRows κ := rfl
 private theorem enc_toModule_rank (κ : ℕ) : (bgvEncParams κ).toModule.rank = 1 := rfl
 private theorem enc_toModule_m (κ : ℕ) : (bgvEncParams κ).toModule.m = 2 := rfl
 
-/-- Abstract row-0 evaluation of `CircularQuadRLWE.keyShift` (avoids unfolding `bgvQP κ`). -/
-private theorem keyShift_row0_abs (p : CircularQuadRLWE.Params) (s : Fin p.base.N → ZMod p.base.q)
-    (hm : 0 < p.base.m) (h0 : 0 < p.rows) :
-    CircularQuadRLWE.keyShift p s ⟨0, h0⟩ = 0 := by
-  have h : (⟨0, h0⟩ : Fin p.rows) =
-      Fin.castAdd (p.relinGadget.length + p.rotEntries.length) (⟨0, hm⟩ : Fin p.base.m) := by
+/-- Row-0 evaluation of `bgvCircShift`. -/
+private theorem bgvCircShift_row0 (κ : ℕ) (s : Fin 1 → Fin (bgvN κ) → ZMod (bgvQP κ))
+    (h0 : 0 < bgvCircRows κ) :
+    bgvCircShift κ s ⟨0, h0⟩ = 0 := by
+  have h : (⟨0, h0⟩ : Fin (bgvCircRows κ)) =
+      Fin.castAdd (bgvRelinGadget κ).length (⟨0, Nat.zero_lt_one⟩ : Fin 1) := by
     ext; rfl
-  rw [h]; unfold CircularQuadRLWE.keyShift; rw [Fin.addCases_left]
+  rw [h]; unfold bgvCircShift; rw [Fin.addCases_left]
 
-/-- Abstract relin-row evaluation of `CircularQuadRLWE.keyShift` (avoids unfolding `bgvQP κ`). -/
-private theorem keyShift_relin_abs (p : CircularQuadRLWE.Params) (s : Fin p.base.N → ZMod p.base.q)
-    (j : Fin p.relinGadget.length) (hj : p.base.m + j.val < p.rows) :
-    CircularQuadRLWE.keyShift p s ⟨p.base.m + j.val, hj⟩ =
-      ((p.relinGadget.get j : ℕ) : ZMod p.base.q) • CircularQuadRLWE.negacyclicMul s s := by
-  have h : (⟨p.base.m + j.val, hj⟩ : Fin p.rows) =
-      Fin.natAdd p.base.m (Fin.castAdd p.rotEntries.length j) := by
+/-- Shifted-row evaluation of `bgvCircShift`. -/
+private theorem bgvCircShift_relin (κ : ℕ) (s : Fin 1 → Fin (bgvN κ) → ZMod (bgvQP κ))
+    (j : Fin (bgvRelinGadget κ).length) (hj : 1 + j.val < bgvCircRows κ) :
+    bgvCircShift κ s ⟨1 + j.val, hj⟩ =
+      (((bgvRelinGadget κ).get j : ℕ) : ZMod (bgvQP κ)) • MxxFHEPrimitive.negacyclicMul (s 0) (s 0) := by
+  have h : (⟨1 + j.val, hj⟩ : Fin (bgvCircRows κ)) = Fin.natAdd 1 j := by
     ext; simp
-  rw [h]; unfold CircularQuadRLWE.keyShift; rw [Fin.addCases_right, Fin.addCases_left]
+  rw [h]; unfold bgvCircShift; rw [Fin.addCases_right]
 
 private theorem listOfPoly_polyOfList_any {N q : ℕ} {i1 i2 : NeZero q} (xs : List ℕ)
     (hlen : xs.length = N) (hlt : ∀ x ∈ xs, x < q) :
@@ -251,14 +250,14 @@ private theorem uniformList_decodeFixedNatList_zmod_eq {n w q : ℕ} [NeZero q] 
   subst hq
   exact uniformList_decodeFixedNatList_zmod n w
 
-/-- Extract `(pk, evk)` from a `CircularQuadRLWE` sample `(A, B)` over `R_{QP}`. -/
-def extractPkEvk (κ : ℕ) (pair : ModuleLWE.Pair (bgvCircParams κ).toModule) :
+/-- Extract `(pk, evk)` from a `GeneralCircularRLWE` sample `(A, B)` over `R_{QP}`. -/
+def extractPkEvk (κ : ℕ) (pair : ModuleLWE.Pair (bgvCircMod κ)) :
     BgvPK κ × BgvEvk κ :=
   let hrows := bgvCircParams_rows κ
-  let row0 : Fin (bgvCircParams κ).toModule.m := ⟨0, by rw [circ_toModule_m, hrows]; omega⟩
-  let rowJ : Fin (bgvWQ κ) → Fin (bgvCircParams κ).toModule.m :=
+  let row0 : Fin (bgvCircMod κ).m := ⟨0, by rw [circ_toModule_m, hrows]; omega⟩
+  let rowJ : Fin (bgvWQ κ) → Fin (bgvCircMod κ).m :=
     fun j => ⟨j.val + 1, by rw [circ_toModule_m, hrows]; omega⟩
-  let col0 : Fin (bgvCircParams κ).toModule.rank := ⟨0, by rw [circ_toModule_rank]; omega⟩
+  let col0 : Fin (bgvCircMod κ).rank := ⟨0, by rw [circ_toModule_rank]; omega⟩
   (⟨projRingQP κ (Negacyclic.ofCoeffs (pair.1 row0 col0)),
     projRingQP κ (Negacyclic.ofCoeffs (pair.2 row0))⟩,
    ⟨fun j => Negacyclic.ofCoeffs (pair.1 (rowJ j) col0),
@@ -329,21 +328,21 @@ private theorem keyGen_extract_setup (κ : ℕ) (rS rA rE : List Bool)
     let coins := rS ++ rA ++ rE
     let s : Fin 1 → Fin (bgvN κ) → ZMod (bgvQP κ) :=
       fun _ i => ((sampleCbdList (bgvN κ) 1 (bgvQP κ) rS).getD i.val 0 : ZMod (bgvQP κ))
-    let A : Matrix (Fin (bgvCircParams κ).rows) (Fin 1) (Fin (bgvN κ) → ZMod (bgvQP κ)) :=
+    let A : Matrix (Fin (bgvCircRows κ)) (Fin 1) (Fin (bgvN κ) → ZMod (bgvQP κ)) :=
       Matrix.of fun r _ i =>
         ((decodeFixedNatList ((1 + bgvWQ κ) * bgvN κ) (bgvWQP κ) rA).getD (r.val * bgvN κ + i.val) 0 : ZMod (bgvQP κ))
-    let e : Fin (bgvCircParams κ).rows → Fin (bgvN κ) → ZMod (bgvQP κ) :=
+    let e : Fin (bgvCircRows κ) → Fin (bgvN κ) → ZMod (bgvQP κ) :=
       fun r i =>
         ((sampleCbdList ((1 + bgvWQ κ) * bgvN κ) (bgvEta κ) (bgvQP κ) rE).getD (r.val * bgvN κ + i.val) 0 : ZMod (bgvQP κ))
     polyOfList (bgvN κ) (bgvQP κ) (kgSecretQP κ coins) = Negacyclic.ofCoeffs (s 0) ∧
-    (∀ r : Fin (bgvCircParams κ).rows,
+    (∀ r : Fin (bgvCircRows κ),
       polyOfList (bgvN κ) (bgvQP κ) ((kgARows κ coins).getD r.val []) = Negacyclic.ofCoeffs (A r 0)) ∧
-    (∀ r : Fin (bgvCircParams κ).rows,
+    (∀ r : Fin (bgvCircRows κ),
       polyOfList (bgvN κ) (bgvQP κ) ((kgERows κ coins).getD r.val []) = Negacyclic.ofCoeffs (e r)) ∧
-    (∀ r : Fin (bgvCircParams κ).rows, ((kgARows κ coins).getD r.val []).length = bgvN κ) ∧
-    (∀ r : Fin (bgvCircParams κ).rows, ∀ x ∈ (kgARows κ coins).getD r.val [], x < bgvQP κ) := by
+    (∀ r : Fin (bgvCircRows κ), ((kgARows κ coins).getD r.val []).length = bgvN κ) ∧
+    (∀ r : Fin (bgvCircRows κ), ∀ x ∈ (kgARows κ coins).getD r.val [], x < bgvQP κ) := by
   intro coins s A e
-  have hrows : (bgvCircParams κ).rows = 1 + bgvWQ κ := bgvCircParams_rows κ
+  have hrows : bgvCircRows κ = 1 + bgvWQ κ := bgvCircParams_rows κ
   have htS : coins.take (bgvN κ * 2) = rS := by
     simp only [coins, List.append_assoc]; exact List.take_left' hrS
   have hdS : coins.drop (bgvN κ * 2) = rA ++ rE := by
@@ -419,58 +418,57 @@ private theorem keyGen_extract_deterministic (κ : ℕ) (rS rA rE : List Bool)
     let coins := rS ++ rA ++ rE
     let s : Fin 1 → Fin (bgvN κ) → ZMod (bgvQP κ) :=
       fun _ i => ((sampleCbdList (bgvN κ) 1 (bgvQP κ) rS).getD i.val 0 : ZMod (bgvQP κ))
-    let A : Matrix (Fin (bgvCircParams κ).rows) (Fin 1) (Fin (bgvN κ) → ZMod (bgvQP κ)) :=
+    let A : Matrix (Fin (bgvCircRows κ)) (Fin 1) (Fin (bgvN κ) → ZMod (bgvQP κ)) :=
       Matrix.of fun r _ i =>
         ((decodeFixedNatList ((1 + bgvWQ κ) * bgvN κ) (bgvWQP κ) rA).getD (r.val * bgvN κ + i.val) 0 : ZMod (bgvQP κ))
-    let e : Fin (bgvCircParams κ).rows → Fin (bgvN κ) → ZMod (bgvQP κ) :=
+    let e : Fin (bgvCircRows κ) → Fin (bgvN κ) → ZMod (bgvQP κ) :=
       fun r i =>
         ((sampleCbdList ((1 + bgvWQ κ) * bgvN κ) (bgvEta κ) (bgvQP κ) rE).getD (r.val * bgvN κ + i.val) 0 : ZMod (bgvQP κ))
-    let shift : Fin (bgvCircParams κ).rows → Fin (bgvN κ) → ZMod (bgvQP κ) :=
-      CircularQuadRLWE.keyShift (bgvCircParams κ) (s 0)
-    let B : Fin (bgvCircParams κ).rows → Fin (bgvN κ) → ZMod (bgvQP κ) :=
-      Cslib.Crypto.ModuleLWE.sample A s (CircularQuadRLWE.scaleErrors (bgvCircParams κ) e) + shift
+    let shift : Fin (bgvCircRows κ) → Fin (bgvN κ) → ZMod (bgvQP κ) :=
+      bgvCircShift κ s
+    let B : Fin (bgvCircRows κ) → Fin (bgvN κ) → ZMod (bgvQP κ) :=
+      Cslib.Crypto.ModuleLWE.sample A s (GeneralCircularRLWE.scaleErrors (bgvCircComp κ) e) + shift
     let pe := extractPkEvk κ (A, B)
     (kgPkBits κ coins, kgEvkBits κ coins) = (bits pe.1, bits pe.2) := by
   intro coins s A e shift B pe
   have hQP_pos : 0 < bgvQP κ := by unfold bgvQP; positivity
-  have hrows : (bgvCircParams κ).rows = 1 + bgvWQ κ := bgvCircParams_rows κ
+  have hrows : bgvCircRows κ = 1 + bgvWQ κ := bgvCircParams_rows κ
   obtain ⟨hs_poly, hA_poly, hE_poly, hA_len, hA_lt⟩ := keyGen_extract_setup κ rS rA rE hrS hrA hrE
-  have hsample_row : ∀ r : Fin (bgvCircParams κ).rows,
-      Negacyclic.ofCoeffs (Cslib.Crypto.ModuleLWE.sample A s (CircularQuadRLWE.scaleErrors (bgvCircParams κ) e) r) =
+  have hsample_row : ∀ r : Fin (bgvCircRows κ),
+      Negacyclic.ofCoeffs (Cslib.Crypto.ModuleLWE.sample A s (GeneralCircularRLWE.scaleErrors (bgvCircComp κ) e) r) =
       Negacyclic.ofCoeffs (s 0) * Negacyclic.ofCoeffs (A r 0) +
         ((3 : ZMod (bgvQP κ)) • Negacyclic.ofCoeffs (e r)) := by
     intro r
     have h1 := congrFun (Cslib.Crypto.ModuleLWE.ofCoeffs_comp_sample A s
-      (CircularQuadRLWE.scaleErrors (bgvCircParams κ) e)) r
+      (GeneralCircularRLWE.scaleErrors (bgvCircComp κ) e)) r
     simp only [Function.comp_apply, Pi.add_apply, Matrix.mulVec, dotProduct,
       Fin.sum_univ_one, Matrix.map_apply] at h1
     rw [h1, mul_comm]
     congr 1
   have hshift_row0 : shift ⟨0, by omega⟩ = 0 :=
-    keyShift_row0_abs (bgvCircParams κ) (s 0) Nat.zero_lt_one (by omega)
+    bgvCircShift_row0 κ s (by omega)
   have hshift_rowJ : ∀ j : Fin (bgvWQ κ),
       Negacyclic.ofCoeffs (shift ⟨j.val + 1, by have := j.isLt; rw [hrows]; omega⟩) =
         (((bgvP κ * 2 ^ j.val : ℕ) : ZMod (bgvQP κ)) •
           (Negacyclic.ofCoeffs (s 0) * Negacyclic.ofCoeffs (s 0))) := by
     intro j
     have hjlt : j.val < bgvWQ κ := j.isLt
-    have hrel_len : (bgvCircParams κ).relinGadget.length = bgvWQ κ := by
-      simp [bgvCircParams, bgvRelinGadget]
-    have hlt_row : (bgvCircParams κ).base.m + (j.cast hrel_len.symm).val < (bgvCircParams κ).rows := by
-      change 1 + j.val < (bgvCircParams κ).rows; rw [hrows]; omega
-    have hidx : (⟨j.val + 1, by rw [hrows]; omega⟩ : Fin (bgvCircParams κ).rows) =
-        ⟨(bgvCircParams κ).base.m + (j.cast hrel_len.symm).val, hlt_row⟩ := by
+    have hrel_len : (bgvRelinGadget κ).length = bgvWQ κ := by
+      simp [bgvRelinGadget]
+    have hlt_row : 1 + (j.cast hrel_len.symm).val < bgvCircRows κ := by
+      change 1 + j.val < bgvCircRows κ; rw [hrows]; omega
+    have hidx : (⟨j.val + 1, by rw [hrows]; omega⟩ : Fin (bgvCircRows κ)) =
+        ⟨1 + (j.cast hrel_len.symm).val, hlt_row⟩ := by
       apply Fin.ext; change j.val + 1 = 1 + j.val; omega
-    have hk := keyShift_relin_abs (bgvCircParams κ) (s 0) (j.cast hrel_len.symm) hlt_row
-    have hget : (bgvCircParams κ).relinGadget.get (j.cast hrel_len.symm) = bgvP κ * 2 ^ j.val := by
-      change (bgvRelinGadget κ).get (j.cast hrel_len.symm) = bgvP κ * 2 ^ j.val
+    have hk := bgvCircShift_relin κ s (j.cast hrel_len.symm) hlt_row
+    have hget : (bgvRelinGadget κ).get (j.cast hrel_len.symm) = bgvP κ * 2 ^ j.val := by
       rw [List.get_eq_getElem]
       simp only [bgvRelinGadget, List.getElem_map, List.getElem_range]
       rfl
     dsimp only [shift]
     rw [hidx, hk, hget]
     ext i
-    change ((bgvP κ * 2 ^ j.val : ℕ) : ZMod (bgvQP κ)) * CircularQuadRLWE.negacyclicMul (s 0) (s 0) i =
+    change ((bgvP κ * 2 ^ j.val : ℕ) : ZMod (bgvQP κ)) * MxxFHEPrimitive.negacyclicMul (s 0) (s 0) i =
       ((bgvP κ * 2 ^ j.val : ℕ) : ZMod (bgvQP κ)) * (Negacyclic.ofCoeffs (s 0) * Negacyclic.ofCoeffs (s 0)).coeffs i
     rw [negacyclicMul_eq_coeffs]
   have hmodList_poly : ∀ (xs : List ℕ), xs.length = bgvN κ →
@@ -500,8 +498,8 @@ private theorem keyGen_extract_deterministic (κ : ℕ) (rS rA rE : List Bool)
       apply congrArg (projRingQP κ)
       refine (hsample_row ⟨0, by omega⟩).symm.trans ?_
       ext i
-      change Cslib.Crypto.ModuleLWE.sample A s (CircularQuadRLWE.scaleErrors (bgvCircParams κ) e) ⟨0, by omega⟩ i =
-        Cslib.Crypto.ModuleLWE.sample A s (CircularQuadRLWE.scaleErrors (bgvCircParams κ) e) ⟨0, by omega⟩ i +
+      change Cslib.Crypto.ModuleLWE.sample A s (GeneralCircularRLWE.scaleErrors (bgvCircComp κ) e) ⟨0, by omega⟩ i =
+        Cslib.Crypto.ModuleLWE.sample A s (GeneralCircularRLWE.scaleErrors (bgvCircComp κ) e) ⟨0, by omega⟩ i +
           shift ⟨0, by omega⟩ i
       rw [congrFun hshift_row0 i, Pi.zero_apply, add_zero]
     dsimp only [kgPkBits]
@@ -549,10 +547,10 @@ private theorem keyGen_extract_deterministic (κ : ℕ) (rS rA rE : List Bool)
       (fun j => hA_poly ⟨j.val + 1, by have := j.isLt; rw [hrows]; omega⟩)
       hrk1_len hrk1_elem_len hrk1_elem_lt hrk1_poly
 
-/-- Exact law of `KeyGen`'s `(pk, evk)` output: identically `extractPkEvk <$> CircularQuadRLWE.sampleLaw`. -/
+/-- Exact law of `KeyGen`'s `(pk, evk)` output: identically `extractPkEvk <$> GeneralCircularRLWE.singleSampleLaw`. -/
 theorem keyGen_pkEvk_eq_circRLWE (κ : ℕ) :
     ((bgvImpl κ).run .KeyGen (bits (unary κ)) []).map (fun ws => (ws.getD 0 [], ws.getD 2 [])) =
-      (CircularQuadRLWE.sampleLaw (bgvCircParams κ)).map
+      (GeneralCircularRLWE.singleSampleLaw (bgvCircComp κ) (bgvCircShift κ)).map
         (fun pair => let pe := extractPkEvk κ pair; (bits pe.1, bits pe.2)) := by
   rw [bgvImpl_run_keyGen, PMF.map_comp]
   unfold keyGenCoins
@@ -572,13 +570,13 @@ theorem keyGen_pkEvk_eq_circRLWE (κ : ℕ) :
     have hi' : i.val < ((BitString.listRows (bgvN κ) 2 rS).map (fun row => (cbdCoeff 1 (bgvQP κ) row : ZMod (bgvQP κ)))).length := by
       simp [i.isLt]
     rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hi', List.getElem_map, List.getElem_map]
-  have hrows : (bgvCircParams κ).rows = 1 + bgvWQ κ := bgvCircParams_rows κ
+  have hrows : bgvCircRows κ = 1 + bgvWQ κ := bgvCircParams_rows κ
   have hA_law : (BitString.uniformList ((1 + bgvWQ κ) * bgvN κ * bgvWQP κ)).map
-      (fun rA => Matrix.of fun (r : Fin (bgvCircParams κ).rows) (_ : Fin 1) (i : Fin (bgvN κ)) =>
+      (fun rA => Matrix.of fun (r : Fin (bgvCircRows κ)) (_ : Fin 1) (i : Fin (bgvN κ)) =>
         ((decodeFixedNatList ((1 + bgvWQ κ) * bgvN κ) (bgvWQP κ) rA).getD (r.val * bgvN κ + i.val) 0 : ZMod (bgvQP κ))) =
-      PMF.uniformOfFintype (Matrix (Fin (bgvCircParams κ).rows) (Fin 1) (Fin (bgvN κ) → ZMod (bgvQP κ))) := by
+      PMF.uniformOfFintype (Matrix (Fin (bgvCircRows κ)) (Fin 1) (Fin (bgvN κ) → ZMod (bgvQP κ))) := by
     let eMat : (Fin ((1 + bgvWQ κ) * bgvN κ) → ZMod (bgvQP κ)) ≃
-        Matrix (Fin (bgvCircParams κ).rows) (Fin 1) (Fin (bgvN κ) → ZMod (bgvQP κ)) :=
+        Matrix (Fin (bgvCircRows κ)) (Fin 1) (Fin (bgvN κ) → ZMod (bgvQP κ)) :=
       { toFun := fun f r _ i => f ⟨r.val * bgvN κ + i.val, by
           have hr : r.val < 1 + bgvWQ κ := hrows ▸ r.isLt
           have hi := i.isLt
@@ -627,10 +625,10 @@ theorem keyGen_pkEvk_eq_circRLWE (κ : ℕ) :
         List.getD_eq_getElem _ _ (by rw [hlen']; exact hlt), List.getElem_map]
     exact hlhs
   have hE_law : (BitString.uniformList ((1 + bgvWQ κ) * bgvN κ * (2 * bgvEta κ))).map
-      (fun rE (r : Fin (bgvCircParams κ).rows) (i : Fin (bgvN κ)) =>
+      (fun rE (r : Fin (bgvCircRows κ)) (i : Fin (bgvN κ)) =>
         ((sampleCbdList ((1 + bgvWQ κ) * bgvN κ) (bgvEta κ) (bgvQP κ) rE).getD (r.val * bgvN κ + i.val) 0 : ZMod (bgvQP κ))) =
-      (sampleList (ModuleLWE.coeffLaw (bgvQP κ) (.cbd (bgvEta κ))) ((bgvCircParams κ).rows * bgvN κ)).map
-        (fun l (r : Fin (bgvCircParams κ).rows) (i : Fin (bgvN κ)) => l.getD (r.val * bgvN κ + i.val) 0) := by
+      (sampleList (ModuleLWE.coeffLaw (bgvQP κ) (.cbd (bgvEta κ))) (bgvCircRows κ * bgvN κ)).map
+        (fun l (r : Fin (bgvCircRows κ)) (i : Fin (bgvN κ)) => l.getD (r.val * bgvN κ + i.val) 0) := by
     have hcbd := uniformList_cbdList_zmod ((1 + bgvWQ κ) * bgvN κ) (bgvEta κ) (bgvQP κ)
     rw [hrows, ← hcbd, PMF.map_comp]
     congr 1; funext rE; funext r i
@@ -648,24 +646,24 @@ theorem keyGen_pkEvk_eq_circRLWE (κ : ℕ) :
     rw [List.getD_eq_getElem _ _ hi, List.getD_eq_getElem _ _ hi', List.getElem_map, List.getElem_map]
   -- Substitute `hs_law`, `hA_law`, `hE_law` on the RHS and match point-by-point
   have hrhs_eq :
-      (CircularQuadRLWE.sampleLaw (bgvCircParams κ)).map
+      (GeneralCircularRLWE.singleSampleLaw (bgvCircComp κ) (bgvCircShift κ)).map
           (fun pair => let pe := extractPkEvk κ pair; (bits pe.1, bits pe.2)) =
       ((sampleList (ModuleLWE.coeffLaw (bgvQP κ) (.cbd 1)) (1 * bgvN κ)).map
           (fun l (r : Fin 1) (i : Fin (bgvN κ)) => l.getD (r.val * bgvN κ + i.val) 0)).bind fun s =>
-        (PMF.uniformOfFintype (Matrix (Fin (bgvCircParams κ).rows) (Fin 1) (Fin (bgvN κ) → ZMod (bgvQP κ)))).bind fun A =>
-        ((sampleList (ModuleLWE.coeffLaw (bgvQP κ) (.cbd (bgvEta κ))) ((bgvCircParams κ).rows * bgvN κ)).map
-          (fun l (r : Fin (bgvCircParams κ).rows) (i : Fin (bgvN κ)) => l.getD (r.val * bgvN κ + i.val) 0)).map fun e =>
-          let shift : Fin (bgvCircParams κ).rows → Fin (bgvN κ) → ZMod (bgvQP κ) :=
-            CircularQuadRLWE.keyShift (bgvCircParams κ) (s 0)
-          let B : Fin (bgvCircParams κ).rows → Fin (bgvN κ) → ZMod (bgvQP κ) :=
-            Cslib.Crypto.ModuleLWE.sample A s (CircularQuadRLWE.scaleErrors (bgvCircParams κ) e) + shift
+        (PMF.uniformOfFintype (Matrix (Fin (bgvCircRows κ)) (Fin 1) (Fin (bgvN κ) → ZMod (bgvQP κ)))).bind fun A =>
+        ((sampleList (ModuleLWE.coeffLaw (bgvQP κ) (.cbd (bgvEta κ))) (bgvCircRows κ * bgvN κ)).map
+          (fun l (r : Fin (bgvCircRows κ)) (i : Fin (bgvN κ)) => l.getD (r.val * bgvN κ + i.val) 0)).map fun e =>
+          let shift : Fin (bgvCircRows κ) → Fin (bgvN κ) → ZMod (bgvQP κ) :=
+            bgvCircShift κ s
+          let B : Fin (bgvCircRows κ) → Fin (bgvN κ) → ZMod (bgvQP κ) :=
+            Cslib.Crypto.ModuleLWE.sample A s (GeneralCircularRLWE.scaleErrors (bgvCircComp κ) e) + shift
           let pe := extractPkEvk κ (A, B)
           (bits pe.1, bits pe.2) := by
-    unfold CircularQuadRLWE.sampleLaw
+    unfold GeneralCircularRLWE.singleSampleLaw
     change PMF.map _
-      (PMF.bind (CircularQuadRLWE.secretLaw (bgvCircParams κ)) fun s =>
+      (PMF.bind (ModuleLWE.secretLaw (bgvCircMod κ)) fun s =>
         PMF.bind (PMF.uniformOfFintype _) fun A =>
-        PMF.bind (CircularQuadRLWE.errorLaw (bgvCircParams κ)) fun e =>
+        PMF.bind (ModuleLWE.errorLaw (bgvCircMod κ)) fun e =>
         PMF.pure _) = _
     simp only [PMF.map_bind, PMF.pure_map]
     rfl
@@ -687,13 +685,13 @@ theorem keyGen_pkEvk_eq_circRLWE (κ : ℕ) :
   simp only [List.getD_cons_zero, List.getD_cons_succ, ← List.append_assoc]
   exact hdet
 
-/-- Ideal `CircularQuadRLWE` mapped through `extractPkEvk` is exact uniform `(pk, evk)`. -/
+/-- Ideal `GeneralCircularRLWE` mapped through `extractPkEvk` is exact uniform `(pk, evk)`. -/
 theorem extractPkEvk_uniform (κ : ℕ) :
-    (PMF.uniformOfFintype (ModuleLWE.Pair (bgvCircParams κ).toModule)).map (extractPkEvk κ) =
+    (PMF.uniformOfFintype (ModuleLWE.Pair (bgvCircMod κ))).map (extractPkEvk κ) =
       PMF.uniformOfFintype (BgvPK κ × BgvEvk κ) := by
-  have hrows : (bgvCircParams κ).toModule.m = 1 + bgvWQ κ := bgvCircParams_rows κ
-  let col0 : Fin (bgvCircParams κ).toModule.rank := ⟨0, by rw [circ_toModule_rank]; omega⟩
-  let eSplit : ModuleLWE.Pair (bgvCircParams κ).toModule ≃
+  have hrows : (bgvCircMod κ).m = 1 + bgvWQ κ := bgvCircParams_rows κ
+  let col0 : Fin (bgvCircMod κ).rank := ⟨0, by rw [circ_toModule_rank]; omega⟩
+  let eSplit : ModuleLWE.Pair (bgvCircMod κ) ≃
       ((Fin (bgvN κ) → ZMod (bgvQP κ)) × (Fin (bgvN κ) → ZMod (bgvQP κ))) ×
       ((Fin (bgvWQ κ) → Fin (bgvN κ) → ZMod (bgvQP κ)) ×
        (Fin (bgvWQ κ) → Fin (bgvN κ) → ZMod (bgvQP κ))) :=
@@ -716,9 +714,9 @@ theorem extractPkEvk_uniform (κ : ℕ) :
             simp [hr]
           · simp only [h, ↓reduceDIte]
             have hrlt : r.val < 1 + bgvWQ κ := lt_of_lt_of_eq r.isLt hrows
-            have hlt' : r.val - 1 + 1 < (bgvCircParams κ).toModule.m :=
+            have hlt' : r.val - 1 + 1 < (bgvCircMod κ).m :=
               lt_of_lt_of_eq (by omega) hrows.symm
-            have hr : (⟨r.val - 1 + 1, hlt'⟩ : Fin (bgvCircParams κ).toModule.m) = r :=
+            have hr : (⟨r.val - 1 + 1, hlt'⟩ : Fin (bgvCircMod κ).m) = r :=
               Fin.ext (by dsimp; omega)
             rw [hr]
         · funext r i
@@ -727,9 +725,9 @@ theorem extractPkEvk_uniform (κ : ℕ) :
             simp [hr]
           · simp only [h, ↓reduceDIte]
             have hrlt : r.val < 1 + bgvWQ κ := lt_of_lt_of_eq r.isLt hrows
-            have hlt' : r.val - 1 + 1 < (bgvCircParams κ).toModule.m :=
+            have hlt' : r.val - 1 + 1 < (bgvCircMod κ).m :=
               lt_of_lt_of_eq (by omega) hrows.symm
-            have hr : (⟨r.val - 1 + 1, hlt'⟩ : Fin (bgvCircParams κ).toModule.m) = r :=
+            have hr : (⟨r.val - 1 + 1, hlt'⟩ : Fin (bgvCircMod κ).m) = r :=
               Fin.ext (by dsimp; omega)
             rw [hr]
       right_inv := fun ⟨⟨a0, b0⟩, ⟨rk0, rk1⟩⟩ => by

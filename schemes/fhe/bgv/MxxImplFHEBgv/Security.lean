@@ -7,7 +7,7 @@ import MxxImplFHEBgv.SecurityCommon
 
 Proves `PublicKeyFHE.IndCPASecure` at `growth(2 ^ κ)` for `bgvImpl` from the two standard-model
 assumptions registered in `MxxFHEPrimitive.BgvFHE`:
-1. `CircRLWE`: `CircularQuadRLWE.Game (bgvCircParams κ)` at `growth(2 ^ (32 * κ))`,
+1. `CircRLWE`: `GeneralCircularRLWE.Game (bgvCircParams κ)` at `growth(2 ^ (32 * κ))`,
 2. `EncRLWE`: `RingLWE.Game (bgvEncParams κ)` at `growth(2 ^ (32 * κ))`.
 
 The reduction has zero statistical loss across two hybrids:
@@ -315,12 +315,12 @@ noncomputable def bgvIndCPAProg (κ : ℕ) (b : Bool) : Prog Unit :=
                 else DSL.Body.invalid)
           (Prog.done ()))
 
-/-- Exact bridge from `bgvIndCPAProg` to `(CircularQuadRLWE.sampleLaw, bgvLiveOracle)`. -/
+/-- Exact bridge from `bgvIndCPAProg` to `(GeneralCircularRLWE.singleSampleLaw, bgvLiveOracle)`. -/
 theorem bgvIndCPA_run_eq (κ : ℕ) (b : Bool) (A : Machine 2) (I : OracleImpl Oracle.none.ops) :
     let E := Ext.of Oracle.none I
     ((bgvIndCPAProg κ b).run (bits (unary κ)) A E).map
       (fun r => (r.violated, r.ctx.faulted, Result.guess b r)) =
-    ((CircularQuadRLWE.sampleLaw (bgvCircParams κ)).bind fun pair =>
+    ((GeneralCircularRLWE.singleSampleLaw (bgvCircComp κ) (bgvCircShift κ)).bind fun pair =>
       let pe := extractPkEvk κ pair
       (A.runWith (bgvLiveOracle κ (encBaseLaw κ pe.1) b) (bgvPub κ pe.1 pe.2) false).map
         fun res => (false, false, res.1 == [true])) := by
@@ -497,7 +497,7 @@ theorem bgvIndCPA_run_eq (κ : ℕ) (b : Bool) (A : Machine 2) (I : OracleImpl O
       (fun r =>
         let ws := keyGenFn [bits (unary κ)] r
         (ws.getD 0 [], ws.getD 2 [])) =
-      (CircularQuadRLWE.sampleLaw (bgvCircParams κ)).map
+      (GeneralCircularRLWE.singleSampleLaw (bgvCircComp κ) (bgvCircShift κ)).map
         (fun pair => let pe := extractPkEvk κ pair; (bits pe.1, bits pe.2)) := by
     have h := keyGen_pkEvk_eq_circRLWE κ
     rw [bgvImpl_run_keyGen, PMF.map_comp] at h
@@ -540,7 +540,7 @@ theorem bgvIndCPA_run_eq (κ : ℕ) (b : Bool) (A : Machine 2) (I : OracleImpl O
 /-- Exact guess probability of `A` in `bgvIndCPAProg` equals the Hybrid-0 acceptance probability. -/
 theorem bgvIndCPA_guessProb (κ : ℕ) (b : Bool) (A : Machine 2) (I : OracleImpl Oracle.none.ops) :
     Prog.guessProb (fun b => bgvIndCPAProg κ b) (bits (unary κ)) A b (Ext.of Oracle.none I) =
-    (((CircularQuadRLWE.sampleLaw (bgvCircParams κ)).bind fun pair =>
+    (((GeneralCircularRLWE.singleSampleLaw (bgvCircComp κ) (bgvCircShift κ)).bind fun pair =>
         let pe := extractPkEvk κ pair
         (encBaseLaw κ pe.1).bind fun base =>
           (A.runWith (bgvDetOracle κ b) (bgvPub κ pe.1 pe.2) ⟨pe.1, pe.2, false, base⟩).map Prod.fst)
@@ -559,7 +559,7 @@ theorem bgvIndCPA_guessProb (κ : ℕ) (b : Bool) (A : Machine 2) (I : OracleImp
   have hmap_proj := congrArg (PMF.map fun t : Bool × Bool × Bool => t.2.2) heq
   rw [PMF.map_comp, PMF.map_bind] at hmap_proj
   have hlhs : ((bgvIndCPAProg κ b).run (bits (unary κ)) A (Ext.of Oracle.none I)).map (Result.guess b) =
-      (CircularQuadRLWE.sampleLaw (bgvCircParams κ)).bind fun pair =>
+      (GeneralCircularRLWE.singleSampleLaw (bgvCircComp κ) (bgvCircShift κ)).bind fun pair =>
         let pe := extractPkEvk κ pair
         ((A.runWith (bgvLiveOracle κ (encBaseLaw κ pe.1) b) (bgvPub κ pe.1 pe.2) false).map Prod.fst).map
           (fun out => out == [true]) := by
@@ -569,11 +569,11 @@ theorem bgvIndCPA_guessProb (κ : ℕ) (b : Bool) (A : Machine 2) (I : OracleImp
     rfl
   rw [hlhs]
   have hrew :
-      ((CircularQuadRLWE.sampleLaw (bgvCircParams κ)).bind fun pair =>
+      ((GeneralCircularRLWE.singleSampleLaw (bgvCircComp κ) (bgvCircShift κ)).bind fun pair =>
         let pe := extractPkEvk κ pair
         ((A.runWith (bgvLiveOracle κ (encBaseLaw κ pe.1) b) (bgvPub κ pe.1 pe.2) false).map Prod.fst).map
           (fun out => out == [true])) =
-      ((CircularQuadRLWE.sampleLaw (bgvCircParams κ)).bind fun pair =>
+      ((GeneralCircularRLWE.singleSampleLaw (bgvCircComp κ) (bgvCircShift κ)).bind fun pair =>
         let pe := extractPkEvk κ pair
         (encBaseLaw κ pe.1).bind fun base =>
           (A.runWith (bgvDetOracle κ b) (bgvPub κ pe.1 pe.2) ⟨pe.1, pe.2, false, base⟩).map Prod.fst).map
@@ -1450,7 +1450,7 @@ theorem bgv_handles (κ : ℕ) (b : Bool) (A : Machine 2) :
           subst hr; simp
     · simp only [ho, ↓reduceIte, PMF.mem_support_pure_iff] at hr; subst hr; simp
 
-/-! ## 4. Preprocessors `prep1` (`CircularQuadRLWE`) and `prep2` (`RingLWE`) -/
+/-! ## 4. Preprocessors `prep1` (`GeneralCircularRLWE`) and `prep2` (`RingLWE`) -/
 
 /-- Exact extraction lemma for `ModuleLWE.encodeSample` at rank `1`:
 `M_list[r*N + i][0] = (A r 0 i).val` and `b_list[r*N + i] = (b r i).val`. -/
@@ -1571,7 +1571,7 @@ private theorem length_encodeSample_rank1_le {m N w : ℕ}
   rw [length_encPair]
   exact Nat.add_le_add (Nat.add_le_add_right (Nat.mul_le_mul_left 2 hM) 1) hb
 
-/-- Polynomial upper bound on `CircularQuadRLWE` sample bit length. -/
+/-- Polynomial upper bound on `GeneralCircularRLWE` sample bit length. -/
 def circSampleMaxLen (κ : ℕ) : ℕ :=
   let m := 1 + bgvWQ κ
   let N := bgvN κ
@@ -1585,10 +1585,10 @@ def encSampleMaxLen (κ : ℕ) : ℕ :=
   let w := bgvWQ κ
   2 * (m * N * (2 * (N * (2 * w + 1)) + 1)) + 1 + m * N * (2 * w + 1)
 
-theorem length_circSample_le (κ : ℕ) (pair : ModuleLWE.Pair (bgvCircParams κ).toModule) :
+theorem length_circSample_le (κ : ℕ) (pair : ModuleLWE.Pair (bgvCircMod κ)) :
     (Cslib.Crypto.ModuleLWE.encodeSample pair).length ≤ circSampleMaxLen κ := by
-  have h := length_encodeSample_rank1_le (m := (bgvCircParams κ).rows) (N := bgvN κ) (w := bgvWQP κ) pair
-  have hr : (bgvCircParams κ).rows = 1 + bgvWQ κ := bgvCircParams_rows κ
+  have h := length_encodeSample_rank1_le (m := bgvCircRows κ) (N := bgvN κ) (w := bgvWQP κ) pair
+  have hr : bgvCircRows κ = 1 + bgvWQ κ := bgvCircParams_rows κ
   unfold circSampleMaxLen
   dsimp only
   rw [← hr]
@@ -1598,7 +1598,7 @@ theorem length_encSample_le (κ : ℕ) (pair : ModuleLWE.Pair (bgvEncParams κ).
     (Cslib.Crypto.ModuleLWE.encodeSample pair).length ≤ encSampleMaxLen κ := by
   exact length_encodeSample_rank1_le (m := 2) (N := bgvN κ) (w := bgvWQ κ) pair
 
-/-- Preprocessor 1 (`CircularQuadRLWE` → `encBgvSession`): unpacks `(pk, evk)` from `(M, b)` and
+/-- Preprocessor 1 (`GeneralCircularRLWE` → `encBgvSession`): unpacks `(pk, evk)` from `(M, b)` and
 samples fresh `base ← encBaseLaw κ pk` using `encCoins κ` coins. -/
 def prep1Coins (x : ℕ × (List (List ℕ) × List ℕ)) : ℕ := encCoins x.1
 
@@ -1910,7 +1910,7 @@ noncomputable def mkPrepPkg {coins : PrepIn → ℕ} {G : PrepIn × List Bool �
 noncomputable def prep1Pkg := mkPrepPkg computableInPolyTime_prep1Coins computableInPolyTime_prep1Fn
 noncomputable def prep2Pkg := mkPrepPkg computableInPolyTime_prep2Coins computableInPolyTime_prep2Fn
 
-/-- Preprocessor 1 machine on `(κ, CircularQuadRLWE sample)` with polynomial clock. -/
+/-- Preprocessor 1 machine on `(κ, GeneralCircularRLWE sample)` with polynomial clock. -/
 noncomputable def prep1Machine (κ : ℕ) : Machine 0 :=
   Machine.ofPTM prep1Pkg.ptm
     (prep1Pkg.c * (2 * κ + 1 + circSampleMaxLen κ + 1) ^ prep1Pkg.e)
@@ -1990,7 +1990,7 @@ private theorem evk_bits_from_lists (κ : ℕ) (evk : BgvEvk κ) (rk0 rk1 : List
 
 /-- Running `prependWordMachine` then `prep1Machine` on `encodeSample pair` yields
 `encBgvSession κ ⟨pe.1, pe.2, false, base⟩` with `base ← encBaseLaw κ pe.1`. -/
-theorem run_prep1_sample (κ : ℕ) (pair : ModuleLWE.Pair (bgvCircParams κ).toModule) :
+theorem run_prep1_sample (κ : ℕ) (pair : ModuleLWE.Pair (bgvCircMod κ)) :
     let pe := extractPkEvk κ pair
     ((prependWordMachine (frame (encUnary κ)) (circSampleMaxLen κ)).andThenLin
       (prep1Machine κ)).run (Cslib.Crypto.ModuleLWE.encodeSample pair) =
@@ -1998,14 +1998,14 @@ theorem run_prep1_sample (κ : ℕ) (pair : ModuleLWE.Pair (bgvCircParams κ).to
   intro pe
   have hNpos : 0 < bgvN κ := by unfold bgvN; positivity
   have hQ_pos : 0 < bgvQ κ := by unfold bgvQ; positivity
-  have hrows : (bgvCircParams κ).toModule.m = 1 + bgvWQ κ := bgvCircParams_rows κ
-  let M := List.ofFn fun i : Fin ((bgvCircParams κ).toModule.m * bgvN κ) =>
+  have hrows : (bgvCircMod κ).m = 1 + bgvWQ κ := bgvCircParams_rows κ
+  let M := List.ofFn fun i : Fin ((bgvCircMod κ).m * bgvN κ) =>
     List.ofFn fun j : Fin (1 * bgvN κ) => (Cslib.Crypto.expandModuleMatrix pair.1 i j).val
-  let b := List.ofFn fun c : Fin ((bgvCircParams κ).toModule.m * bgvN κ) =>
+  let b := List.ofFn fun c : Fin ((bgvCircMod κ).m * bgvN κ) =>
     (Cslib.Crypto.flattenPolyVec pair.2 c).val
   obtain ⟨henc, hM_get, hb_get⟩ :=
-    encodeSample_rank1_unpack (m := (bgvCircParams κ).toModule.m) (N := bgvN κ)
-      (q := (bgvCircParams κ).toModule.q) hNpos pair
+    encodeSample_rank1_unpack (m := (bgvCircMod κ).m) (N := bgvN κ)
+      (q := (bgvCircMod κ).q) hNpos pair
   rw [Machine.run_andThenLin, run_prependWordMachine _ _ (length_circSample_le κ pair), PMF.pure_bind]
   have hcat : frame (encUnary κ) ++ Cslib.Crypto.ModuleLWE.encodeSample pair = encPrepIn (κ, (M, b)) :=
     congrArg (frame (encUnary κ) ++ ·) henc
@@ -2033,7 +2033,7 @@ theorem run_prep1_sample (κ : ℕ) (pair : ModuleLWE.Pair (bgvCircParams κ).to
     simp only [Nat.zero_mul, zero_add] at hm
     change (M.getD i []).getD 0 0 = _ at hm
     rw [hm]
-    exact hproj_val (pair.1 ⟨0, by rw [hrows]; omega⟩ ⟨0, by simp [bgvCircParams, CircularQuadRLWE.Params.toModule]⟩ ⟨i, hiN⟩)
+    exact hproj_val (pair.1 ⟨0, by rw [hrows]; omega⟩ ⟨0, by simp [bgvCircMod]⟩ ⟨i, hiN⟩)
   have hb0_eq : modList (bgvQ κ) ((List.range (bgvN κ)).map fun i => b.getD i 0) =
       listOfPoly pe.1.b := by
     apply List.ext_getElem (by simp [modList])
@@ -2254,7 +2254,7 @@ noncomputable def bgvTail (κ : ℕ) (b : Bool) (A : Machine 2) : Machine 0 :=
     (bgvQTime b κ) (bgvAnsLen κ)).andThenLin
   (outputMachine (bgvPairBound κ))
 
-/-- Distinguisher `B₁(κ, b, A)` against `CircularQuadRLWE.Game (bgvCircParams κ)`. -/
+/-- Distinguisher `B₁(κ, b, A)` against `GeneralCircularRLWE.Game (bgvCircParams κ)`. -/
 noncomputable def bgvDist1 (κ : ℕ) (b : Bool) (A : Machine 2) : Machine 0 :=
   ((prependWordMachine (frame (encUnary κ)) (circSampleMaxLen κ)).andThenLin (prep1Machine κ)).andThenLin
     (bgvTail κ b A)
@@ -2294,7 +2294,7 @@ private theorem run_tail_session (κ : ℕ) (b : Bool) (A : Machine 2) (hT : A.t
 
 /-- Hybrid acceptance probabilities (`H0`, `H1`, `H2`). -/
 noncomputable def bgvH0 (κ : ℕ) (b : Bool) (A : Machine 2) : ℝ :=
-  (((CircularQuadRLWE.sampleLaw (bgvCircParams κ)).bind fun pair =>
+  (((GeneralCircularRLWE.singleSampleLaw (bgvCircComp κ) (bgvCircShift κ)).bind fun pair =>
       let pe := extractPkEvk κ pair
       (encBaseLaw κ pe.1).bind fun base =>
         (A.runWith (bgvDetOracle κ b) (bgvPub κ pe.1 pe.2) ⟨pe.1, pe.2, false, base⟩).map Prod.fst)
@@ -2319,13 +2319,14 @@ theorem bgvH2_eq (κ : ℕ) (A : Machine 2) : bgvH2 κ true A = bgvH2 κ false A
   rw [← runWith_bgvDrawEarly, ← runWith_bgvDrawEarly, bgvLiveOracle_uniform_indep]
 
 theorem acceptProb_bgvDist1_real (κ : ℕ) (b : Bool) (A : Machine 2) (hT : A.time ≤ 2 ^ κ) :
-    (bgvDist1 κ b A).acceptProb (CircularQuadRLWE.realLaw (bgvCircParams κ)) = bgvH0 κ b A := by
+    (bgvDist1 κ b A).acceptProb (GeneralCircularRLWE.realLaw (bgvCircParams κ)) = bgvH0 κ b A := by
   unfold bgvDist1 bgvH0
   rw [Machine.acceptProb_andThenLin
     ((prependWordMachine (frame (encUnary κ)) (circSampleMaxLen κ)).andThenLin (prep1Machine κ))
     (bgvTail κ b A)]
   unfold Machine.acceptProb
-  rw [CircularQuadRLWE.realLaw_eq (bgvCircParams κ), PMF.bind_map, PMF.bind_bind]
+  rw [bgvCircParams, GeneralCircularRLWE.realLaw_single (bgvCircComp κ) (bgvCircShift κ),
+    PMF.bind_map, PMF.bind_bind]
   refine congrArg (fun μ : PMF Bits => (μ [true]).toReal) ?_
   apply PMF.bind_congr_on_support; intro pair _
   dsimp only [Function.comp_apply]
@@ -2334,13 +2335,14 @@ theorem acceptProb_bgvDist1_real (κ : ℕ) (b : Bool) (A : Machine 2) (hT : A.t
   exact run_tail_session κ b A hT _
 
 theorem acceptProb_bgvDist1_ideal (κ : ℕ) (b : Bool) (A : Machine 2) (hT : A.time ≤ 2 ^ κ) :
-    (bgvDist1 κ b A).acceptProb (CircularQuadRLWE.idealLaw (bgvCircParams κ)) = bgvH1 κ b A := by
+    (bgvDist1 κ b A).acceptProb (GeneralCircularRLWE.idealLaw (bgvCircParams κ)) = bgvH1 κ b A := by
   unfold bgvDist1 bgvH1
   rw [Machine.acceptProb_andThenLin
     ((prependWordMachine (frame (encUnary κ)) (circSampleMaxLen κ)).andThenLin (prep1Machine κ))
     (bgvTail κ b A)]
   unfold Machine.acceptProb
-  rw [CircularQuadRLWE.idealLaw_eq (bgvCircParams κ), ModuleLWE.idealLaw_eq (bgvCircParams κ).toModule,
+  rw [bgvCircParams, GeneralCircularRLWE.idealLaw_single (bgvCircComp κ) (bgvCircShift κ),
+    ModuleLWE.idealLaw_eq (bgvCircMod κ),
     ← extractPkEvk_uniform κ, PMF.bind_map, PMF.bind_map, PMF.bind_bind]
   refine congrArg (fun μ : PMF Bits => (μ [true]).toReal) ?_
   apply PMF.bind_congr_on_support; intro pair _
@@ -2825,9 +2827,9 @@ private theorem sq_four_add (a b c d : ℝ) :
     sq_nonneg (b - c), sq_nonneg (b - d), sq_nonneg (c - d)]
 
 /-- **Exponential IND-CPA security of leveled RNS-BGV** (`growth(2 ^ κ)`) from
-`CircularQuadRLWE` (`growth(2 ^ (32 * κ))`) and `RingLWE` (`growth(2 ^ (32 * κ))`). -/
+`GeneralCircularRLWE` (`growth(2 ^ (32 * κ))`) and `RingLWE` (`growth(2 ^ (32 * κ))`). -/
 theorem bgv_indcpa
-    (hCirc : Hard (fun κ => (CircularQuadRLWE.Game (bgvCircParams κ)).problem)
+    (hCirc : Hard (fun κ => (GeneralCircularRLWE.Game (bgvCircParams κ)).problem)
       { c := 32, d := 1, e := 0, c_pos := by decide, growing := Or.inl (by decide) })
     (hEnc : Hard (fun κ => (RingLWE.Game (bgvEncParams κ)).problem)
       { c := 32, d := 1, e := 0, c_pos := by decide, growing := Or.inl (by decide) })
@@ -2904,15 +2906,15 @@ theorem bgv_indcpa
     have hE_T := hE (bgvDist2 κ true A)
     have hE_F := hE (bgvDist2 κ false A)
     rw [h31] at hC_T hC_F hE_T hE_F
-    have hgC_T : ((CircularQuadRLWE.Game (bgvCircParams κ)).problem).gain (bgvDist1 κ true A) =
+    have hgC_T : ((GeneralCircularRLWE.Game (bgvCircParams κ)).problem).gain (bgvDist1 κ true A) =
         (bgvH0 κ true A - bgvH1 κ true A) ^ 2 := by
-      change ((bgvDist1 κ true A).acceptProb (CircularQuadRLWE.realLaw (bgvCircParams κ)) -
-        (bgvDist1 κ true A).acceptProb (CircularQuadRLWE.idealLaw (bgvCircParams κ))) ^ 2 = _
+      change ((bgvDist1 κ true A).acceptProb (GeneralCircularRLWE.realLaw (bgvCircParams κ)) -
+        (bgvDist1 κ true A).acceptProb (GeneralCircularRLWE.idealLaw (bgvCircParams κ))) ^ 2 = _
       rw [acceptProb_bgvDist1_real κ true A hT, acceptProb_bgvDist1_ideal κ true A hT]
-    have hgC_F : ((CircularQuadRLWE.Game (bgvCircParams κ)).problem).gain (bgvDist1 κ false A) =
+    have hgC_F : ((GeneralCircularRLWE.Game (bgvCircParams κ)).problem).gain (bgvDist1 κ false A) =
         (bgvH0 κ false A - bgvH1 κ false A) ^ 2 := by
-      change ((bgvDist1 κ false A).acceptProb (CircularQuadRLWE.realLaw (bgvCircParams κ)) -
-        (bgvDist1 κ false A).acceptProb (CircularQuadRLWE.idealLaw (bgvCircParams κ))) ^ 2 = _
+      change ((bgvDist1 κ false A).acceptProb (GeneralCircularRLWE.realLaw (bgvCircParams κ)) -
+        (bgvDist1 κ false A).acceptProb (GeneralCircularRLWE.idealLaw (bgvCircParams κ))) ^ 2 = _
       rw [acceptProb_bgvDist1_real κ false A hT, acceptProb_bgvDist1_ideal κ false A hT]
     have hgE_T : ((RingLWE.Game (bgvEncParams κ)).problem).gain (bgvDist2 κ true A) =
         (bgvH1 κ true A - bgvH2 κ true A) ^ 2 := by

@@ -35,7 +35,7 @@ private theorem tfhe_cost_of (a : SecretKeyFHE.Alg) (qcost : ℕ → Fin 0 × Li
 /-- Complete, closed `sigaba submission` of bootstrapped CGGI TFHE:
 1. Exact homomorphic `NAND` evaluation (`Pr[EvalError] = 0 ≤ 1 / 2^κ`).
 2. Exponential IND-CPA security (`growth(2 ^ κ)`) with `κ` encryption oracle queries from
-   `CircularRGSW`.
+   `GeneralCircularRLWE`.
 3. Tight polynomial executed cost rates for `KeyGen`, `Enc`, `Eval`, and `Dec`. -/
 sigaba submission Tfhe : TfheFHE where
   SK := TfheSK κ
@@ -55,7 +55,7 @@ sigaba submission Tfhe : TfheFHE where
       exact tfhe_correct I
     IndCPASecure := by
       intro hdeps I _
-      have hCirc : Hard (fun κ => (CircularRGSW.Game (tfheCircParams κ)).problem)
+      have hCirc : Hard (fun κ => (GeneralCircularRLWE.Game (tfheCircParams κ)).problem)
           (TfheFHE.strength.CircTFHE ()) := by
         have h := hdeps _ (List.Mem.head _)
         simpa [Premise.Holds, TfheFHE.registry, Registry.of, TfheFHE.assumptions,

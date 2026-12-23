@@ -97,7 +97,7 @@ def kgKskEs (κ : ℕ) (coins : List Bool) : List ℕ :=
   let eBits := (coins.drop off).take (kskRows * (2 * η))
   sampleCbdList kskRows η (tfheQ κ) eBits
 
-/-- Compute the `bkRows` bootstrapping-key `B_bk` rows matching `CircularRGSW.bkShift`. -/
+/-- Compute the `bkRows` bootstrapping-key `B_bk` rows matching `tfheBkShift`. -/
 def kgBkBRows (κ : ℕ) (sBits SBits : List Bool) (aRows eRows : List (List ℕ)) : List (List ℕ) :=
   let n := tfheN κ
   let N := tfheRingN κ
@@ -124,7 +124,7 @@ def kgBkBRows (κ : ℕ) (sBits SBits : List Bool) (aRows eRows : List (List ℕ
         List.replicate N 0
     polyAddList N Q base shift
 
-/-- Compute the `kskRows` key-switching `B_ksk` scalars matching `CircularRGSW.lweShift`. -/
+/-- Compute the `kskRows` key-switching `B_ksk` scalars matching `tfheLweShift`. -/
 def kgKskBs (κ : ℕ) (sBits SBits : List Bool) (kskA : List (List ℕ)) (kskE : List ℕ) : List ℕ :=
   let n := tfheN κ
   let N := tfheRingN κ

@@ -76,12 +76,12 @@ theorem exists_of_redPoly_eq {q N : ℕ} [NeZero q] {p r : Negacyclic ℤ N}
   rw [Negacyclic.coeffs_sub, intCast_mul_coeffs, Negacyclic.coeffs_ofCoeffs]
   exact (Int.mul_ediv_cancel' (hdvd i)).symm
 
-/-- Bridge between `CircularQuadRLWE.negacyclicMul` and `Negacyclic` multiplication. -/
+/-- Bridge between `MxxFHEPrimitive.negacyclicMul` and `Negacyclic` multiplication. -/
 theorem negacyclicMul_eq_coeffs {N q : ℕ} [NeZero q] (a b : Fin N → ZMod q) :
-    CircularQuadRLWE.negacyclicMul a b = (Negacyclic.ofCoeffs a * Negacyclic.ofCoeffs b).coeffs := by
+    MxxFHEPrimitive.negacyclicMul a b = (Negacyclic.ofCoeffs a * Negacyclic.ofCoeffs b).coeffs := by
   funext k
   rw [Negacyclic.coeffs_mul]
-  simp only [CircularQuadRLWE.negacyclicMul, Cslib.negacyclicMul, Matrix.mulVec, dotProduct,
+  simp only [MxxFHEPrimitive.negacyclicMul, Cslib.negacyclicMul, Matrix.mulVec, dotProduct,
     Cslib.rotMatrix, Matrix.of_apply, Negacyclic.coeffs_ofCoeffs]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun j _ => ?_

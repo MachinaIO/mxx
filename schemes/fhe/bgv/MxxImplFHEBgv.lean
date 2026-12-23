@@ -32,7 +32,7 @@ private theorem bgv_cost_of (a : PublicKeyFHE.Alg) (qcost : ℕ → Fin 0 × Lis
 
 /-- Complete, closed `sigaba submission` of leveled RNS-BGV:
 1. Exact homomorphic evaluation of `{add, sub, mul}` over `R_3` (`Pr[EvalError] = 0 ≤ 0`).
-2. Exponential IND-CPA security (`growth(2 ^ κ)`) from `CircularQuadRLWE` + `RingLWE`.
+2. Exponential IND-CPA security (`growth(2 ^ κ)`) from `GeneralCircularRLWE` + `RingLWE`.
 3. Tight polynomial executed cost rates for `KeyGen`, `Enc`, `Eval`, and `Dec`. -/
 sigaba submission Bgv : BgvFHE where
   PK := BgvPK κ
@@ -53,7 +53,7 @@ sigaba submission Bgv : BgvFHE where
       exact bgv_correct I
     IndCPASecure := by
       intro hdeps I _
-      have hCirc : Hard (fun κ => (CircularQuadRLWE.Game (bgvCircParams κ)).problem)
+      have hCirc : Hard (fun κ => (GeneralCircularRLWE.Game (bgvCircParams κ)).problem)
           (BgvFHE.strength.CircRLWE ()) := by
         have h := hdeps _ (List.Mem.head _)
         simpa [Premise.Holds, BgvFHE.registry, Registry.of, BgvFHE.assumptions,

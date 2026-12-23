@@ -8,15 +8,15 @@ import MxxImplFHETfhe.SecurityCommon
 Proves `SecretKeyFHE.IndCPASecure` at `qEnc = tfheEncQueries` (`κ`) and `growth(2 ^ κ)` for
 `tfheImpl` from the single standard-model assumption registered in `MxxFHEPrimitive.TfheFHE`:
 
-- `CircTFHE`: `CircularRGSW.Game (tfheCircParams κ)` at `growth(2 ^ (32 * κ))`.
+- `CircTFHE`: `GeneralCircularRLWE.Game (tfheCircParams κ)` at `growth(2 ^ (32 * κ))`.
 
 The reduction has zero statistical loss across one hybrid:
-- **Hybrid 0** (real IND-CPA): `(evk, bases[0..κ]) ← extractTfhe (CircularRGSW.sampleLaw)`.
+- **Hybrid 0** (real IND-CPA): `(evk, bases[0..κ]) ← extractTfhe (GeneralCircularRLWE.pairSampleLaw ...)`.
 - **Hybrid 1** (`CircTFHE` ideal): `(evk, bases[0..κ]) ← Uniform` (`Adv = 0` identically,
   because `bases[κ]` is an independent uniform LWE mask shifted once by `maskCT`).
 
 The distinguisher `tfheDist κ b A` composes `prependWordMachine`, a deterministic
-`PolyDetMachine` preprocessor unpacking `CircularRGSW.encodeJoint`, `LatticeIR.inlineOracleClip`
+`PolyDetMachine` preprocessor unpacking `GeneralCircularRLWE.encodePair`, `LatticeIR.inlineOracleClip`
 with query-length-guarded routines (`EncO` at `qMax = 1`, `Challenge` at `qMax = 6`), and
 `SigabaNeo.Inline.outputMachine`, paying total cost `≤ 2 ^ (4 * κ) * A.cost` eventually.
 -/
@@ -1134,9 +1134,9 @@ theorem tfheIndCPA_run_eq (κ : ℕ) (b : Bool) (A : Machine 3) (I : OracleImpl 
   apply PMF.bind_congr_on_support; intro o _
   cases o.2.cont <;> rfl
 
-/-- Hybrid acceptance probabilities (`H0`: real `CircularRGSW`, `H1`: uniform `(evk, bases)`). -/
+/-- Hybrid acceptance probabilities (`H0`: real `GeneralCircularRLWE`, `H1`: uniform `(evk, bases)`). -/
 noncomputable def tfheH0 (κ : ℕ) (b : Bool) (A : Machine 3) : ℝ :=
-  (((CircularRGSW.sampleLaw (tfheCircParams κ)).bind fun pair =>
+  (((GeneralCircularRLWE.pairSampleLaw (tfheBkComp κ) (tfheLweComp κ) (tfheBkShift κ) (tfheLweShift κ)).bind fun pair =>
       let eb := extractTfhe κ pair
       (A.runWith (tfheDetOracle κ b) (tfhePub κ eb.1) ⟨eb.1, 0, false, eb.2⟩).map Prod.fst)
     [true]).toReal
@@ -1191,7 +1191,7 @@ theorem tfheIndCPA_guessProb (κ : ℕ) (b : Bool) (A : Machine 3) (I : OracleIm
       ((keyGenLaw κ).bind fun p =>
         ((A.runWith (tfheLiveOracle κ (encBaseLaw κ p.1) b) (tfhePub κ p.2) (0, false, false)).map Prod.fst).map
           (fun out => out == [true])) =
-      ((CircularRGSW.sampleLaw (tfheCircParams κ)).bind fun pair =>
+      ((GeneralCircularRLWE.pairSampleLaw (tfheBkComp κ) (tfheLweComp κ) (tfheBkShift κ) (tfheLweShift κ)).bind fun pair =>
         let eb := extractTfhe κ pair
         (A.runWith (tfheDetOracle κ b) (tfhePub κ eb.1) ⟨eb.1, 0, false, eb.2⟩).map Prod.fst).map
         (fun out => out == [true]) := by
@@ -2116,7 +2116,7 @@ theorem tfhe_handles (κ : ℕ) (b : Bool) (A : Machine 3) :
       · simp only [h1, h2, ↓reduceIte, PMF.mem_support_pure_iff] at hr; subst hr
         exact ⟨hs, Nat.zero_le _⟩
 
-/-! ## 4. Deterministic preprocessor (`CircularRGSW.encodeJoint` → `encTfheSession`) -/
+/-! ## 4. Deterministic preprocessor (`GeneralCircularRLWE.encodePair` → `encTfheSession`) -/
 
 /-- Unpack `ModuleLWE.encodeSample` at `rank = 1`, degree `N`. -/
 private theorem encodeSample_rank1_unpack {m N q : ℕ} [NeZero q] (hN : 0 < N)
@@ -2244,7 +2244,7 @@ private theorem length_encodeSample_le {m rank N w : ℕ}
   rw [length_encPair]
   exact Nat.add_le_add (Nat.add_le_add_right (Nat.mul_le_mul_left 2 hM) 1) hb
 
-/-- Polynomial upper bound on `CircularRGSW.encodeJoint (tfheCircParams κ)` bit length. -/
+/-- Polynomial upper bound on `GeneralCircularRLWE.encodePair` bit length. -/
 def circTfheMaxLen (κ : ℕ) : ℕ :=
   let n := tfheN κ
   let N := tfheRingN κ
@@ -2256,25 +2256,25 @@ def circTfheMaxLen (κ : ℕ) : ℕ :=
   (2 * bkMax + 1) + (2 * lweMax + 1)
 
 theorem length_encodeJoint_le (κ : ℕ)
-    (pair : ModuleLWE.Pair (tfheCircParams κ).bkModule × ModuleLWE.Pair (tfheCircParams κ).lweModule) :
-    (CircularRGSW.encodeJoint (tfheCircParams κ) pair).length ≤ circTfheMaxLen κ := by
-  unfold CircularRGSW.encodeJoint circTfheMaxLen
+    (pair : ModuleLWE.Pair (tfheBkMod κ) × ModuleLWE.Pair (tfheLweMod κ)) :
+    (GeneralCircularRLWE.encodePair (tfheBkComp κ) (tfheLweComp κ) pair).length ≤ circTfheMaxLen κ := by
+  unfold GeneralCircularRLWE.encodePair circTfheMaxLen
   change (frame (Cslib.Crypto.ModuleLWE.encodeSample pair.1) ++
     (frame (Cslib.Crypto.ModuleLWE.encodeSample pair.2) ++ [])).length ≤ _
   rw [List.append_nil, List.length_append, length_frame_word, length_frame_word]
   have h1 : (Cslib.Crypto.ModuleLWE.encodeSample pair.1).length ≤
       2 * ((tfheN κ * (2 * tfheW κ)) * tfheRingN κ * (2 * (1 * tfheRingN κ * (2 * tfheW κ + 1)) + 1)) + 1 +
         (tfheN κ * (2 * tfheW κ)) * tfheRingN κ * (2 * tfheW κ + 1) :=
-    (length_encodeSample_le (m := (tfheCircParams κ).bkModule.m) (rank := 1)
+    (length_encodeSample_le (m := (tfheBkMod κ).m) (rank := 1)
       (N := tfheRingN κ) (w := tfheW κ) pair.1).trans (le_of_eq (by
-        have hbk : (tfheCircParams κ).bkModule.m = tfheN κ * (2 * tfheW κ) := tfheCircParams_bkRows κ
+        have hbk : (tfheBkMod κ).m = tfheN κ * (2 * tfheW κ) := tfheCircParams_bkRows κ
         rw [hbk]))
   have h2 : (Cslib.Crypto.ModuleLWE.encodeSample pair.2).length ≤
       2 * ((tfheRingN κ * tfheW κ + (tfheEncQueries κ + 1)) * 1 * (2 * (tfheN κ * 1 * (2 * tfheW κ + 1)) + 1)) + 1 +
         (tfheRingN κ * tfheW κ + (tfheEncQueries κ + 1)) * 1 * (2 * tfheW κ + 1) :=
-    (length_encodeSample_le (m := (tfheCircParams κ).lweModule.m) (rank := tfheN κ)
+    (length_encodeSample_le (m := (tfheLweMod κ).m) (rank := tfheN κ)
       (N := 1) (w := tfheW κ) pair.2).trans (le_of_eq (by
-        have hlwe : (tfheCircParams κ).lweModule.m = tfheRingN κ * tfheW κ + (tfheEncQueries κ + 1) :=
+        have hlwe : (tfheLweMod κ).m = tfheRingN κ * tfheW κ + (tfheEncQueries κ + 1) :=
           tfheCircParams_lweTotalRows κ
         rw [hlwe]))
   dsimp only
@@ -2609,33 +2609,33 @@ private theorem prepFn_eq_session (κ : ℕ) (evk : TfheEvk κ)
   unfold prepFn
   exact hprep_eq hbkA_eq hbkB_eq hkskA_eq hkskB_eq hbases_eq
 
-/-- Running `prependWordMachine` then `prepMachine` on `CircularRGSW.encodeJoint pair` yields
+/-- Running `prependWordMachine` then `prepMachine` on `GeneralCircularRLWE.encodePair` yields
 `PMF.pure (encTfheSession κ ⟨eb.1, 0, false, eb.2⟩)` deterministically. -/
 theorem run_prep_sample (κ : ℕ)
-    (pair : ModuleLWE.Pair (tfheCircParams κ).bkModule × ModuleLWE.Pair (tfheCircParams κ).lweModule) :
+    (pair : ModuleLWE.Pair (tfheBkMod κ) × ModuleLWE.Pair (tfheLweMod κ)) :
     let eb := extractTfhe κ pair
     ((prependWordMachine (frame (encUnary κ)) (circTfheMaxLen κ)).andThenLin
-      (prepMachine κ)).run (CircularRGSW.encodeJoint (tfheCircParams κ) pair) =
+      (prepMachine κ)).run (GeneralCircularRLWE.encodePair (tfheBkComp κ) (tfheLweComp κ) pair) =
     PMF.pure (encTfheSession κ ⟨eb.1, 0, false, eb.2⟩) := by
   intro eb
   have hNpos : 0 < tfheRingN κ := by unfold tfheRingN; positivity
-  have hbkRows : (tfheCircParams κ).bkModule.m = tfheN κ * (2 * tfheW κ) := tfheCircParams_bkRows κ
-  have hlweRows : (tfheCircParams κ).lweModule.m = tfheRingN κ * tfheW κ + (tfheEncQueries κ + 1) :=
+  have hbkRows : (tfheBkMod κ).m = tfheN κ * (2 * tfheW κ) := tfheCircParams_bkRows κ
+  have hlweRows : (tfheLweMod κ).m = tfheRingN κ * tfheW κ + (tfheEncQueries κ + 1) :=
     tfheCircParams_lweTotalRows κ
   obtain ⟨Mbk, bbk, henc1, hMbk, hbbk⟩ := encodeSample_rank1_unpack
-    (m := (tfheCircParams κ).bkModule.m) (N := (tfheCircParams κ).bkModule.N)
-    (q := (tfheCircParams κ).bkModule.q) hNpos pair.1
+    (m := (tfheBkMod κ).m) (N := (tfheBkMod κ).N)
+    (q := (tfheBkMod κ).q) hNpos pair.1
   obtain ⟨Mlwe, blwe, henc2, hMlwe, hblwe⟩ := encodeSample_deg1_unpack
-    (m := (tfheCircParams κ).lweModule.m) (n := (tfheCircParams κ).lweModule.rank)
-    (q := (tfheCircParams κ).lweModule.q) pair.2
+    (m := (tfheLweMod κ).m) (n := (tfheLweMod κ).rank)
+    (q := (tfheLweMod κ).q) pair.2
   rw [Machine.run_andThenLin, run_prependWordMachine _ _ (length_encodeJoint_le κ pair), PMF.pure_bind]
-  have hcat : frame (encUnary κ) ++ CircularRGSW.encodeJoint (tfheCircParams κ) pair =
+  have hcat : frame (encUnary κ) ++ GeneralCircularRLWE.encodePair (tfheBkComp κ) (tfheLweComp κ) pair =
       encPrepIn (κ, ((Mbk, bbk), ((Mlwe, blwe), []))) := by
     have hencPrep : ∀ (k : ℕ) (p1 p2 : SampleEnc),
         encPrepIn (k, (p1, (p2, []))) =
           frame (encUnary k) ++ (frame (encSampleEnc p1) ++ (frame (encSampleEnc p2) ++ [])) :=
       fun _ _ _ => rfl
-    rw [CircularRGSW.encodeJoint, encodeTuple_two, hencPrep]
+    rw [GeneralCircularRLWE.encodePair, encodeTuple_two, hencPrep]
     exact congrArg (frame (encUnary κ) ++ ·)
       (congrArg₂ (fun u v => frame u ++ (frame v ++ [])) henc1 henc2)
   rw [hcat]
@@ -2664,7 +2664,7 @@ noncomputable def tfheTail (κ : ℕ) (b : Bool) (A : Machine 3) : Machine 0 :=
     (tfheQTime b κ) (tfheAnsLen κ)).andThenLin
   (outputMachine (tfhePairBound κ))
 
-/-- Distinguisher `B(κ, b, A)` against `CircularRGSW.Game (tfheCircParams κ)`. -/
+/-- Distinguisher `B(κ, b, A)` against `GeneralCircularRLWE.Game (tfheCircParams κ)`. -/
 noncomputable def tfheDist (κ : ℕ) (b : Bool) (A : Machine 3) : Machine 0 :=
   ((prependWordMachine (frame (encUnary κ)) (circTfheMaxLen κ)).andThenLin (prepMachine κ)).andThenLin
     (tfheTail κ b A)
@@ -2698,13 +2698,14 @@ private theorem run_tail_session (κ : ℕ) (b : Bool) (A : Machine 3) (hT : A.t
   exact run_outputMachine r.1 (encTfheSession κ r.2) hpair_le
 
 theorem acceptProb_tfheDist_real (κ : ℕ) (b : Bool) (A : Machine 3) (hT : A.time ≤ 2 ^ κ) :
-    (tfheDist κ b A).acceptProb (CircularRGSW.realLaw (tfheCircParams κ)) = tfheH0 κ b A := by
+    (tfheDist κ b A).acceptProb (GeneralCircularRLWE.realLaw (tfheCircParams κ)) = tfheH0 κ b A := by
   unfold tfheDist tfheH0
   rw [Machine.acceptProb_andThenLin
     ((prependWordMachine (frame (encUnary κ)) (circTfheMaxLen κ)).andThenLin (prepMachine κ))
     (tfheTail κ b A)]
   unfold Machine.acceptProb
-  rw [CircularRGSW.realLaw_eq (tfheCircParams κ), PMF.bind_map, PMF.bind_bind]
+  rw [tfheCircParams, GeneralCircularRLWE.realLaw_pair (tfheBkComp κ) (tfheLweComp κ) (tfheBkShift κ) (tfheLweShift κ),
+    PMF.bind_map, PMF.bind_bind]
   refine congrArg (fun μ : PMF Bits => (μ [true]).toReal) ?_
   apply PMF.bind_congr_on_support; intro pair _
   dsimp only [Function.comp_apply]
@@ -2712,7 +2713,7 @@ theorem acceptProb_tfheDist_real (κ : ℕ) (b : Bool) (A : Machine 3) (hT : A.t
   exact run_tail_session κ b A hT _ (Nat.zero_le _)
 
 theorem acceptProb_tfheDist_ideal (κ : ℕ) (b : Bool) (A : Machine 3) (hT : A.time ≤ 2 ^ κ) :
-    (tfheDist κ b A).acceptProb (CircularRGSW.idealLaw (tfheCircParams κ)) = tfheH1 κ b A := by
+    (tfheDist κ b A).acceptProb (GeneralCircularRLWE.idealLaw (tfheCircParams κ)) = tfheH1 κ b A := by
   unfold tfheDist tfheH1
   rw [Machine.acceptProb_andThenLin
     ((prependWordMachine (frame (encUnary κ)) (circTfheMaxLen κ)).andThenLin (prepMachine κ))
@@ -3086,9 +3087,9 @@ private theorem sq_two_add (a b : ℝ) : (a + b) ^ 2 ≤ 2 * (a ^ 2 + b ^ 2) := 
   nlinarith [sq_nonneg (a - b)]
 
 /-- **Exponential IND-CPA security of bootstrapped CGGI TFHE** (`growth(2 ^ κ)`,
-`qEnc = tfheEncQueries`) from `CircularRGSW.Game (tfheCircParams κ)` (`growth(2 ^ (32 * κ))`). -/
+`qEnc = tfheEncQueries`) from `GeneralCircularRLWE.Game (tfheCircParams κ)` (`growth(2 ^ (32 * κ))`). -/
 theorem tfhe_indcpa
-    (hCirc : Hard (fun κ => (CircularRGSW.Game (tfheCircParams κ)).problem)
+    (hCirc : Hard (fun κ => (GeneralCircularRLWE.Game (tfheCircParams κ)).problem)
       { c := 32, d := 1, e := 0, c_pos := by decide, growing := Or.inl (by decide) })
     (I : ℕ → OracleImpl Oracle.none.ops) :
     DecisionHard (1 + Oracle.none.ops + 2)
@@ -3156,15 +3157,15 @@ theorem tfhe_indcpa
     have hC_T := hC (tfheDist κ true A)
     have hC_F := hC (tfheDist κ false A)
     rw [h31] at hC_T hC_F
-    have hgC_T : ((CircularRGSW.Game (tfheCircParams κ)).problem).gain (tfheDist κ true A) =
+    have hgC_T : ((GeneralCircularRLWE.Game (tfheCircParams κ)).problem).gain (tfheDist κ true A) =
         (tfheH0 κ true A - tfheH1 κ true A) ^ 2 := by
-      change ((tfheDist κ true A).acceptProb (CircularRGSW.realLaw (tfheCircParams κ)) -
-        (tfheDist κ true A).acceptProb (CircularRGSW.idealLaw (tfheCircParams κ))) ^ 2 = _
+      change ((tfheDist κ true A).acceptProb (GeneralCircularRLWE.realLaw (tfheCircParams κ)) -
+        (tfheDist κ true A).acceptProb (GeneralCircularRLWE.idealLaw (tfheCircParams κ))) ^ 2 = _
       rw [acceptProb_tfheDist_real κ true A hT, acceptProb_tfheDist_ideal κ true A hT]
-    have hgC_F : ((CircularRGSW.Game (tfheCircParams κ)).problem).gain (tfheDist κ false A) =
+    have hgC_F : ((GeneralCircularRLWE.Game (tfheCircParams κ)).problem).gain (tfheDist κ false A) =
         (tfheH0 κ false A - tfheH1 κ false A) ^ 2 := by
-      change ((tfheDist κ false A).acceptProb (CircularRGSW.realLaw (tfheCircParams κ)) -
-        (tfheDist κ false A).acceptProb (CircularRGSW.idealLaw (tfheCircParams κ))) ^ 2 = _
+      change ((tfheDist κ false A).acceptProb (GeneralCircularRLWE.realLaw (tfheCircParams κ)) -
+        (tfheDist κ false A).acceptProb (GeneralCircularRLWE.idealLaw (tfheCircParams κ))) ^ 2 = _
       rw [acceptProb_tfheDist_real κ false A hT, acceptProb_tfheDist_ideal κ false A hT]
     rw [hgC_T] at hC_T; rw [hgC_F] at hC_F
     have hgain_le_sum : advGain (tfheIndCPAProg κ) (bits (unary κ)) (Ext.of Oracle.none (I κ)) A ≤

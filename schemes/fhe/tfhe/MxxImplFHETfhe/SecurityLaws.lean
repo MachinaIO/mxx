@@ -4,15 +4,15 @@ import MxxImplFHETfhe.Machines
 # Exact Distribution Equivalences for TFHE IND-CPA (`MxxImplFHETfhe.SecurityLaws`)
 
 Establishes the exact PMF identities driving the zero-loss 1-hybrid IND-CPA reduction
-for bootstrapped CGGI TFHE from `CircularRGSW.Game (tfheCircParams κ)`:
+for bootstrapped CGGI TFHE from `GeneralCircularRLWE.Game (tfheCircParams κ)`:
 
 1. `tfheImpl_run_keyGen_eq`: `tfheImpl.KeyGen` has the exact law `(keyGenLaw κ).map fun p => [bits p.1, bits p.2]`.
 2. `tfheImpl_run_enc_eq_mask`: `tfheImpl.Enc sk μ` equals drawing `base ← encBaseLaw κ sk` and
    applying `maskCT κ base μ`.
 3. `keyGen_encBases_eq_circTfhe`: jointly drawing `(sk, evk) ← keyGenLaw κ` together with
    `κ + 1` independent encryption masks `base_0, ..., base_κ ← encBaseLaw κ sk` has the exact
-   distribution `(CircularRGSW.sampleLaw (tfheCircParams κ)).map (extractTfhe κ)`.
-4. `extractTfhe_uniform` & `idealLaw_eq`: the ideal `CircularRGSW` sample pushes forward
+   distribution `(GeneralCircularRLWE.pairSampleLaw (tfheBkComp κ) (tfheLweComp κ) (tfheBkShift κ) (tfheLweShift κ)).map (extractTfhe κ)`.
+4. `extractTfhe_uniform` & `idealLaw_eq`: the ideal `GeneralCircularRLWE` sample pushes forward
    bijectively to the exact uniform distribution on `TfheEvk κ × (Fin (κ + 1) → TfheCT κ)`.
 5. `uniform_maskCT`: shifting a uniform `TfheCT κ` by `maskCT κ · μ` preserves uniformity
    identically, giving exact zero advantage in Hybrid 1.
@@ -168,29 +168,29 @@ private theorem sampleList_length_mem {α : Type} {d : PMF α} {n : ℕ} {l : Li
     obtain ⟨x, _, l', hl', rfl⟩ := hl
     simp [ih hl']
 
-/-! ## 2. `CircularRGSW` parameter shapes and bijective extraction -/
+/-! ## 2. `GeneralCircularRLWE` parameter shapes and bijective extraction -/
 
 theorem tfheCircParams_bkRows (κ : ℕ) :
-    (tfheCircParams κ).bkRows = tfheN κ * (2 * tfheW κ) := by
-  simp [CircularRGSW.Params.bkRows, tfheCircParams, tfheGadget]
+    tfheBkRows κ = tfheN κ * (2 * tfheW κ) := by
+  simp [tfheBkRows, tfheGadget]
 
 theorem tfheCircParams_lweTotalRows (κ : ℕ) :
-    (tfheCircParams κ).lweTotalRows = tfheRingN κ * tfheW κ + (tfheEncQueries κ + 1) := by
-  simp [CircularRGSW.Params.lweTotalRows, tfheCircParams, tfheGadget]
+    tfheLweTotalRows κ = tfheRingN κ * tfheW κ + (tfheEncQueries κ + 1) := by
+  simp [tfheLweTotalRows, tfheGadget]
 
-/-- Extract `(evk, baseSamples[0..κ])` from a `CircularRGSW` joint sample `(bk, lwe)`. -/
+/-- Extract `(evk, baseSamples[0..κ])` from a `GeneralCircularRLWE` 2-component sample `(bk, lwe)`. -/
 def extractTfhe (κ : ℕ)
-    (pair : ModuleLWE.Pair (tfheCircParams κ).bkModule × ModuleLWE.Pair (tfheCircParams κ).lweModule) :
+    (pair : ModuleLWE.Pair (tfheBkMod κ) × ModuleLWE.Pair (tfheLweMod κ)) :
     TfheEvk κ × (Fin (tfheEncQueries κ + 1) → TfheCT κ) :=
   let hbk := tfheCircParams_bkRows κ
   let hlwe := tfheCircParams_lweTotalRows κ
-  let bkRow : Fin (tfheN κ * (2 * tfheW κ)) → Fin (tfheCircParams κ).bkModule.m :=
-    fun r => ⟨r.val, by change r.val < (tfheCircParams κ).bkRows; rw [hbk]; exact r.isLt⟩
-  let kskRow : Fin (tfheRingN κ * tfheW κ) → Fin (tfheCircParams κ).lweModule.m :=
-    fun r => ⟨r.val, by change r.val < (tfheCircParams κ).lweTotalRows; rw [hlwe]; have := r.isLt; omega⟩
-  let encRow : Fin (tfheEncQueries κ + 1) → Fin (tfheCircParams κ).lweModule.m :=
+  let bkRow : Fin (tfheN κ * (2 * tfheW κ)) → Fin (tfheBkMod κ).m :=
+    fun r => ⟨r.val, by change r.val < tfheBkRows κ; rw [hbk]; exact r.isLt⟩
+  let kskRow : Fin (tfheRingN κ * tfheW κ) → Fin (tfheLweMod κ).m :=
+    fun r => ⟨r.val, by change r.val < tfheLweTotalRows κ; rw [hlwe]; have := r.isLt; omega⟩
+  let encRow : Fin (tfheEncQueries κ + 1) → Fin (tfheLweMod κ).m :=
     fun t => ⟨tfheRingN κ * tfheW κ + t.val, by
-      change tfheRingN κ * tfheW κ + t.val < (tfheCircParams κ).lweTotalRows
+      change tfheRingN κ * tfheW κ + t.val < tfheLweTotalRows κ
       rw [hlwe]; have := t.isLt; omega⟩
   let evk : TfheEvk κ :=
     { bkA  := fun r => Negacyclic.ofCoeffs (pair.1.1 (bkRow r) ⟨0, Nat.zero_lt_one⟩)
@@ -202,22 +202,22 @@ def extractTfhe (κ : ℕ)
       b := pair.2.2 (encRow t) ⟨0, Nat.zero_lt_one⟩ }
   (evk, bases)
 
-/-- `extractTfhe` is an exact bijection (`Equiv`) between `CircularRGSW` pairs and `(evk, bases)`. -/
+/-- `extractTfhe` is an exact bijection (`Equiv`) between `GeneralCircularRLWE` pairs and `(evk, bases)`. -/
 def extractTfheEquiv (κ : ℕ) :
-    (ModuleLWE.Pair (tfheCircParams κ).bkModule × ModuleLWE.Pair (tfheCircParams κ).lweModule) ≃
+    (ModuleLWE.Pair (tfheBkMod κ) × ModuleLWE.Pair (tfheLweMod κ)) ≃
     (TfheEvk κ × (Fin (tfheEncQueries κ + 1) → TfheCT κ)) where
   toFun := extractTfhe κ
   invFun := fun ⟨evk, bases⟩ =>
     let hbk := tfheCircParams_bkRows κ
     let hlwe := tfheCircParams_lweTotalRows κ
-    let Abk : Matrix (Fin (tfheCircParams κ).bkModule.m) (Fin (tfheCircParams κ).bkModule.rank)
-        (Fin (tfheCircParams κ).bkModule.N → ZMod (tfheCircParams κ).bkModule.q) :=
+    let Abk : Matrix (Fin (tfheBkMod κ).m) (Fin (tfheBkMod κ).rank)
+        (Fin (tfheBkMod κ).N → ZMod (tfheBkMod κ).q) :=
       fun r _ => (evk.bkA ⟨r.val, by rw [← hbk]; exact r.isLt⟩).coeffs
-    let Bbk : Fin (tfheCircParams κ).bkModule.m →
-        (Fin (tfheCircParams κ).bkModule.N → ZMod (tfheCircParams κ).bkModule.q) :=
+    let Bbk : Fin (tfheBkMod κ).m →
+        (Fin (tfheBkMod κ).N → ZMod (tfheBkMod κ).q) :=
       fun r => (evk.bkB ⟨r.val, by rw [← hbk]; exact r.isLt⟩).coeffs
-    let Alwe : Matrix (Fin (tfheCircParams κ).lweModule.m) (Fin (tfheCircParams κ).lweModule.rank)
-        (Fin (tfheCircParams κ).lweModule.N → ZMod (tfheCircParams κ).lweModule.q) :=
+    let Alwe : Matrix (Fin (tfheLweMod κ).m) (Fin (tfheLweMod κ).rank)
+        (Fin (tfheLweMod κ).N → ZMod (tfheLweMod κ).q) :=
       fun r c _ =>
         if h : r.val < tfheRingN κ * tfheW κ then
           evk.kskA ⟨r.val, h⟩ c
@@ -226,8 +226,8 @@ def extractTfheEquiv (κ : ℕ) :
             have hr : r.val < tfheRingN κ * tfheW κ + (tfheEncQueries κ + 1) := by
               rw [← hlwe]; exact r.isLt
             omega⟩).a c
-    let Blwe : Fin (tfheCircParams κ).lweModule.m →
-        (Fin (tfheCircParams κ).lweModule.N → ZMod (tfheCircParams κ).lweModule.q) :=
+    let Blwe : Fin (tfheLweMod κ).m →
+        (Fin (tfheLweMod κ).N → ZMod (tfheLweMod κ).q) :=
       fun r _ =>
         if h : r.val < tfheRingN κ * tfheW κ then
           evk.kskB ⟨r.val, h⟩
@@ -253,9 +253,9 @@ def extractTfheEquiv (κ : ℕ) :
         · simp only [h, ↓reduceDIte]
         · simp only [h, ↓reduceDIte]
           have hr : (⟨tfheRingN κ * tfheW κ + (r.val - tfheRingN κ * tfheW κ), by
-              change tfheRingN κ * tfheW κ + (r.val - tfheRingN κ * tfheW κ) < (tfheCircParams κ).lweTotalRows
-              rw [tfheCircParams_lweTotalRows]; have := r.isLt; change r.val < (tfheCircParams κ).lweTotalRows at this
-              rw [tfheCircParams_lweTotalRows] at this; omega⟩ : Fin (tfheCircParams κ).lweModule.m) = r :=
+              change tfheRingN κ * tfheW κ + (r.val - tfheRingN κ * tfheW κ) < tfheLweTotalRows κ
+              rw [tfheCircParams_lweTotalRows]; have := r.isLt; change r.val < tfheLweTotalRows κ at this
+              rw [tfheCircParams_lweTotalRows] at this; omega⟩ : Fin (tfheLweMod κ).m) = r :=
             Fin.ext (by dsimp; omega)
           rw [hr]
       · funext r j
@@ -266,9 +266,9 @@ def extractTfheEquiv (κ : ℕ) :
         · simp only [h, ↓reduceDIte]
         · simp only [h, ↓reduceDIte]
           have hr : (⟨tfheRingN κ * tfheW κ + (r.val - tfheRingN κ * tfheW κ), by
-              change tfheRingN κ * tfheW κ + (r.val - tfheRingN κ * tfheW κ) < (tfheCircParams κ).lweTotalRows
-              rw [tfheCircParams_lweTotalRows]; have := r.isLt; change r.val < (tfheCircParams κ).lweTotalRows at this
-              rw [tfheCircParams_lweTotalRows] at this; omega⟩ : Fin (tfheCircParams κ).lweModule.m) = r :=
+              change tfheRingN κ * tfheW κ + (r.val - tfheRingN κ * tfheW κ) < tfheLweTotalRows κ
+              rw [tfheCircParams_lweTotalRows]; have := r.isLt; change r.val < tfheLweTotalRows κ at this
+              rw [tfheCircParams_lweTotalRows] at this; omega⟩ : Fin (tfheLweMod κ).m) = r :=
             Fin.ext (by dsimp; omega)
           rw [hr]
   right_inv := fun ⟨evk, bases⟩ => by
@@ -282,33 +282,21 @@ def extractTfheEquiv (κ : ℕ) :
       cases h : bases t with | mk a b =>
       simp only [hnot, ↓reduceDIte, Nat.add_sub_cancel_left, Fin.eta, h]
 
-/-- Ideal `CircularRGSW` pushes forward through `extractTfhe` to exact uniform `(evk, bases)`. -/
+/-- Ideal `GeneralCircularRLWE` pushes forward through `extractTfhe` to exact uniform `(evk, bases)`. -/
 theorem extractTfhe_uniform (κ : ℕ) :
     (PMF.uniformOfFintype
-      (ModuleLWE.Pair (tfheCircParams κ).bkModule × ModuleLWE.Pair (tfheCircParams κ).lweModule)).map
+      (ModuleLWE.Pair (tfheBkMod κ) × ModuleLWE.Pair (tfheLweMod κ))).map
         (extractTfhe κ) =
       PMF.uniformOfFintype (TfheEvk κ × (Fin (tfheEncQueries κ + 1) → TfheCT κ)) :=
   map_uniform_equiv (extractTfheEquiv κ)
 
-/-- `CircularRGSW.idealLaw` equals uniform `(bk, lwe)` encoded by `encodeJoint`. -/
+/-- `GeneralCircularRLWE.idealLaw` equals uniform `(bk, lwe)` encoded by `encodePair`. -/
 theorem idealLaw_eq (κ : ℕ) :
-    CircularRGSW.idealLaw (tfheCircParams κ) =
+    GeneralCircularRLWE.idealLaw (tfheCircParams κ) =
       (PMF.uniformOfFintype
-        (ModuleLWE.Pair (tfheCircParams κ).bkModule × ModuleLWE.Pair (tfheCircParams κ).lweModule)).map
-          (CircularRGSW.encodeJoint (tfheCircParams κ)) := by
-  have h1 : CircularRGSW.idealLaw (tfheCircParams κ) =
-      (PMF.uniformOfFintype (Matrix (Fin (tfheCircParams κ).bkRows) (Fin 1) (Fin (tfheCircParams κ).rlwe.N → ZMod (tfheCircParams κ).rlwe.q))).bind fun Abk =>
-      (PMF.uniformOfFintype (Fin (tfheCircParams κ).bkRows → Fin (tfheCircParams κ).rlwe.N → ZMod (tfheCircParams κ).rlwe.q)).bind fun ubk =>
-      (PMF.uniformOfFintype (Matrix (Fin (tfheCircParams κ).lweTotalRows) (Fin (tfheCircParams κ).lwe.n) (Fin 1 → ZMod (tfheCircParams κ).lwe.q))).bind fun Alwe =>
-      (PMF.uniformOfFintype (Fin (tfheCircParams κ).lweTotalRows → Fin 1 → ZMod (tfheCircParams κ).lwe.q)).map fun ulwe =>
-        CircularRGSW.encodeJoint (tfheCircParams κ) ((Abk, ubk), (Alwe, ulwe)) := by
-    simp [CircularRGSW.idealLaw, DSL.AssumptionGame.law, CircularRGSW.Game, DSL.Prog.instanceLaw,
-      PMF.map_bind, PMF.bind_const, PMF.pure_map, DSL.uniform]
-    rfl
-  rw [h1]
-  rw [← PMF.uniformOfFintype_prod, ← PMF.uniformOfFintype_prod, ← PMF.uniformOfFintype_prod]
-  simp only [PMF.map_bind, PMF.bind_bind, PMF.bind_map, PMF.map_comp, Function.comp_def]
-  rfl
+        (ModuleLWE.Pair (tfheBkMod κ) × ModuleLWE.Pair (tfheLweMod κ))).map
+          (GeneralCircularRLWE.encodePair (tfheBkComp κ) (tfheLweComp κ)) :=
+  GeneralCircularRLWE.idealLaw_pair (tfheBkComp κ) (tfheLweComp κ) (tfheBkShift κ) (tfheLweShift κ)
 
 /-! ## 3. Exact `Enc` mask law and uniform-shift invariance -/
 
@@ -410,7 +398,7 @@ theorem tfheImpl_run_enc_eq_mask (κ : ℕ) (sk : TfheSK κ) (μ : Bool) :
     rw [← hcast, ZMod.val_natCast, Nat.mod_eq_of_lt (Nat.mod_lt _ (tfheQ_pos κ))]
   rw [ha_eq, hb_eq]
 
-/-! ## 4. Exact `KeyGen` + `(κ + 1)` encryption masks law vs `CircularRGSW.sampleLaw` -/
+/-! ## 4. Exact `KeyGen` + `(κ + 1)` encryption masks law vs `GeneralCircularRLWE.pairSampleLaw` -/
 
 /-- Typed `(sk, evk)` parsed deterministically from `KeyGen` coins. -/
 def keyGenSkEvk (κ : ℕ) (r : List Bool) : TfheSK κ × TfheEvk κ :=
@@ -577,12 +565,13 @@ private theorem chunkRows_getD_getD (rows cols : ℕ) (xs : List ℕ) (r c : ℕ
 
 set_option maxHeartbeats 800000 in
 /-- Explicit matrix/vector formula for `keyGenLaw κ` in terms of uniform secrets, uniform matrices,
-and CBD error samples, matching `CircularRGSW.sampleLaw (tfheCircParams κ)` row-for-row. -/
+and CBD error samples, matching `GeneralCircularRLWE.pairSampleLaw` row-for-row. -/
 theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
     (keyGenLaw κ).bind (fun p =>
       (sampleList (encBaseLaw κ p.1) (tfheEncQueries κ + 1)).map fun ls =>
         (p.2, fun t : Fin (tfheEncQueries κ + 1) => ls.getD t.val ⟨0, 0⟩)) =
-    (CircularRGSW.sampleLaw (tfheCircParams κ)).map (extractTfhe κ) := by
+    (GeneralCircularRLWE.pairSampleLaw (tfheBkComp κ) (tfheLweComp κ) (tfheBkShift κ) (tfheLweShift κ)).map
+      (extractTfhe κ) := by
   let n := tfheN κ
   let N := tfheRingN κ
   let W := tfheW κ
@@ -591,8 +580,8 @@ theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
   let bkRows := n * (2 * W)
   let kskRows := N * W
   let mEnc := tfheEncQueries κ + 1
-  have hbkRows : (tfheCircParams κ).bkRows = bkRows := tfheCircParams_bkRows κ
-  have hlweRows : (tfheCircParams κ).lweTotalRows = kskRows + mEnc := tfheCircParams_lweTotalRows κ
+  have hbkRows : tfheBkRows κ = bkRows := tfheCircParams_bkRows κ
+  have hlweRows : tfheLweTotalRows κ = kskRows + mEnc := tfheCircParams_lweTotalRows κ
   -- Step 1: factor `keyGenLaw κ` into its 6 independent coin blocks
   have hkg_factor :
       keyGenLaw κ =
@@ -891,7 +880,7 @@ theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
       simp [t.isLt]
     simp only [Function.comp_apply, List.getD_eq_getElem _ _ ht, List.getElem_map, List.getElem_range]
     rfl
-  -- Step 3: combine `(Aksk, Aenc) ≃ Alwe` and `(eKskL, eEncL) ≃ eLweL`, then match `CircularRGSW.sampleLaw`
+  -- Step 3: combine `(Aksk, Aenc) ≃ Alwe` and `(eKskL, eEncL) ≃ eLweL`, then match `GeneralCircularRLWE.pairSampleLaw`
   rw [hkg_factor]
   simp only [PMF.map_bind, PMF.bind_map, PMF.bind_bind]
   -- Pull `encBaseLaw` factoring into LHS
@@ -926,10 +915,64 @@ theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
           (⟨fun r => Negacyclic.ofCoeffs (Abk r), bkB, Aksk, kskB⟩,
            fun t : Fin mEnc =>
              ⟨Aenc t, Finset.univ.sum (fun i : Fin n => Aenc t i * (if s i then 1 else 0)) + eEncL.getD t.val 0⟩)) =
-      (CircularRGSW.sampleLaw (tfheCircParams κ)).map (extractTfhe κ) := by
-    -- Equivalences for `Abk` and `Alwe = (Aksk, Aenc)`
+      (GeneralCircularRLWE.pairSampleLaw (tfheBkComp κ) (tfheLweComp κ) (tfheBkShift κ) (tfheLweShift κ)).map
+        (extractTfhe κ) := by
+    have hpair_eq :
+        (GeneralCircularRLWE.pairSampleLaw (tfheBkComp κ) (tfheLweComp κ) (tfheBkShift κ) (tfheLweShift κ)).map (extractTfhe κ) =
+        (PMF.uniformOfFintype (Fin N → Bool)).bind fun S =>
+        (PMF.uniformOfFintype (Fin n → Bool)).bind fun s =>
+        (PMF.uniformOfFintype (Matrix (Fin (tfheBkRows κ)) (Fin 1) (Fin N → ZMod Q))).bind fun Abk =>
+        (ModuleLWE.errorLaw (tfheBkMod κ)).bind fun ebk =>
+        (PMF.uniformOfFintype (Matrix (Fin (tfheLweTotalRows κ)) (Fin n) (Fin 1 → ZMod Q))).bind fun Alwe =>
+        (ModuleLWE.errorLaw (tfheLweMod κ)).bind fun elwe =>
+          let S' : Fin 1 → Fin N → ZMod Q := fun _ j => if S j then 1 else 0
+          let s' : Fin n → Fin 1 → ZMod Q := fun i _ => if s i then 1 else 0
+          PMF.pure (extractTfhe κ ((Abk, Cslib.Crypto.ModuleLWE.sample Abk S' ebk + tfheBkShift κ S' s'),
+                                   (Alwe, Cslib.Crypto.ModuleLWE.sample Alwe s' elwe + tfheLweShift κ S' s'))) := by
+      unfold GeneralCircularRLWE.pairSampleLaw
+      have hscaleBk : ∀ e : GeneralCircularRLWE.VecB (tfheBkComp κ),
+          GeneralCircularRLWE.scaleErrors (tfheBkComp κ) e = e := by
+        intro e; funext r; simp [GeneralCircularRLWE.scaleErrors]
+      have hscaleLwe : ∀ e : GeneralCircularRLWE.VecB (tfheLweComp κ),
+          GeneralCircularRLWE.scaleErrors (tfheLweComp κ) e = e := by
+        intro e; funext r; simp [GeneralCircularRLWE.scaleErrors]
+      simp only [hscaleBk, hscaleLwe, Bind.bind, Pure.pure, PMF.map_bind, PMF.pure_map]
+      have hsecBk : GeneralCircularRLWE.binarySecretLaw (tfheBkMod κ) =
+          (PMF.uniformOfFintype (Fin N → Bool)).map
+            (fun S (_ : Fin 1) (j : Fin N) => if S j then (1 : ZMod Q) else 0) := by
+        let e : (Fin N → Bool) ≃ (Fin 1 → Fin N → Bool) :=
+          { toFun := fun S _ j => S j
+            invFun := fun S j => S 0 j
+            left_inv := fun _ => rfl
+            right_inv := fun S => by funext r j; have hr : r = 0 := Subsingleton.elim r 0; subst hr; rfl }
+        unfold GeneralCircularRLWE.binarySecretLaw
+        change (PMF.uniformOfFintype (Fin 1 → Fin N → Bool)).map
+            (fun bs r j => if bs r j then (1 : ZMod Q) else 0) = _
+        rw [← map_uniform_equiv e, PMF.map_comp]; rfl
+      have hsecLwe : GeneralCircularRLWE.binarySecretLaw (tfheLweMod κ) =
+          (PMF.uniformOfFintype (Fin n → Bool)).map
+            (fun s (i : Fin n) (_ : Fin 1) => if s i then (1 : ZMod Q) else 0) := by
+        let e : (Fin n → Bool) ≃ (Fin n → Fin 1 → Bool) :=
+          { toFun := fun s i _ => s i
+            invFun := fun s i => s i 0
+            left_inv := fun _ => rfl
+            right_inv := fun s => by funext i j; have hj : j = 0 := Subsingleton.elim j 0; subst hj; rfl }
+        unfold GeneralCircularRLWE.binarySecretLaw
+        change (PMF.uniformOfFintype (Fin n → Fin 1 → Bool)).map
+            (fun bs i j => if bs i j then (1 : ZMod Q) else 0) = _
+        rw [← map_uniform_equiv e, PMF.map_comp]; rfl
+      change PMF.bind (α := Fin 1 → Fin N → ZMod Q)
+        (GeneralCircularRLWE.binarySecretLaw (tfheBkMod κ)) (fun S =>
+        PMF.bind (α := Fin n → Fin 1 → ZMod Q)
+          (GeneralCircularRLWE.binarySecretLaw (tfheLweMod κ)) (fun s => _)) = _
+      rw [hsecBk, PMF.bind_map]
+      apply PMF.bind_congr_on_support; intro S _
+      dsimp only [Function.comp_apply]
+      rw [hsecLwe, PMF.bind_map]
+      apply PMF.bind_congr_on_support; intro s _
+      rfl
     let eAbk : (Fin bkRows → Fin N → ZMod Q) ≃
-        Matrix (Fin (tfheCircParams κ).bkRows) (Fin 1) (Fin (tfheCircParams κ).rlwe.N → ZMod (tfheCircParams κ).rlwe.q) :=
+        Matrix (Fin (tfheBkRows κ)) (Fin 1) (Fin N → ZMod Q) :=
       { toFun := fun M r _ => M ⟨r.val, by rw [← hbkRows]; exact r.isLt⟩
         invFun := fun M r => M ⟨r.val, by rw [hbkRows]; exact r.isLt⟩ 0
         left_inv := fun M => by funext r j; exact congrFun (congrArg M (Fin.ext rfl)) j
@@ -937,7 +980,7 @@ theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
           funext r c j; have hc : c = 0 := Subsingleton.elim c 0; subst hc
           exact congrFun (congrFun (congrArg M (Fin.ext rfl)) 0) j }
     let eAlwe : ((Fin kskRows → Fin n → ZMod Q) × (Fin mEnc → Fin n → ZMod Q)) ≃
-        Matrix (Fin (tfheCircParams κ).lweTotalRows) (Fin (tfheCircParams κ).lwe.n) (Fin 1 → ZMod (tfheCircParams κ).lwe.q) :=
+        Matrix (Fin (tfheLweTotalRows κ)) (Fin n) (Fin 1 → ZMod Q) :=
       { toFun := fun ⟨Ak, Ae⟩ r c _ =>
           if h : r.val < kskRows then Ak ⟨r.val, h⟩ c
           else Ae ⟨r.val - kskRows, by have hr : r.val < kskRows + mEnc := hlweRows ▸ r.isLt; omega⟩ c
@@ -958,41 +1001,41 @@ theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
           · simp only [h, ↓reduceDIte]
           · simp only [h, ↓reduceDIte]
             have hlt : r.val < kskRows + mEnc := hlweRows ▸ r.isLt
-            have hlt' : kskRows + (r.val - kskRows) < (tfheCircParams κ).lweTotalRows :=
+            have hlt' : kskRows + (r.val - kskRows) < tfheLweTotalRows κ :=
               lt_of_lt_of_eq (by omega) hlweRows.symm
             exact congrFun (congrFun (congrArg M (Fin.ext (by dsimp; omega))) c) 0 }
-    unfold CircularRGSW.sampleLaw CircularRGSW.lweSecretLaw CircularRGSW.rlweSecretLaw
-    simp only [Bind.bind, Pure.pure, PMF.map_bind, PMF.bind_map, Function.comp_def]
+    rw [hpair_eq]
     rw [← map_uniform_equiv eAbk, ← map_uniform_equiv eAlwe, ← PMF.uniformOfFintype_prod]
     simp only [PMF.map_bind, PMF.bind_map, PMF.bind_bind, PMF.map_comp, Function.comp_def]
-    apply PMF.bind_congr_on_support; intro s _
+    rw [PMF.bind_comm (PMF.uniformOfFintype (Fin n → Bool))]
     apply PMF.bind_congr_on_support; intro S _
+    apply PMF.bind_congr_on_support; intro s _
     apply PMF.bind_congr_on_support; intro Abk _
     -- Reorder `(eBkL, Aksk, eKskL, Aenc, eEncL)` on LHS to match `(eBkL, Aksk, Aenc, eKskL ++ eEncL)` on RHS
-    have hbkRows_mul : (tfheCircParams κ).bkModule.m * (tfheCircParams κ).bkModule.N = bkRows * N := by
-      change (tfheCircParams κ).bkRows * N = bkRows * N; rw [hbkRows]
-    have hlweRows_mul : (tfheCircParams κ).lweModule.m * (tfheCircParams κ).lweModule.N = kskRows + mEnc := by
-      change (tfheCircParams κ).lweTotalRows * 1 = kskRows + mEnc; rw [hlweRows, mul_one]
-    have heBk_law : ModuleLWE.errorLaw (tfheCircParams κ).bkModule =
-        (sampleList (ModuleLWE.coeffLaw (tfheCircParams κ).bkModule.q (.cbd η)) (bkRows * N)).map
-          (fun l (row : Fin (tfheCircParams κ).bkModule.m) (j : Fin (tfheCircParams κ).bkModule.N) =>
+    have hbkRows_mul : (tfheBkMod κ).m * (tfheBkMod κ).N = bkRows * N := by
+      change tfheBkRows κ * N = bkRows * N; rw [hbkRows]
+    have hlweRows_mul : (tfheLweMod κ).m * (tfheLweMod κ).N = kskRows + mEnc := by
+      change tfheLweTotalRows κ * 1 = kskRows + mEnc; rw [hlweRows, mul_one]
+    have heBk_law : ModuleLWE.errorLaw (tfheBkMod κ) =
+        (sampleList (ModuleLWE.coeffLaw (tfheBkMod κ).q (.cbd η)) (bkRows * N)).map
+          (fun l (row : Fin (tfheBkMod κ).m) (j : Fin (tfheBkMod κ).N) =>
             l.getD (row.val * N + j.val) 0) := by
       unfold ModuleLWE.errorLaw sampleMat
-      have hc : sampleList (ModuleLWE.coeffLaw (tfheCircParams κ).bkModule.q (tfheCircParams κ).bkModule.error)
-          ((tfheCircParams κ).bkModule.m * (tfheCircParams κ).bkModule.N) =
-          sampleList (ModuleLWE.coeffLaw (tfheCircParams κ).bkModule.q (.cbd η)) (bkRows * N) := by
+      have hc : sampleList (ModuleLWE.coeffLaw (tfheBkMod κ).q (tfheBkMod κ).error)
+          ((tfheBkMod κ).m * (tfheBkMod κ).N) =
+          sampleList (ModuleLWE.coeffLaw (tfheBkMod κ).q (.cbd η)) (bkRows * N) := by
         rw [hbkRows_mul]; rfl
       rw [hc]; rfl
-    have heLwe_law : ModuleLWE.errorLaw (tfheCircParams κ).lweModule =
-        ((sampleList (ModuleLWE.coeffLaw (tfheCircParams κ).lweModule.q (.cbd η)) kskRows).bind fun eK =>
-         (sampleList (ModuleLWE.coeffLaw (tfheCircParams κ).lweModule.q (.cbd η)) mEnc).map fun eE => eK ++ eE).map
-          (fun l (row : Fin (tfheCircParams κ).lweModule.m) (_ : Fin (tfheCircParams κ).lweModule.N) =>
+    have heLwe_law : ModuleLWE.errorLaw (tfheLweMod κ) =
+        ((sampleList (ModuleLWE.coeffLaw (tfheLweMod κ).q (.cbd η)) kskRows).bind fun eK =>
+         (sampleList (ModuleLWE.coeffLaw (tfheLweMod κ).q (.cbd η)) mEnc).map fun eE => eK ++ eE).map
+          (fun l (row : Fin (tfheLweMod κ).m) (_ : Fin (tfheLweMod κ).N) =>
             l.getD row.val 0) := by
       unfold ModuleLWE.errorLaw sampleMat
-      have hc : sampleList (ModuleLWE.coeffLaw (tfheCircParams κ).lweModule.q (tfheCircParams κ).lweModule.error)
-          ((tfheCircParams κ).lweModule.m * (tfheCircParams κ).lweModule.N) =
-          (sampleList (ModuleLWE.coeffLaw (tfheCircParams κ).lweModule.q (.cbd η)) kskRows).bind fun eK =>
-          (sampleList (ModuleLWE.coeffLaw (tfheCircParams κ).lweModule.q (.cbd η)) mEnc).map fun eE => eK ++ eE := by
+      have hc : sampleList (ModuleLWE.coeffLaw (tfheLweMod κ).q (tfheLweMod κ).error)
+          ((tfheLweMod κ).m * (tfheLweMod κ).N) =
+          (sampleList (ModuleLWE.coeffLaw (tfheLweMod κ).q (.cbd η)) kskRows).bind fun eK =>
+          (sampleList (ModuleLWE.coeffLaw (tfheLweMod κ).q (.cbd η)) mEnc).map fun eE => eK ++ eE := by
         rw [hlweRows_mul, sampleList_add]; rfl
       rw [hc]
       apply PMF.map_congr_on_support; intro l _
@@ -1012,7 +1055,6 @@ theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
     rw [PMF.bind_map, ← PMF.bind_pure_comp]
     apply PMF.bind_congr_on_support; intro eEncL heEncL
     simp only [Function.comp_def]
-    rw [PMF.pure_map]
     apply congrArg PMF.pure
     -- Pointwise algebraic equality between LHS and `extractTfhe κ (bk, lwe)`
     dsimp only [Function.comp_apply, extractTfhe]
@@ -1026,7 +1068,7 @@ theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
         rintro _ _ _ _ _ _ _ _ rfl rfl rfl rfl; rfl
       apply hEvk
       · funext r; rfl
-      · -- `bkB` row matches `ModuleLWE.sample (eAbk Abk) S eBk + CircularRGSW.bkShift`
+      · -- `bkB` row matches `ModuleLWE.sample (eAbk Abk) S eBk + tfheBkShift`
         funext r
         set SPoly : Negacyclic (ZMod Q) N := Negacyclic.ofCoeffs fun j => if S j then 1 else 0
         have hsample : Negacyclic.ofCoeffs
@@ -1041,36 +1083,36 @@ theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
             Fin.sum_univ_one] at h1
           rw [h1, mul_comm]; rfl
         have hshift_eq : Negacyclic.ofCoeffs
-            (CircularRGSW.bkShift (tfheCircParams κ)
+            (tfheBkShift κ
+              (fun _ j => if S j then (1 : ZMod Q) else 0)
               (fun i _ => if s i then (1 : ZMod Q) else 0)
-              (fun j => if S j then (1 : ZMod Q) else 0)
               ⟨r.val, by rw [hbkRows]; exact r.isLt⟩) =
             (if s ⟨r.val / (2 * W), div_lt_of_lt_mul_right r.isLt⟩ = true then
               if r.val % (2 * W) / W = 0 then
                 Negacyclic.ofCoeffs fun j => if j.val = 0 then ((2 ^ (r.val % (2 * W) % W) : ℕ) : ZMod Q) else 0
               else -(((2 ^ (r.val % (2 * W) % W) : ℕ) : ZMod Q) • SPoly)
             else 0) := by
-          unfold CircularRGSW.bkShift
+          unfold tfheBkShift
           dsimp only
-          set row' : Fin (tfheCircParams κ).bkRows := ⟨r.val, by rw [hbkRows]; exact r.isLt⟩
-          have hglen : (tfheCircParams κ).bkGadget.length = W := by
-            simp [tfheCircParams, tfheGadget, W]
+          set row' : Fin (tfheBkRows κ) := ⟨r.val, by rw [hbkRows]; exact r.isLt⟩
+          have hglen : (tfheGadget κ).length = W := by
+            simp [tfheGadget, W]
           have hpair1 : (finProdFinEquiv.symm row').1.val = r.val / (2 * W) := by
-            change r.val / (2 * (tfheCircParams κ).bkGadget.length) = r.val / (2 * W)
+            change r.val / (2 * (tfheGadget κ).length) = r.val / (2 * W)
             rw [hglen]
           have hpair2 : (finProdFinEquiv.symm row').2.val = r.val % (2 * W) := by
-            change r.val % (2 * (tfheCircParams κ).bkGadget.length) = r.val % (2 * W)
+            change r.val % (2 * (tfheGadget κ).length) = r.val % (2 * W)
             rw [hglen]
           have hside1 : (finProdFinEquiv.symm (finProdFinEquiv.symm row').2).1.val = r.val % (2 * W) / W := by
-            change (finProdFinEquiv.symm row').2.val / (tfheCircParams κ).bkGadget.length = r.val % (2 * W) / W
+            change (finProdFinEquiv.symm row').2.val / (tfheGadget κ).length = r.val % (2 * W) / W
             rw [hpair2, hglen]
           have hside2 : (finProdFinEquiv.symm (finProdFinEquiv.symm row').2).2.val = r.val % (2 * W) % W := by
-            change (finProdFinEquiv.symm row').2.val % (tfheCircParams κ).bkGadget.length = r.val % (2 * W) % W
+            change (finProdFinEquiv.symm row').2.val % (tfheGadget κ).length = r.val % (2 * W) % W
             rw [hpair2, hglen]
-          have hg : (tfheCircParams κ).bkGadget.get (finProdFinEquiv.symm (finProdFinEquiv.symm row').2).2 =
+          have hg : (tfheGadget κ).get (finProdFinEquiv.symm (finProdFinEquiv.symm row').2).2 =
               2 ^ (r.val % (2 * W) % W) := by
             rw [List.get_eq_getElem]
-            simp only [tfheCircParams, tfheGadget, List.getElem_map, List.getElem_range]
+            simp only [tfheGadget, List.getElem_map, List.getElem_range]
             exact congrArg (2 ^ ·) hside2
           set i0 : Fin n := ⟨r.val / (2 * W), div_lt_of_lt_mul_right r.isLt⟩
           have hi_eq : (finProdFinEquiv.symm row').1 = i0 := Fin.ext hpair1
@@ -1085,28 +1127,28 @@ theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
           cases hsr : s i0
           · simp only [Bool.false_eq_true, ↓reduceIte, ZMod.val_zero, mul_zero, Nat.cast_zero,
               zero_smul, neg_zero]
-            split_ifs <;> (ext j; simp [CircularRGSW.constPoly]; rfl)
+            split_ifs <;> (ext j; simp [tfheConstPoly])
           · simp only [↓reduceIte]
-            have h1_mix : @ZMod.val (tfheCircParams κ).lwe.q (1 : ZMod Q) = 1 := hv1 h1lt
+            have h1_mix : @ZMod.val (tfheQ κ) (1 : ZMod Q) = 1 := hv1 h1lt
             rw [h1_mix, mul_one]
             split_ifs with hs0
-            · ext j; simp [CircularRGSW.constPoly]; rfl
+            · ext j; simp [tfheConstPoly]
             · ext j
-              simp only [SPoly, Negacyclic.coeffs_neg, Negacyclic.coeffs_smul, Negacyclic.coeffs_ofCoeffs]
+              simp only [SPoly, Negacyclic.coeffs_neg, Negacyclic.coeffs_smul]
               change -(((2 ^ (r.val % W) : ℕ) : ZMod Q) • (if S j = true then (1 : ZMod Q) else 0)) =
                 -(((2 ^ (r.val % W) : ℕ) : ZMod Q) • (if S j = true then (1 : ZMod Q) else 0))
               rfl
         change _ = Negacyclic.ofCoeffs (Cslib.Crypto.ModuleLWE.sample (eAbk Abk)
             (fun (_ : Fin 1) (j : Fin N) => if S j then (1 : ZMod Q) else 0)
             (fun row j => eBkL.getD (row.val * N + j.val) 0) ⟨r.val, by rw [hbkRows]; exact r.isLt⟩) +
-          Negacyclic.ofCoeffs (CircularRGSW.bkShift (tfheCircParams κ)
-            (fun i _ => if s i then (1 : ZMod Q) else 0)
-            (fun j => if S j then (1 : ZMod Q) else 0) ⟨r.val, by rw [hbkRows]; exact r.isLt⟩)
-        rw [hsample, hshift_eq]; rfl
+          Negacyclic.ofCoeffs (tfheBkShift κ
+            (fun _ j => if S j then (1 : ZMod Q) else 0)
+            (fun i _ => if s i then (1 : ZMod Q) else 0) ⟨r.val, by rw [hbkRows]; exact r.isLt⟩)
+        rw [hsample, hshift_eq]
       · funext r c
         change Aksk r c = (if h : r.val < kskRows then Aksk ⟨r.val, h⟩ c else _)
         rw [dite_eq_left r.isLt]
-      · -- `kskB` row matches `ModuleLWE.sample (eAlwe (Aksk, Aenc)) s eLwe + CircularRGSW.lweShift`
+      · -- `kskB` row matches `ModuleLWE.sample (eAlwe (Aksk, Aenc)) s eLwe + tfheLweShift`
         funext r
         have hsample : Cslib.Crypto.ModuleLWE.sample (eAlwe (Aksk, Aenc))
             (fun i _ => if s i then (1 : ZMod Q) else 0)
@@ -1138,27 +1180,28 @@ theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
             rw [List.getD_eq_getElem _ _ (by rw [List.length_append, heKsk_len]; have := r.isLt; omega),
               List.getElem_append_left (by rw [heKsk_len]; exact r.isLt),
               List.getD_eq_getElem _ _ (by rw [heKsk_len]; exact r.isLt)]
-        have hshift_eq : CircularRGSW.lweShift (tfheCircParams κ)
-            (fun j => if S j then (1 : ZMod Q) else 0)
+        have hshift_eq : tfheLweShift κ
+            (fun _ j => if S j then (1 : ZMod Q) else 0)
+            (fun i _ => if s i then (1 : ZMod Q) else 0)
             ⟨r.val, by rw [hlweRows]; have := r.isLt; omega⟩ ⟨0, by decide⟩ =
             if S ⟨r.val / W, div_lt_of_lt_mul_right r.isLt⟩ = true
             then ((2 ^ (r.val % W) : ℕ) : ZMod Q) else 0 := by
-          have hkglen : (tfheCircParams κ).ksGadget.length = W := by
-            simp [tfheCircParams, tfheGadget, W]
-          let rk : Fin ((tfheCircParams κ).rlwe.N * (tfheCircParams κ).ksGadget.length) :=
+          have hkglen : (tfheGadget κ).length = W := by
+            simp [tfheGadget, W]
+          let rk : Fin (tfheRingN κ * (tfheGadget κ).length) :=
             ⟨r.val, by rw [hkglen]; exact r.isLt⟩
-          have hrow : (⟨r.val, by rw [hlweRows]; have := r.isLt; omega⟩ : Fin (tfheCircParams κ).lweTotalRows) =
-              Fin.castAdd (tfheCircParams κ).lwe.m rk :=
+          have hrow : (⟨r.val, by rw [hlweRows]; have := r.isLt; omega⟩ : Fin (tfheLweTotalRows κ)) =
+              Fin.castAdd (tfheEncQueries κ + 1) rk :=
             Fin.ext rfl
-          unfold CircularRGSW.lweShift
+          unfold tfheLweShift
           rw [hrow, Fin.addCases_left]
           have hj1 : (finProdFinEquiv.symm rk).1.val = r.val / W := by
-            change r.val / (tfheCircParams κ).ksGadget.length = r.val / W; rw [hkglen]
+            change r.val / (tfheGadget κ).length = r.val / W; rw [hkglen]
           have hk1 : (finProdFinEquiv.symm rk).2.val = r.val % W := by
-            change r.val % (tfheCircParams κ).ksGadget.length = r.val % W; rw [hkglen]
-          have hg : (tfheCircParams κ).ksGadget.get (finProdFinEquiv.symm rk).2 = 2 ^ (r.val % W) := by
+            change r.val % (tfheGadget κ).length = r.val % W; rw [hkglen]
+          have hg : (tfheGadget κ).get (finProdFinEquiv.symm rk).2 = 2 ^ (r.val % W) := by
             rw [List.get_eq_getElem]
-            simp only [tfheCircParams, tfheGadget, List.getElem_map, List.getElem_range]
+            simp only [tfheGadget, List.getElem_map, List.getElem_range]
             exact congrArg (2 ^ ·) hk1
           set j0 : Fin N := ⟨r.val / W, div_lt_of_lt_mul_right r.isLt⟩
           have hj_eq : (finProdFinEquiv.symm rk).1 = j0 := Fin.ext hj1
@@ -1171,18 +1214,19 @@ theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
           dsimp only
           rw [hj_eq, hg]
           cases hSr : S j0
-          · simp only [Bool.false_eq_true, ↓reduceIte, ZMod.val_zero, mul_zero, Nat.cast_zero]; rfl
+          · simp only [Bool.false_eq_true, ↓reduceIte, ZMod.val_zero, mul_zero, Nat.cast_zero]
           · simp only [↓reduceIte]
-            have h1_mix : @ZMod.val (tfheCircParams κ).rlwe.q (1 : ZMod Q) = 1 := hv1 h1lt
-            rw [h1_mix, mul_one]; rfl
+            have h1_mix : @ZMod.val (tfheQ κ) (1 : ZMod Q) = 1 := hv1 h1lt
+            rw [h1_mix, mul_one]
         change _ = Cslib.Crypto.ModuleLWE.sample (eAlwe (Aksk, Aenc))
             (fun i _ => if s i then (1 : ZMod Q) else 0)
             (fun row _ => (eKskL ++ eEncL).getD row.val 0)
             ⟨r.val, by rw [hlweRows]; have := r.isLt; omega⟩ ⟨0, by decide⟩ +
-          CircularRGSW.lweShift (tfheCircParams κ)
-            (fun j => if S j then (1 : ZMod Q) else 0)
+          tfheLweShift κ
+            (fun _ j => if S j then (1 : ZMod Q) else 0)
+            (fun i _ => if s i then (1 : ZMod Q) else 0)
             ⟨r.val, by rw [hlweRows]; have := r.isLt; omega⟩ ⟨0, by decide⟩
-        rw [hsample, hshift_eq]; rfl
+        rw [hsample, hshift_eq]
     · -- Fresh LWE base samples `0..κ` match the last `mEnc` rows of `lwe` (zero shift)
       funext t
       have hnot : ¬ kskRows + t.val < kskRows := by omega
@@ -1220,15 +1264,16 @@ theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
             List.getElem_append_right (by rw [heKsk_len]; omega),
             List.getD_eq_getElem _ _ (by rw [heEnc_len]; exact t.isLt)]
           congr 1
-      have hshift_zero : CircularRGSW.lweShift (tfheCircParams κ)
-          (fun j => if S j then (1 : ZMod Q) else 0)
+      have hshift_zero : tfheLweShift κ
+          (fun _ j => if S j then (1 : ZMod Q) else 0)
+          (fun i _ => if s i then (1 : ZMod Q) else 0)
           ⟨kskRows + t.val, by rw [hlweRows]; have := t.isLt; omega⟩ ⟨0, by decide⟩ = 0 := by
-        let t' : Fin (tfheCircParams κ).lwe.m := t
+        let t' : Fin (tfheEncQueries κ + 1) := t
         have hrow : (⟨kskRows + t.val, by rw [hlweRows]; have := t.isLt; omega⟩ :
-              Fin (tfheCircParams κ).lweTotalRows) =
-            Fin.natAdd ((tfheCircParams κ).rlwe.N * (tfheCircParams κ).ksGadget.length) t' := by
-          ext; simp [tfheCircParams, tfheGadget, kskRows, N, W, t']
-        unfold CircularRGSW.lweShift
+              Fin (tfheLweTotalRows κ)) =
+            Fin.natAdd (tfheRingN κ * (tfheGadget κ).length) t' := by
+          ext; simp [tfheGadget, kskRows, N, W, t']
+        unfold tfheLweShift
         rw [hrow, Fin.addCases_right]
         rfl
       refine congrArg₂ TfheCT.mk ?_ ?_
@@ -1240,8 +1285,9 @@ theorem keyGen_encBases_eq_circTfhe (κ : ℕ) :
             (fun i _ => if s i then (1 : ZMod Q) else 0)
             (fun row _ => (eKskL ++ eEncL).getD row.val 0)
             ⟨kskRows + t.val, by rw [hlweRows]; have := t.isLt; omega⟩ ⟨0, by decide⟩ +
-          CircularRGSW.lweShift (tfheCircParams κ)
-            (fun j => if S j then (1 : ZMod Q) else 0)
+          tfheLweShift κ
+            (fun _ j => if S j then (1 : ZMod Q) else 0)
+            (fun i _ => if s i then (1 : ZMod Q) else 0)
             ⟨kskRows + t.val, by rw [hlweRows]; have := t.isLt; omega⟩ ⟨0, by decide⟩
         rw [hsample, hshift_zero]
         exact (add_zero _).symm

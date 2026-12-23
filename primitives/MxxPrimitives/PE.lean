@@ -4,16 +4,17 @@ import MxxPrimitives.PECore.ExpLUT.Family.LayerRegistry
 /-!
 # Predicate Encryption (`PE`) problem for growing read-once branching programs
 
-Defines the closed SigabaNeo problem `MxxPrimitives.GrowingBranchingPE` for
-BTVW weakly attribute-hiding predicate encryption over growing read-once branching
-programs (`S = 4` states, one fresh byte per layer), backed by the circular Ring-LWE
-assumption with automorphism keys (`MxxStd.Lattices.CircularRingLWE`).
+Defines the closed SigabaNeo problem `MxxPrimitives.GrowingBranchingPE` using
+`sigaba problem` over `AdvancedEncryption.PredicateEncryption` (`sigaba primitive`) for
+weakly attribute-hiding predicate encryption over growing read-once branching programs
+(`S = 4` states, one fresh byte per layer), backed by circular Ring-LWE with automorphism
+keys (`SigabaNeo.Lattices.CircularRingLWE.Game`).
 -/
 
 namespace MxxPrimitives
 
-open SigabaNeo SigabaNeo.DSL
-open AdvancedEncryption.PE.BranchingProgram
+open SigabaNeo SigabaNeo.DSL SigabaNeo.Lattices
+open AdvancedEncryption AdvancedEncryption.PE.BranchingProgram
 
 /-- Number of states fixed for the growing branching-program PE problem. -/
 abbrev growingBranchingStates : ℕ := 4
@@ -21,17 +22,16 @@ abbrev growingBranchingStates : ℕ := 4
 /-- Closed SigabaNeo problem for weakly attribute-hiding predicate encryption over
 growing read-once branching programs, with predicate encoding left as a hole for
 each submission. -/
-noncomputable def GrowingBranchingPE
-    (Pred : (n : ℕ) → FunctionClass (Growing.univ growingBranchingStates (by decide) n).Attr Bool) :
-    SigabaNeo.Primitive :=
-  Growing.primitive growingBranchingStates (by decide) Pred
-
-/-- Assumption family owned by `MxxPrimitives.PE`: circular Ring-LWE with automorphism keys. -/
-noncomputable def GrowingBranchingPE.assumptions : Unit → SigabaNeo.Assumption :=
-  AdvancedEncryption.ExpLUT.LayerFamily.assumptions
-
-/-- Registry owned by `MxxPrimitives.PE`. -/
-noncomputable def GrowingBranchingPE.registry : SigabaNeo.Registry :=
-  SigabaNeo.Registry.of GrowingBranchingPE.assumptions
+sigaba problem GrowingBranchingPE : PredicateEncryption where
+  U := Growing.univ growingBranchingStates (by decide)
+  p := linearUseParams
+  target := growth(2 ^ κ)
+  Pred := ?
+  implementation := ?
+  cost setup enc keyGen dec := ?
+  assumptions
+    CircRLWE := CircularRingLWE.Game
+      p := AdvancedEncryption.ExpLUT.LayerFamily.latticeParameters growingBranchingStates κ
+      strength growth(2 ^ (7 * κ))
 
 end MxxPrimitives

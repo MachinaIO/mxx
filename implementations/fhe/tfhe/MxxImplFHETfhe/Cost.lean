@@ -12,12 +12,16 @@ namespace MxxImplFHETfhe
 
 open MxxPrimitives SigabaNeo SigabaNeo.Lattices LatticeIR
 
+/-- Claimed tight polynomial growth rate for each TFHE algorithm. -/
+noncomputable def tfheCostGrowth : SecretKeyFHE.Alg → Growth
+  | .KeyGen => .polynomial ((4 * keyGenPkg.e + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _)
+  | .Enc    => .polynomial ((4 * encPkg.e    + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _)
+  | .Eval   => .polynomial ((4 * evalPkg.e   + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _)
+  | .Dec    => .polynomial ((4 * decPkg.e    + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _)
+
 /-- Claimed tight polynomial cost rate for each TFHE algorithm. -/
-noncomputable def tfheClaimedCost : SecretKeyFHE.Alg → CostRate
-  | .KeyGen => some (.polynomial ((4 * keyGenPkg.e + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _))
-  | .Enc    => some (.polynomial ((4 * encPkg.e    + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _))
-  | .Eval   => some (.polynomial ((4 * evalPkg.e   + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _))
-  | .Dec    => some (.polynomial ((4 * decPkg.e    + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _))
+noncomputable def tfheClaimedCost (a : SecretKeyFHE.Alg) : CostRate :=
+  some (tfheCostGrowth a)
 
 private theorem polyCost_tfheClock_add (c e desc : ℕ) :
     PolyCost (fun κ => tfheClock c e κ + desc) (4 * e + 1) := by

@@ -5,7 +5,7 @@ import MxxImplPEExpLUT.Core.ExpLUT
 /-!
 # ExpLUT Predicate Encryption submission (`implementations/pe/explut/`)
 
-Closed `SigabaNeo` submission of the ExpLUT predicate encryption scheme for
+Closed `sigaba submission` of the ExpLUT predicate encryption scheme for
 `MxxPrimitives.GrowingBranchingPE`, wired through the shared `LatticeIR` (`irs/lattice-ir/`)
 with **zero** implementation-specific IR opcodes and independently verifiable against
 `approved/pe-explut.problem.json`.
@@ -13,8 +13,8 @@ with **zero** implementation-specific IR opcodes and independently verifiable ag
 
 namespace MxxImplPEExpLUT
 
-open SigabaNeo SigabaNeo.DSL LatticeIR
-open AdvancedEncryption.PE
+open MxxPrimitives SigabaNeo SigabaNeo.DSL LatticeIR
+open AdvancedEncryption AdvancedEncryption.PE
 open AdvancedEncryption.PE.BranchingProgram
 open AdvancedEncryption.ExpLUT.LayerFamily
 
@@ -100,33 +100,45 @@ private noncomputable def expLUTPreds :
     (n : ℕ) → FunctionClass (Growing.univ MxxPrimitives.growingBranchingStates growingBranchingStates_pos n).Attr Bool :=
   fun n => preds (linearUseParams n) (implementation MxxPrimitives.growingBranchingStates growingBranchingStates_pos n)
 
-/-- Closed submission data owned by `MxxImplPEExpLUT`, targeting `MxxPrimitives.GrowingBranchingPE`. -/
-noncomputable def ExpLUT.data :
-    SigabaNeo.Submission
-      (MxxPrimitives.GrowingBranchingPE expLUTPreds)
-      MxxPrimitives.GrowingBranchingPE.registry :=
-  SigabaNeo.Submission.mk
-    []
-    compiledImpl
-    (deps MxxPrimitives.growingBranchingStates)
-    claimedCost
-
-/-- Closed submission goal owned by `MxxImplPEExpLUT`. -/
-def ExpLUT.target : Prop :=
-  SigabaNeo.Submission.Goal
-    (MxxPrimitives.GrowingBranchingPE expLUTPreds)
-    MxxPrimitives.GrowingBranchingPE.assumptions
-    ExpLUT.data
-
-private theorem data_eq :
-    ExpLUT.data = submission MxxPrimitives.growingBranchingStates growingBranchingStates_pos := rfl
-
-/-- Complete, closed proof of ExpLUT predicate encryption (correctness, expressiveness,
-weak attribute hiding under circular Ring-LWE, and tight executed costs `n^25 / n^26`). -/
-theorem ExpLUT : ExpLUT.target := by
-  unfold ExpLUT.target
-  rw [data_eq]
-  exact ⟨submission_spec MxxPrimitives.growingBranchingStates growingBranchingStates_pos,
-         submission_valid MxxPrimitives.growingBranchingStates growingBranchingStates_pos⟩
+/-- Complete, closed `sigaba submission` of ExpLUT predicate encryption (correctness,
+expressiveness, weak attribute hiding under circular Ring-LWE, and tight executed costs
+`n^25 / n^26`). -/
+sigaba submission ExpLUT : GrowingBranchingPE where
+  Pred := expLUTPreds κ
+  implementation := compiledImpl
+  cost
+    setup  := growth(κ ^ 25)
+    enc    := growth(κ ^ 26)
+    keyGen := growth(κ ^ 26)
+    dec    := growth(κ ^ 26)
+  correctness assumes nothing
+  expressiveness assumes nothing
+  attributeHiding assumes CircRLWE
+  proof
+    correctness := by
+      intro _ I hI
+      exact (submission_spec MxxPrimitives.growingBranchingStates growingBranchingStates_pos).1
+        .correctness (fun _ h => by cases h) I hI
+    expressiveness := by
+      intro _ I hI
+      exact (submission_spec MxxPrimitives.growingBranchingStates growingBranchingStates_pos).1
+        .expressiveness (fun _ h => by cases h) I hI
+    attributeHiding := by
+      intro hdeps I hI
+      have hCirc : (premise MxxPrimitives.growingBranchingStates).Holds := by
+        have h := hdeps _ (List.Mem.head _)
+        simpa [Premise.Holds, GrowingBranchingPE.registry, Registry.of,
+          GrowingBranchingPE.assumptions, GrowingBranchingPE.premise.CircRLWE,
+          GrowingBranchingPE.strength.CircRLWE,
+          DSL.register, Subst.eval_identity, premise, registry, assumptions,
+          SigabaNeo.Lattices.CircularRingLWE.decision, premiseStrength] using h
+      exact (submission_spec MxxPrimitives.growingBranchingStates growingBranchingStates_pos).1
+        .attributeHiding (fun d hd => by
+          simp [submission, Growing.submissionOf, deps] at hd
+          exact hd ▸ hCirc) I hI
+    cost setup  := (submission_spec MxxPrimitives.growingBranchingStates growingBranchingStates_pos).2 .setup
+    cost enc    := (submission_spec MxxPrimitives.growingBranchingStates growingBranchingStates_pos).2 .enc
+    cost keyGen := (submission_spec MxxPrimitives.growingBranchingStates growingBranchingStates_pos).2 .keyGen
+    cost dec    := (submission_spec MxxPrimitives.growingBranchingStates growingBranchingStates_pos).2 .dec
 
 end MxxImplPEExpLUT

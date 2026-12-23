@@ -12,12 +12,16 @@ namespace MxxImplFHEBgv
 
 open MxxPrimitives SigabaNeo SigabaNeo.Lattices LatticeIR
 
+/-- Claimed tight polynomial growth rate for each BGV algorithm. -/
+noncomputable def bgvCostGrowth : PublicKeyFHE.Alg → Growth
+  | .KeyGen => .polynomial ((3 * keyGenPkg.e + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _)
+  | .Enc    => .polynomial ((3 * encPkg.e    + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _)
+  | .Eval   => .polynomial ((3 * evalPkg.e   + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _)
+  | .Dec    => .polynomial ((3 * decPkg.e    + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _)
+
 /-- Claimed tight polynomial cost rate for each BGV algorithm. -/
-noncomputable def bgvClaimedCost : PublicKeyFHE.Alg → CostRate
-  | .KeyGen => some (.polynomial ((3 * keyGenPkg.e + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _))
-  | .Enc    => some (.polynomial ((3 * encPkg.e    + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _))
-  | .Eval   => some (.polynomial ((3 * evalPkg.e   + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _))
-  | .Dec    => some (.polynomial ((3 * decPkg.e    + 1 : ℕ) : ℚ) (by exact_mod_cast Nat.succ_pos _))
+noncomputable def bgvClaimedCost (a : PublicKeyFHE.Alg) : CostRate :=
+  some (bgvCostGrowth a)
 
 private theorem polyCost_bgvClock_add (c e desc : ℕ) :
     PolyCost (fun κ => bgvClock c e κ + desc) (3 * e + 1) := by

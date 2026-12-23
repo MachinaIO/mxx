@@ -156,7 +156,7 @@ def audit_snapshot(target: Target) -> list[str]:
         local_file = PACKAGE_DIRS[pkg] / rel
         if not local_file.is_file():
             errors.append(f"{target.snapshot}: missing local source {local_file.relative_to(REPO_ROOT)}")
-        elif local_file.read_text(encoding="utf-8") != mod.get("text"):
+        elif not isinstance(mod.get("text"), str) or local_file.read_bytes() != mod["text"].encode("utf-8"):
             errors.append(f"{target.snapshot}: drift detected in {local_file.relative_to(REPO_ROOT)}")
     return errors
 
@@ -194,7 +194,7 @@ def run_fast(target: Target, skip_build: bool) -> dict[str, object]:
     if snap_errors:
         return {"target": target.name, "mode": "fast", "ok": False, "phase": "snapshot", "errors": snap_errors}
 
-    policy_dirs = [REPO_ROOT / "primitives", REPO_ROOT / "irs/lattice-ir", proj_dir]
+    policy_dirs = [*PACKAGE_DIRS.values(), proj_dir]
     policy_errors = audit_source_policy(policy_dirs)
     if policy_errors:
         return {"target": target.name, "mode": "fast", "ok": False, "phase": "source_policy", "errors": policy_errors}
@@ -280,12 +280,14 @@ open Lean
             "stdout": check.stdout[-4000:],
         }
 
-    axioms: list[str] = []
-    for line in check.stdout.splitlines():
-        if line.startswith("AXIOMS:"):
-            m = re.search(r"\[(.*)\]", line)
-            if m:
-                axioms = [a.strip() for a in m.group(1).split(",") if a.strip()]
+    lines = [line for line in check.stdout.splitlines() if line.startswith("AXIOMS:")]
+    match = re.fullmatch(r"AXIOMS:\[([^\[\]]*)\]", lines[0]) if len(lines) == 1 else None
+    if not match:
+        return {
+            "target": target.name, "mode": "fast", "ok": False, "phase": "axioms_format",
+            "error": "Expected a single AXIOMS:[...] line from Lean",
+        }
+    axioms = [a.strip() for a in match[1].split(",")] if match[1].strip() else []
 
     nonstandard = [a for a in axioms if a not in STANDARD_AXIOMS]
     if nonstandard:
@@ -339,8 +341,12 @@ def run_full(target: Target, sigaba_cli: Path, timeout: int) -> dict[str, object
     payload: object
     try:
         payload = json.loads(proc.stdout)
-    except json.JSONDecodeError:
-        payload = {"stdout": proc.stdout[-4000:], "stderr": proc.stderr[-4000:]}
+    except json.JSONDecodeError as exc:
+        return {
+            "target": target.name, "mode": "full", "ok": False, "phase": "verifier_output",
+            "error": str(exc), "returncode": proc.returncode,
+            "stdout": proc.stdout[-4000:], "stderr": proc.stderr[-4000:],
+        }
     ok = proc.returncode == 0 and isinstance(payload, dict) and payload.get("verdict") == "verified"
     return {
         "target": target.name,
@@ -402,11 +408,18 @@ def main() -> int:
     results = []
     all_ok = True
     for target in selected:
-        res = (
-            run_fast(target, skip_build=args.skip_build)
-            if args.mode == "fast"
-            else run_full(target, args.sigaba_cli, args.timeout)
-        )
+        try:
+            res = (
+                run_fast(target, skip_build=args.skip_build)
+                if args.mode == "fast"
+                else run_full(target, args.sigaba_cli, args.timeout)
+            )
+        except (OSError, subprocess.SubprocessError, json.JSONDecodeError) as exc:
+            res = {
+                "target": target.name, "mode": args.mode, "ok": False,
+                "phase": "snapshot" if isinstance(exc, json.JSONDecodeError) else "execution",
+                "error": str(exc),
+            }
         results.append(res)
         if not res.get("ok"):
             all_ok = False

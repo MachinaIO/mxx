@@ -167,6 +167,3 @@ The FHE exporters and GPU tests use `mxx_fhe::utils::protocol` for the same grap
 metadata and linked declarations. RLWE's export-only mode uses the same program and declaration
 as its GPU mode. Exporting constructs graphs and validates declarations; it executes no
 cryptographic computation and needs neither CUDA nor a GPU.
-
-`crates/we/lean` is excluded: its proofs need parameter-search-selected modules absent from a
-fresh checkout. Its parameter-search proof checks remain separate.

@@ -156,6 +156,35 @@ jobs:
         working-directory: crates/dsl/examples/rlwe
         run: lake build
 
+  lean-sigabaneo:
+    name: Lean proofs (SigabaNeo v4.36.0-rc2)
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean 4.36.0-rc2
+        run: |
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.36.0-rc2
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Share pinned dependencies and fetch mathlib cache
+        run: |
+          for package in std primitives irs/lattice-ir implementations/fhe/{bgv,tfhe} implementations/pe/explut; do
+            test "$(cat "$package/lean-toolchain")" = "leanprover/lean4:v4.36.0-rc2"
+            mkdir -p "$package/.lake"
+            ln -s "$RUNNER_TEMP/lean-packages" "$package/.lake/packages"
+          done
+          mkdir -p "$RUNNER_TEMP/lean-packages"
+          cd std
+          lake exe cache get
+      - name: Build shared Lean packages
+        run: |
+          for package in std primitives irs/lattice-ir; do
+            (cd "$package" && lake build)
+          done
+      - name: Build and audit all submissions
+        run: python3 scripts/verify_submissions.py --mode fast --target all
+
   ci-success:
     name: ci success
     runs-on: ubuntu-latest
@@ -164,6 +193,7 @@ jobs:
       - run
       - fmt
       - lean
+      - lean-sigabaneo
     steps:
       - name: Decide whether the needed jobs succeeded or failed
         uses: re-actors/alls-green@release/v1

@@ -22,14 +22,22 @@ execution.**
 | Concrete LWE estimator | [`lwemodel/`](lwemodel/) | Python LWE concrete-hardness estimator and Lean mirror tests. |
 | Rust & GPU execution crates | [`crates/`](crates/) | Existing Rust/CUDA/HIP lattice arithmetic, samplers, FHE/PE/KHE libraries, and GPU planner/runtime. |
 
-See [`REDESIGN-SPEC.md`](REDESIGN-SPEC.md) and [`SIGABANEO-ADDITIONS-SPEC.md`](SIGABANEO-ADDITIONS-SPEC.md)
+See [`REDESIGN-SPEC.md`](docs/REDESIGN-SPEC.md) and [`SIGABANEO-ADDITIONS-SPEC.md`](docs/SIGABANEO-ADDITIONS-SPEC.md)
 for the full specification and `SigabaNeo` runtime/hardware-verification contract.
+
+### Proof and runtime revisions
+
+All six Lean packages (`std`, `primitives`, `irs/lattice-ir`, BGV, TFHE, and ExpLUT) pin
+SigabaNeo to `009efaab` for reproducible submission verification. GPU execution of exported
+ABI v1 graphs uses `sigaba-runtime` from SigabaNeo `main` (`94d88e0+`). The legacy
+`crates/fhe` GPU build uses the Rust workspace and its own backend. Its tests do not
+exercise the ABI v1 graph loader or establish hardware equivalence.
 
 ### Verification Modes (Lightweight vs. Full Final Gate)
 
 Submission verification is split into two tiers via [`scripts/verify_submissions.py`](scripts/verify_submissions.py):
 
-- **Lightweight audit (`--mode fast`, default for development & PR CI):** runs incremental `lake build`, verifies exact byte-for-byte agreement with `approved/*.problem.json`, audits `primitives/`, `irs/lattice-ir/`, and the target implementation for forbidden constructs (`sorry`, `admit`, `axiom`, `unsafe`, `partial`, `implemented_by`, `extern`, metaprogramming escape hatches), and checks `SigabaNeo.Submission` goal binding + `#print axioms` (standard axioms only). Completes in seconds.
+- **Lightweight audit (`--mode fast`, default for development & PR CI):** runs incremental `lake build`, verifies exact byte-for-byte agreement with `approved/*.problem.json`, audits `std/`, `primitives/`, `irs/lattice-ir/`, and the target implementation for forbidden constructs (`sorry`, `admit`, `axiom`, `unsafe`, `partial`, `implemented_by`, `extern`, metaprogramming escape hatches), and checks `SigabaNeo.Submission` goal binding + `#print axioms` (standard axioms only).
   ```sh
   python3 scripts/verify_submissions.py --mode fast --target all
   ```

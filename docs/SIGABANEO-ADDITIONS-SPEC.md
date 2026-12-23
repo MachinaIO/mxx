@@ -2,7 +2,7 @@
 
 **Status:** Proposed specification (ready for implementation handoff to `MachinaIO/SigabaNeo`).  
 **Target repository:** `MachinaIO/SigabaNeo` (baseline: `main` at commit `009efaab`, `leanprover/lean4:v4.36.0-rc2`, CLI `0.9.0`).  
-**Companion document:** [`REDESIGN-SPEC.md`](REDESIGN-SPEC.md) (overall `SigabaNeo` + `mxx` architecture in `MachinaIO/mxx`).
+**Companion document:** [`docs/REDESIGN-SPEC.md`](REDESIGN-SPEC.md) (overall `SigabaNeo` + `mxx` architecture in `MachinaIO/mxx`).
 
 This specification is written to be **self-contained for a contributor or AI agent working in
 `MachinaIO/SigabaNeo` with no prior conversation context**. It explains *why* these additions
@@ -48,7 +48,7 @@ primitives designed and proved in Lean compile into verified, high-performance h
 | Decision | Rationale |
 | --- | --- |
 | **Put `hardware-verify/` and `runtime/` in `SigabaNeo`, not `mxx`** | Neither depends on lattices, rings, LWE, PE, FHE, or Ideal Obfuscation. Keeping all domain-agnostic verification and execution/benchmarking in `SigabaNeo` makes `SigabaNeo` end-to-end for *any* cryptographic domain, while `mxx` stays purely concrete crypto/lattice IRs and implementations. |
-| **Leave `SigabaNeoStd`, `SigabaNeoDSL`, and `python/lwemodel` untouched in `SigabaNeo`** | Concrete cryptography assets (`SigabaNeoStd`, `SigabaNeoDSL`, `python/lwemodel`) will be copied/migrated into `mxx` under distinct module roots (`MxxDSL`, `MxxStd`) so temporary duplication is accepted without shadowing. Leaving them untouched in `SigabaNeo` preserves `coreDigest`, existing tests, and approved snapshots. |
+| **Leave `SigabaNeoStd`, `SigabaNeoDSL`, and `python/lwemodel` untouched in `SigabaNeo`** | mxx imports upstream `SigabaNeoDSL` and maintains the required standard library subset under `MxxStd`. Leaving them untouched in `SigabaNeo` preserves `coreDigest`, existing tests, and approved snapshots. |
 | **Keep `hardware-verify/` and `runtime/` as nested packages outside root `lakefile.toml` and `docker/Dockerfile`** | `SigabaNeo` `main` (`009efaab`) hashes `lakefile.toml`, `SigabaNeo/**`, `SigabaNeoDSL/**`, and `SigabaNeoStd/**` into `coreDigest`, enforces a strict module allowlist in `SigabaNeo/Trusted/Check.lean`, and ships a pure-Lean verifier container. Nested packages preserve `coreDigest` byte-for-byte, keep Rust/CUDA/Lachesis out of `sigaba verify`, and require zero changes to `Trusted/Check.lean`. |
 | **Do NOT dictate a fixed IR or meta-framework (`MxxCore` / `Mxx.IR.Contract`)** | AI agents freely design, share, and extend IRs for new schemes. `SigabaNeo/hardware-verify/` defines only concrete ISA-bound opcode equivalence predicates (`DetEquiv`, `RandEquiv`) directly over `SigabaNeo.Machine`, plus an isolated audit checker (`Audit.lean`), imposing zero constraints on IR syntax. |
 | **Verification Stage 1 = IR/opcode-level equivalence; Stage 2 = whole-primitive end-to-end equivalence** | Lesson from `SigabaNeo#59`: verifying individual kernels/opcodes is modular and tractable, while verifying the entire fused host + CUDA launch graph is much larger. Stage 1 verifies every opcode (Lean TM ↔ pinned x86-64 / PTX) and binds `Submission.data.impl` to the designated `IR.compileWith` application on the certified TM family (with exclusive use of that table and surrounding compiler/runtime glue treated as Stage 1 TCB); whole-schedule and compiler-glue refinement is explicitly Stage 2. |
@@ -133,7 +133,7 @@ The existing standalone verifier in `SigabaNeo` enforces strict content-addresse
 ## 2. Target Additions Layout in `MachinaIO/SigabaNeo`
 
 Paths below are relative to the `MachinaIO/SigabaNeo` repository root. This layout is canonical
-(and mirrored identically by `REDESIGN-SPEC.md`).
+(and mirrored identically by `docs/REDESIGN-SPEC.md`).
 
 ```text
 SigabaNeo/

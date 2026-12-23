@@ -1,7 +1,7 @@
 # mxx Redesign Specification (SigabaNeo-Based Lean-First Architecture)
 
 **Status:** Proposed specification (pre-implementation).  
-**Companion document:** [`SIGABANEO-ADDITIONS-SPEC.md`](SIGABANEO-ADDITIONS-SPEC.md) (detailed specification for the `MachinaIO/SigabaNeo` additions, implemented first).
+**Companion document:** [`docs/SIGABANEO-ADDITIONS-SPEC.md`](SIGABANEO-ADDITIONS-SPEC.md) (detailed specification for the `MachinaIO/SigabaNeo` additions, implemented first).
 
 This document specifies a clean-slate redesign of `mxx` on top of
 [`SigabaNeo`](https://github.com/MachinaIO/SigabaNeo) (baseline: `main` at commit `009efaab`,
@@ -27,7 +27,7 @@ pipeline, and crate boundary is rebuilt from scratch for minimal complexity.
    execution/GPU planning/benchmark estimation—while keeping `SigabaNeo/Trusted/` and
    `sigaba verify` pure Lean and free of Rust/CUDA/LWE dependencies.
 3. **mxx as the concrete cryptography and implementation repository.** `mxx` owns all
-   cryptography-specific assets: local DSL and standard library copies (`MxxDSL`, `MxxStd`), LWE
+   cryptography-specific assets: the upstream `SigabaNeoDSL` and local `MxxStd`, LWE
    hardness models (`lwemodel/`), primitive problems, AI-designed reusable IRs, Rust/CUDA opcode
    implementations, and concrete primitive implementations with `sigaba submission` proofs.
 4. **Target primitives.**
@@ -69,7 +69,7 @@ The boundary follows one rule with no exceptions: **everything domain-agnostic l
 `SigabaNeoStd`, `SigabaNeoDSL`, and `python/lwemodel` remain untouched in `SigabaNeo` for now;
 temporary duplication with `mxx` is explicitly accepted.)
 
-### 2.1 `SigabaNeo` (Domain-Agnostic End-to-End Platform — Canonical Layout in `SIGABANEO-ADDITIONS-SPEC.md` §2)
+### 2.1 `SigabaNeo` (Domain-Agnostic End-to-End Platform — Canonical Layout in `docs/SIGABANEO-ADDITIONS-SPEC.md` §2)
 
 ```text
 SigabaNeo/
@@ -101,11 +101,8 @@ mxx/
 ├── approved/                            # External frozen snapshots (*.problem.json), outside every
 │                                        #   Lake project root so `sigaba statement snapshot --out`
 │                                        #   and `sigaba verify --against` pass unmodified
-├── dsl/                                 # Standalone Lake package `MxxDSL` (lean-toolchain, lakefile.toml,
-│                                        #   lake-manifest.json, MxxDSL.lean, MxxDSL/*)
 ├── std/                                 # Standalone Lake package `MxxStd` (lean-toolchain, lakefile.toml,
 │                                        #   lake-manifest.json, MxxStd.lean, MxxStd/*:
-│                                        #   IdealObfuscation, PseudorandomOracle, PredicateEncryption,
 │                                        #   Machines.{Prog,Compose,Inline,Pack}, Lattices)
 ├── lwemodel/                            # LWE hardness estimator & Python cross-check (ported from
 │                                        #   SigabaNeo python/lwemodel + lwe_hardness.py; pairs with
@@ -113,7 +110,7 @@ mxx/
 │
 ├── primitives/                          # Standalone Lake package `MxxPrimitives` (reviewed specs)
 │   ├── lean-toolchain
-│   ├── lakefile.toml                    #   require SigabaNeo, MxxDSL, MxxStd
+│   ├── lakefile.toml                    #   require SigabaNeo, MxxStd
 │   ├── lake-manifest.json
 │   └── MxxPrimitives/
 │       ├── PE.lean                      #   MxxPrimitives.PE (PredicateEncryption + sigaba problem)
@@ -121,21 +118,21 @@ mxx/
 │       └── IO.lean                      #   MxxPrimitives.IO (IdealObfuscation + sigaba problem)
 │
 ├── irs/                                 # Reusable, AI-designed IRs (shared across primitives & impls)
-│   ├── lattice-rns/                     #   Pure-Lean Lake package `LatticeRnsIR` (SigabaNeo + MxxStd only)
+│   ├── lattice-ir/                      #   Pure-Lean Lake package `LatticeIR` (SigabaNeo + MxxStd only)
 │   │   ├── lean-toolchain
 │   │   ├── lakefile.toml
 │   │   ├── lake-manifest.json
-│   │   ├── LatticeRnsIR/
+│   │   ├── LatticeIR/
 │   │   │   ├── IR.lean                  #     IR syntax, parametric `compileWith`, `ExecGraph` export
 │   │   │   └── Opcodes.lean             #     Per-opcode `SigabaNeo.Machine 0`, specs, cost lemmas
 │   │   ├── rust/                        #     no_std Rust crates -> pinned SigabaX86Image artifacts
 │   │   ├── cuda/                        #     CUDA/PTX kernels -> pinned .ptx artifacts
 │   │   ├── kernels.json                 #     Kernel manifest mapping (opId, backend) -> artifact path/sha256
-│   │   └── equiv/                       #     [Separate Lake package `LatticeRnsEquiv`]
+│   │   └── equiv/                       #     [Stage 1b proposal for `LatticeIREquiv`]
 │   │       ├── lean-toolchain
-│   │       ├── lakefile.toml            #       require SigabaNeoHardware, LatticeRnsIR
+│   │       ├── lakefile.toml            #       require SigabaNeoHardware, LatticeIR
 │   │       ├── lake-manifest.json
-│   │       └── LatticeRnsEquiv/
+│   │       └── LatticeIREquiv/
 │   │           ├── X86.lean             #       DetEquiv / RandEquiv for pinned SigabaX86Image ops
 │   │           ├── PTX.lean             #       DetEquiv / RandEquiv for pinned .ptx ops
 │   │           └── AllOpcodes.lean      #       Combined theorem covering every opcode in this IR
@@ -145,13 +142,13 @@ mxx/
     ├── pe/
     │   ├── explut/                      #   Submission Lake package (NO SigabaNeoHardware / lachesis)
     │   │   ├── lean-toolchain
-    │   │   ├── lakefile.toml            #     require SigabaNeo, MxxDSL, MxxStd, MxxPrimitives, LatticeRnsIR
+    │   │   ├── lakefile.toml            #     require SigabaNeo, MxxStd, MxxPrimitives, LatticeIR
     │   │   ├── lake-manifest.json
     │   │   ├── Protocol.lean            #     IR-level algorithm construction
     │   │   ├── Submission.lean          #     sigaba submission (impl := IR.compileWith tm protocol) + proofs
-    │   │   └── audit/                   #     [Separate Lake package] for `sigaba verify-opcodes`
+    │   │   └── audit/                   #     [Stage 1b proposal for `sigaba verify-opcodes`]
     │   │       ├── lean-toolchain
-    │   │       ├── lakefile.toml        #       require SigabaNeoHardware, SubmissionPkg, LatticeRnsEquiv
+    │   │       ├── lakefile.toml        #       require SigabaNeoHardware, SubmissionPkg, LatticeIREquiv
     │   │       ├── lake-manifest.json
     │   │       └── Audit.lean           #       Opcode coverage + `isDefEq` submission binding + Fits
     │   └── ring-btvw/
@@ -245,18 +242,17 @@ Jain–Lin–Luo–Wichs Definitions 6–7):
    ```sh
    sigaba statement snapshot \
      --project /abs/path/to/mxx/primitives \
-     --dependency MxxDSL=/abs/path/to/mxx/dsl \
      --dependency MxxStd=/abs/path/to/mxx/std \
      --module MxxPrimitives.<Mod> --problem <ProblemName> \
      --out /abs/path/to/mxx/approved/<name>.problem.json --json
    ```
 2. Verify any implementation's `sigaba submission` using the two-tier verification workflow
-   ([`scripts/verify_submissions.py`](scripts/verify_submissions.py)):
+   ([`scripts/verify_submissions.py`](../scripts/verify_submissions.py)):
    - **Lightweight audit (`--mode fast`, development & PR CI):** runs incremental `lake build`,
      exact `approved/*.problem.json` source-match check, static source-policy audit (rejecting
      `sorry`, `admit`, `axiom`, `unsafe`, `partial`, `implemented_by`, `extern`, and
      metaprogramming escape hatches), and Lean `SigabaNeo.Submission` binding + `#print axioms`
-     check (standard axioms only). Completes in seconds without re-replaying shared dependencies.
+     check (standard axioms only). Shared dependencies use the local Lake cache.
      ```sh
      python3 scripts/verify_submissions.py --mode fast --target all
      ```
@@ -272,7 +268,10 @@ Jain–Lin–Luo–Wichs Definitions 6–7):
        --module <SubmissionModule> --theorem <SubmissionName> \
        --against /abs/path/to/mxx/approved/<name>.problem.json --json
      ```
-3. Verify opcode equivalence, designated compiler `isDefEq` submission binding, approved problem
+3. **Stage 1b prospective example.** The following `hardware-verify` workflow assumes future
+   `equiv/` and `audit/` packages and illustrative certificate names. It is outside the
+   current submission checks. Verify opcode equivalence, designated compiler `isDefEq`
+   submission binding, approved problem
    match, concrete `Fits` + `Nonempty` witnesses, and artifact digests from the separate `audit/`
    package, emitting an `audit-record.json` consumed once at load/plan time by
    `SigabaNeo/runtime/` (`--submission-project` automatically grants `SubmissionPkg` to the audit
@@ -285,22 +284,20 @@ Jain–Lin–Luo–Wichs Definitions 6–7):
    sigaba verify-opcodes \
      --project /abs/path/to/mxx/implementations/<prim>/<impl>/audit \
      --submission-project /abs/path/to/mxx/implementations/<prim>/<impl> \
-     --submission-dependency MxxDSL=/abs/path/to/mxx/dsl \
      --submission-dependency MxxStd=/abs/path/to/mxx/std \
      --submission-dependency MxxPrimitives=/abs/path/to/mxx/primitives \
-     --submission-dependency LatticeRnsIR=/abs/path/to/mxx/irs/lattice-rns \
-     --dependency MxxDSL=/abs/path/to/mxx/dsl \
+     --submission-dependency LatticeIR=/abs/path/to/mxx/irs/lattice-ir \
      --dependency MxxStd=/abs/path/to/mxx/std \
      --dependency MxxPrimitives=/abs/path/to/mxx/primitives \
-     --dependency LatticeRnsIR=/abs/path/to/mxx/irs/lattice-rns \
-     --dependency LatticeRnsEquiv=/abs/path/to/mxx/irs/lattice-rns/equiv \
+     --dependency LatticeIR=/abs/path/to/mxx/irs/lattice-ir \
+     --dependency LatticeIREquiv=/abs/path/to/mxx/irs/lattice-ir/equiv \
      --module Audit --cert auditCert \
-     --manifest /abs/path/to/mxx/irs/lattice-rns/kernels.json \
+     --manifest /abs/path/to/mxx/irs/lattice-ir/kernels.json \
      --scope approved_submission_bound \
-     --opcode-spec-const LatticeRnsIR.Opcodes.spec \
-     --hw-spec-const LatticeRnsEquiv.AllOpcodes.hwSpec \
+     --opcode-spec-const LatticeIR.Opcodes.spec \
+     --hw-spec-const LatticeIREquiv.AllOpcodes.hwSpec \
      --submission-module Submission --submission-theorem <SubmissionName> \
-     --compiler-const LatticeRnsIR.IR.compileWith --protocol-const Protocol.protocol \
+     --compiler-const LatticeIR.compileWith --protocol-const Protocol.protocol \
      --against /abs/path/to/mxx/approved/<name>.problem.json \
      --emit-audit-record /tmp/audit-record.json --json
    ```
@@ -321,7 +318,7 @@ Any IR package `irs/<ir-name>/` is a reusable module consisting of:
      producing `(κ : ℕ) → SigabaNeo.Impl P.sig (Oracle.join (uses.map P.oracles.get)).ops`
      (with `ops = 0` for oracle-free protocols and `ops > 0` for oracle-aided protocols such as
      Ideal Obfuscation), supporting either closed nullary-constructor `Op` coverage or
-     `Fin N`-indexed dispatch coverage (`SIGABANEO-ADDITIONS-SPEC.md` §3.5).
+     `Fin N`-indexed dispatch coverage (`docs/SIGABANEO-ADDITIONS-SPEC.md` §3.5).
    - An `ExecGraph` exporter for concrete parameter instantiations.
 2. **Native Opcode Implementations (`rust/`, `cuda/`):**
    - **CPU (`rust/`):** Compiled to page-separated, relocation-free `SigabaX86Image` (`no_std`
@@ -357,7 +354,7 @@ Any IR package `irs/<ir-name>/` is a reusable module consisting of:
 | `SigabaNeo/Trusted/` + `sigaba verify` | Trusted (TCB) | Trusted (TCB) |
 | Approved `approved/*.problem.json` + assumption definitions | Human-reviewed (TCB) | Human-reviewed (TCB) |
 | `SigabaNeo/hardware-verify/` (`x86Semantics`, `ptxSemantics`, `Audit.lean`) | Human-reviewed (TCB) | Human-reviewed (TCB) |
-| `MxxDSL`, `MxxStd`, IR syntax, `Protocol.lean`, `Submission.lean` | **Machine-verified** (`sigaba verify --against`) | **Machine-verified** |
+| `SigabaNeoDSL`, `MxxStd`, IR syntax, `Protocol.lean`, `Submission.lean` | **Machine-verified** (`sigaba verify --against`) | **Machine-verified** |
 | Per-opcode `SigabaX86Image` & `.ptx` bytes (`rustc`/`nvcc` excluded from TCB) | **Machine-verified** (`DetEquiv`/`RandEquiv` + `audit-record.json` at load/plan time) | **Machine-verified** |
 | `IR.compileWith` surrounding glue + `SigabaNeo/runtime/` control glue (loops, memory arena, CUDA launch graph, host↔device copies, multi-entry callbacks, inter-call input encoding preservation) | **TCB in Stage 1** (checked via differential testing on deterministic / tape-correspondence fixtures; raw memory safety proved per opcode) | **Machine-verified** (whole-schedule & host-glue refinement à la `SigabaNeo#59` `IRSchedule`/`DenseChecked`) |
 | Concrete instantiation of idealized oracles (`ExecNode::OracleCall`) | Operational TCB (heuristic ROM/PrO instantiation) | Operational TCB |
@@ -375,25 +372,25 @@ Any IR package `irs/<ir-name>/` is a reusable module consisting of:
 | `crates/io` | **Delete** | Replaced by Lean `primitives/MxxPrimitives/IO.lean` (Ideal Obfuscation) |
 | `crates/dsl` | **Delete** | Rust DSL replaced by Lean-first IRs |
 | `crates/ir-core` (incl. `crates/ir-core/lean`) | **Delete** | Replaced by `SigabaNeo` + `irs/` |
-| `crates/backends/src/gpu_{schedule,graph_memory,execution_plan,runtime_direct,physical_lowering,physical_control,subgraph_kernel,io_worker,runtime_io}.rs`, `artifact.rs`, `host_control.rs`, `executor.rs`, `gpu/include/{SubgraphKernel.h,GpuPlatform.h}`, `gpu/src/{Runtime.cu,Control.cu,HipGraphSchedule.cu}` | **Extract & generalize → `SigabaNeo/runtime/`** | Strip lattice types/NTT domain logic; generalize to `ExecGraph` + `TileParallel` + `SigabaKernel.h` (see `SIGABANEO-ADDITIONS-SPEC.md` §4.3) |
+| `crates/backends/src/gpu_{schedule,graph_memory,execution_plan,runtime_direct,physical_lowering,physical_control,subgraph_kernel,io_worker,runtime_io}.rs`, `artifact.rs`, `host_control.rs`, `executor.rs`, `gpu/include/{SubgraphKernel.h,GpuPlatform.h}`, `gpu/src/{Runtime.cu,Control.cu,HipGraphSchedule.cu}` | **Extract & generalize → `SigabaNeo/runtime/`** | Strip lattice types/NTT domain logic; generalize to `ExecGraph` + `TileParallel` + `SigabaKernel.h` (see `docs/SIGABANEO-ADDITIONS-SPEC.md` §4.3) |
 | `crates/backends/src/lattice_estimator.rs` | **Delete** | Replaced by `mxx/lwemodel/` + `MxxStd.Lattices.Hardness` |
-| `crates/backends/gpu/src/matrix/`, `crates/backends/src/{poly,matrix,sampler}/` | **Salvage → `mxx/irs/lattice-rns/{rust,cuda}/`** | Repackaged as L1–L5 opcode kernels with pinned `SigabaX86Image` / `.ptx` artifacts |
+| `crates/backends/gpu/src/matrix/`, `crates/backends/src/{poly,matrix,sampler}/` | **Salvage → `mxx/irs/lattice-ir/{rust,cuda}/`** | Repackaged as L1–L5 opcode kernels with pinned `SigabaX86Image` / `.ptx` artifacts |
 | `crates/fhe`, `crates/pe`, `crates/exponent-lut`, `crates/khe` | **Salvage algorithm designs → `mxx/implementations/{fhe,pe}/`**, then **delete `crates/`** | Rewritten as Lean IR protocols + `sigaba submission` proofs |
 
 ---
 
 ## 7. Implementation Milestones (M0–M4)
 
-- **Milestone M0 — `SigabaNeo` Additions (Priority 1; see `SIGABANEO-ADDITIONS-SPEC.md` §6):**
+- **Milestone M0 — `SigabaNeo` Additions (Priority 1; see `docs/SIGABANEO-ADDITIONS-SPEC.md` §6):**
   Deliver PRs 1–4 in `MachinaIO/SigabaNeo` (`hardware-verify/` X86 + Audit + PTX/Lachesis,
   `runtime/` `ExecGraph` + CPU runner + full GPU `(W, C)` planner & linear-interpolation estimator,
   and lazy `sigaba` CLI subcommands), preserving `coreDigest` and all existing `SigabaNeo` tests.
 - **Milestone M1 — `mxx` Skeleton & Minimal Vertical Slice:**
-  Create `mxx`'s `MxxDSL`, `MxxStd`, `lwemodel/`, `primitives/MxxPrimitives/{PE,FHE,IO}.lean`,
+  Use upstream `SigabaNeoDSL` and create `MxxStd`, `lwemodel/`, `primitives/MxxPrimitives/{PE,FHE,IO}.lean`,
   and external `approved/*.problem.json`; delete abolished crates (`func-enc`, `we`, `io`); run
   one minimal IR and implementation end-to-end through `sigaba verify --against`,
   `sigaba verify-opcodes`, `sigaba plan`, `sigaba bench`, and `sigaba run` (CPU + GPU).
-- **Milestone M2 — Shared Lattice IR (`irs/lattice-rns/`):**
+- **Milestone M2 — Shared Lattice IR (`irs/lattice-ir/`):**
   Port core lattice opcodes (RNS arithmetic, NTT, tiled MatMul, gadget decomposition,
   Gaussian/ternary/uniform samplers, trapdoor/preimage samplers) with `DetEquiv`/`RandEquiv`
   proofs for `SigabaX86Image` and `.ptx`.

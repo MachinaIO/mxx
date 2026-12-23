@@ -43,6 +43,13 @@ inductive TfheOp where
   | preimageSample
   | thresholdDecode
   | select
+  | bgvCtMul
+  | bgvKsMul
+  | tfheNandSetup
+  | tfheExtractModswitch
+  | tfheKeySwitch
+  | rnsModUpWithTables
+  | rnsModDownWithTables
   | blindRotation
   deriving Repr, DecidableEq
 
@@ -73,6 +80,13 @@ def ofLattice : LatticeIR.Op → TfheOp
   | .preimageSample => .preimageSample
   | .thresholdDecode => .thresholdDecode
   | .select => .select
+  | .bgvCtMul => .bgvCtMul
+  | .bgvKsMul => .bgvKsMul
+  | .tfheNandSetup => .tfheNandSetup
+  | .tfheExtractModswitch => .tfheExtractModswitch
+  | .tfheKeySwitch => .tfheKeySwitch
+  | .rnsModUpWithTables => .rnsModUpWithTables
+  | .rnsModDownWithTables => .rnsModDownWithTables
 
 private def shared : TfheOp → Option LatticeIR.Op
   | .matrixAdd => some .matrixAdd
@@ -101,6 +115,13 @@ private def shared : TfheOp → Option LatticeIR.Op
   | .preimageSample => some .preimageSample
   | .thresholdDecode => some .thresholdDecode
   | .select => some .select
+  | .bgvCtMul => some .bgvCtMul
+  | .bgvKsMul => some .bgvKsMul
+  | .tfheNandSetup => some .tfheNandSetup
+  | .tfheExtractModswitch => some .tfheExtractModswitch
+  | .tfheKeySwitch => some .tfheKeySwitch
+  | .rnsModUpWithTables => some .rnsModUpWithTables
+  | .rnsModDownWithTables => some .rnsModDownWithTables
   | .blindRotation => none
 
 theorem ofLattice_injective : Function.Injective ofLattice :=

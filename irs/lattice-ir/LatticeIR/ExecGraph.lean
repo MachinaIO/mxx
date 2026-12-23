@@ -92,14 +92,31 @@ private def buffers (ns : List ℕ) (align : ℕ) := ns.zipIdx.map fun (n, i) =>
 
 variable {O : Type} {s : OpSpec O} {P : O → Type}
 
+private def copyNode (src dst : Buffer) :=
+  Json.mkObj [("Copy", Json.mkObj [("src", slice src), ("dst", slice dst)])]
+
+private def dedupInputs : List Buffer → List ℕ → Array ℕ → Array Json →
+    List Buffer × Array ℕ × Array Json
+  | [], _, ns, calls => ([], ns, calls)
+  | b :: bs, seen, ns, calls =>
+    if seen.contains b.id then
+      let fresh : Buffer := ⟨ns.size, b.bytes⟩
+      let (rest, ns', calls') :=
+        dedupInputs bs (fresh.id :: seen) (ns.push b.bytes) (calls.push (copyNode b fresh))
+      (fresh :: rest, ns', calls')
+    else
+      let (rest, ns', calls') := dedupInputs bs (b.id :: seen) ns calls
+      (b :: rest, ns', calls')
+
 private def lower (abi : (o : O) → P o → OpExecAbi) :
     {Γ : List Ty} → {t : Ty} → (g : Graph s Γ t) → g.Params P → Env BufTree Γ →
       Array ℕ → Array Json → Except String (Array ℕ × Array Json × List Buffer)
   | _, t, .ret e, _, ρ, ns, calls => pure (ns, calls, flatten t (e.eval (m := buffersModel) ρ))
   | _, _, .bind o e k, p, ρ, ns, calls => do
     let a := abi o p.1
-    let xs := flatten (s.dom o) (e.eval (m := buffersModel) ρ)
-    if xs.map Buffer.bytes != a.inputBytes then throw s!"{s.opId o}: input layout mismatch"
+    let rawXs := flatten (s.dom o) (e.eval (m := buffersModel) ρ)
+    if rawXs.map Buffer.bytes != a.inputBytes then throw s!"{s.opId o}: input layout mismatch"
+    let (xs, ns, calls) := dedupInputs rawXs [] ns calls
     let (v, _, rest) ← tree (s.cod o) (ns.size, a.outputBytes)
     if !rest.isEmpty then throw s!"{s.opId o}: extra output sizes"
     let ys := flatten (s.cod o) v

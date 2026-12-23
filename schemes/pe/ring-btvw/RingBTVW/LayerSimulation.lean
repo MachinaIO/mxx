@@ -45,14 +45,14 @@ private theorem simulator_exists (header : List Bool) :
 noncomputable def simulator (S : ℕ) (hS : 0 < S) (n : ℕ) : Machine :=
   let m := parameterIndex S n
   (simulator_exists (N := degree m) (K := modulusBits m) (k := digits m) (digit_capacity m) (config m (predicateBound S n)) n
-    (PE.paramsWord (Growing.univ S hS n) (linearUseParams n))).choose
+    (PE.paramsWord (Growing.univ n) (linearUseParams n))).choose
 
 /-- The machine used by the ideal experiment realizes exactly the final hybrid on every public key. -/
 theorem simulate_law (S : ℕ) (hS : 0 < S) (n : ℕ) :
     let m := parameterIndex S n
     let hk := digit_capacity m
     let c := config m (predicateBound S n)
-    ∀ pk, PE.simulate (Growing.univ S hS n) (linearUseParams n) (simulator S hS n)
+    ∀ pk, PE.simulate (Growing.univ n) (linearUseParams n) (simulator S hS n)
         ((publicCodec n hk c).enc pk) =
       (simulatorCiphertext hk c n).map (Encryption.ciphertextCodec hk c n).enc := by
   intro m hk c pk

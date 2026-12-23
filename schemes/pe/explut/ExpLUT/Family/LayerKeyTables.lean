@@ -117,4 +117,13 @@ theorem canonical_iff (w : List Bool) :
   · rintro ⟨F,rfl⟩
     rw [decodeTableWord_encode]
 
+/-- The table word is the problem's canonical word of the program. -/
+theorem matrixTableWord_eq : matrixTableWord hS F = Growing.layerTableWord hS F := by
+  have e : ∀ i u, lookup hS F i u = Growing.tableEntry hS F i u := by
+    intro i u
+    simp only [lookup, BP.table, GrowingBP.program, Growing.tableEntry, Nat.mod_mod]
+  unfold matrixTableWord Growing.layerTableWord
+  simp only [e]
+  rfl
+
 end AdvancedEncryption.ExpLUT.LayerFamily

@@ -58,8 +58,6 @@ def bpUniverse : Universe where
   Msg := Bool
   encAttr := encAttr
   encMsg := encMsg
-  Req := BP
-  req F x := output F x = false
   desc := []
 
 /-! ### Checks of the definition -/

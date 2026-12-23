@@ -99,7 +99,7 @@ theorem digits_upper (S : ℕ) : PolyCost (fun n => digits (parameterIndex S n))
 open PE.BranchingProgram
 
 theorem setup_clock_degree (S : ℕ) (hS : 0 < S) : PolyCost (fun n => (setupMachine S hS n).time) 34 := by
-  let input n := (encodeTuple [PE.paramsWord (Growing.univ S hS n) (linearUseParams n)]).length
+  let input n := (encodeTuple [PE.paramsWord (Growing.univ n) (linearUseParams n)]).length
   have inp : PolyCost input 1 := ⟨8,fun n => by
     change (encodeTuple [PE.paramsWord _ _]).length ≤ _
     simp only [PE.paramsWord, Tape.Prog.encodeTuple_cons, Tape.Prog.encodeTuple_nil, List.length_append,

@@ -171,7 +171,7 @@ noncomputable def keyInputBound (S : ℕ) (hS : 0 < S) (n : ℕ) : ℕ :=
   let m := parameterIndex S n
   let c := config m (predicateBound S n)
   let hk := digit_capacity m
-  let header := PE.paramsWord (Growing.univ S hS n) (linearUseParams n)
+  let header := PE.paramsWord (Growing.univ n) (linearUseParams n)
   (2*header.length+1)+((2*width (masterCodec n hk c)+1)+(2*predicateBound S n+1))
 
 noncomputable def publicKeyMachine (S : ℕ) (hS : 0 < S) (n : ℕ) : Machine :=
@@ -188,7 +188,7 @@ theorem publicKeyMachine_law_word {S t : ℕ} (hS : 0 < S) (exec : RegisterExecu
     let m := parameterIndex S n
     let c := config m (predicateBound S n)
     let hk := digit_capacity m
-    let header := PE.paramsWord (Growing.univ S hS n) (linearUseParams n)
+    let header := PE.paramsWord (Growing.univ n) (linearUseParams n)
     ∀ pk e r, (publicKeyMachine S hS n).run
       (encodeTuple [header,(masterCodec n hk c).enc (pk,e,r),w]) =
       (keyLaw c.Big c.Small c.hBig c.dec pk (realTrap (S := paramsAt (t+1) hk) (trapMat e r) (keyMatrix pk exec.predicate))).map
@@ -211,7 +211,7 @@ theorem publicKeyMachine_law {S t : ℕ} (hS : 0 < S) (F : Growing.Program S (t+
     let m := parameterIndex S n
     let c := config m (predicateBound S n)
     let hk := digit_capacity m
-    let header := PE.paramsWord (Growing.univ S hS n) (linearUseParams n)
+    let header := PE.paramsWord (Growing.univ n) (linearUseParams n)
     ∀ pk e r, (publicKeyMachine S hS n).run
       (encodeTuple [header,(masterCodec n hk c).enc (pk,e,r),predicateWord hS F]) =
       (keyLawFromWord hk S n (predicateWord hS F) pk (trapMat e r) c.Big c.Small c.hBig c.dec).map

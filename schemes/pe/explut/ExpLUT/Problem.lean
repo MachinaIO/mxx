@@ -40,14 +40,14 @@ noncomputable def growingBranchingLatticeParams (S n : ℕ) : CircularRingLWE.Pa
     omega) jList K
 
 /-- Closed SigabaNeo problem for weakly attribute-hiding predicate encryption over
-growing read-once branching programs, with predicate encoding left as a hole for
-each submission. -/
+growing read-once branching programs with canonical transition-table encoding. -/
 sigaba problem GrowingBranchingPE : PredicateEncryption where
-  U := Growing.univ growingBranchingStates (by decide)
-  p := linearUseParams
-  target := growth(2 ^ κ)
-  Pred := ?
+  Attr := (Growing.univ κ).Attr
+  Msg := (Growing.univ κ).Msg
+  Pred := Growing.BranchingPrograms growingBranchingStates (by decide) κ
   implementation := ?
+  correctness.t := growth(2 ^ κ)
+  attributeHiding.t := growth(2 ^ κ)
   cost setup enc keyGen dec := ?
   assumptions
     CircRLWE := CircularRingLWE.Game

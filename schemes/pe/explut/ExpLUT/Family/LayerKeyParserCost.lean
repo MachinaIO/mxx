@@ -9,7 +9,7 @@ open SigabaNeo SigabaNeo.Encode SigabaNeo.Tape Prog PE.BranchingProgram
 
 private noncomputable def inputSize (S : ℕ) (hS : 0 < S) (t : ℕ) :=
   keyInputLength (dimensions (address S) (t+1)) S t
-    (PE.paramsWord (Growing.univ S hS (t+1)) (linearUseParams (t+1)))
+    (PE.paramsWord (Growing.univ (t+1)) (linearUseParams (t+1)))
 
 noncomputable abbrev keyInputSize := inputSize
 
@@ -106,7 +106,7 @@ private theorem input_size_lower (S : ℕ) (hS : 0 < S) (t : ℕ) :
     (t+1)^11 ≤ inputSize S hS t := by
   let n := t+1
   let D := dimensions (address S) n
-  let pw := PE.paramsWord (PE.BranchingProgram.Growing.univ S hS n) (PE.BranchingProgram.linearUseParams n)
+  let pw := PE.paramsWord (PE.BranchingProgram.Growing.univ n) (PE.BranchingProgram.linearUseParams n)
   let L := keyInputLength D S t pw
   have hm : publicBits D n ≤ codecSize (mskEncAt D n) := by
     rw [← public_size]

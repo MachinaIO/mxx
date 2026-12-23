@@ -47,7 +47,7 @@ noncomputable def keyMachine (S : ℕ) (hS : 0 < S) (t : ℕ) : Machine :=
   let b := address S
   let n := t+1
   let D := dimensions b n
-  let pw := paramsWord (Growing.univ S hS n) (linearUseParams n)
+  let pw := paramsWord (Growing.univ n) (linearUseParams n)
   TableFormat.checkedMachine hS t (keyInputLength D S t pw)
     (KeyMachine.framed D S t (boxBits b n) (acceptRadius b n))
 
@@ -55,7 +55,7 @@ theorem key_clock_contains (S : ℕ) (hS : 0 < S) (t : ℕ) :
     let b := address S
     let n := t+1
     let D := dimensions b n
-    let pw := paramsWord (Growing.univ S hS n) (linearUseParams n)
+    let pw := paramsWord (Growing.univ n) (linearUseParams n)
     (KeyMachine.framed D S t (boxBits b n) (acceptRadius b n)).timeBoundT
       (inputBound 0 (keyInputLength D S t pw)) ≤ (keyMachine S hS t).time :=
   TableFormat.checked_clock ..
@@ -63,7 +63,7 @@ theorem key_clock_contains (S : ℕ) (hS : 0 < S) (t : ℕ) :
 /-- Noncanonical predicate queries yield a fixed answer for every secret key. -/
 theorem key_invalid {S t : ℕ} (hS : 0 < S) (w : List Bool)
     (bad : ¬ ∃ F : Growing.Program S (t+1), matrixTableWord hS F = w) (msk : List Bool) :
-    let pw := paramsWord (Growing.univ S hS (t+1)) (linearUseParams (t+1))
+    let pw := paramsWord (Growing.univ (t+1)) (linearUseParams (t+1))
     (keyMachine S hS t).run (encodeTuple [pw,msk,w]) = PMF.pure [] := by
   intro pw
   let x := encodeTuple [pw,msk,w]
@@ -85,7 +85,7 @@ theorem key_run {S t : ℕ} (hS : 0 < S) (F : Growing.Program S (t+1)) :
     let b := address S
     let D := dimensions b n
     let kb := keyBox b n
-    let pw := paramsWord (Growing.univ S hS n) (linearUseParams n)
+    let pw := paramsWord (Growing.univ n) (linearUseParams n)
     ∀ msk : MSK (setting D) (Wb D) (Jh D) (Fin n),
       (keyMachine S hS t).run (encodeTuple [pw, (mskEncAt D n).enc msk, matrixTableWord hS F]) =
         (keyGenLaw (S := setting D) kb.Big kb.Small kb.hBig gadDec (helperMap D) msk

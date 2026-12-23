@@ -170,11 +170,11 @@ theorem predicateWord_eval {S n} (hS : 0 < S) (F : Growing.Program S n) (x : Gro
 
 theorem authorized {S n L} (hS : 0 < S) (F : Growing.Program S n) (x : Growing.Attribute n)
     (p : PE.Params) (impl : SigabaNeo.Impl PE.sig) (h : impl.machine .eval = PE.Gates.evalMachine L)
-    (fits : (SigabaNeo.encodeTuple [PE.paramsWord (Growing.univ S hS n) p,
+    (fits : (SigabaNeo.encodeTuple [PE.paramsWord (Growing.univ n) p,
       predicateWord hS F, Growing.encAttribute n x]).length ≤ L) :
-    PE.Authorized (U := Growing.univ S hS n) p impl (predicateWord hS F) x ↔
+    PE.Authorized (U := Growing.univ n) p impl (predicateWord hS F) x ↔
       Growing.output hS n F x = false := by
-  apply (PE.Gates.authorized_iff (U := Growing.univ S hS n) p impl h (predicateWord hS F) x).trans
+  apply (PE.Gates.authorized_iff (U := Growing.univ n) p impl h (predicateWord hS F) x).trans
   exact ⟨fun hh => (predicateWord_eval hS F x).symm.trans hh.2,
     fun hh => ⟨fits, (predicateWord_eval hS F x).trans hh⟩⟩
 

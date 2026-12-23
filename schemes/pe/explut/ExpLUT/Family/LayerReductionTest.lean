@@ -12,7 +12,7 @@ set_option backward.isDefEq.respectTransparency false
 variable (S t : ℕ) (hS : 0 < S)
 local notation "layers" => (t+1)
 local notation "dims" => dimensions (address S) layers
-local notation "univ" => Growing.univ S hS layers
+local notation "univ" => Growing.univ layers
 local notation "cd" => layerCodes (n := t+1) hS (wordEnc dims layers)
 local notation "pw" => PE.paramsWord univ (linearUseParams layers)
 local notation "K" => queryWidth S t

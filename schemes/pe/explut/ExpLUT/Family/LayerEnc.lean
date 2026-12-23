@@ -8,11 +8,11 @@ open SigabaNeo SigabaNeo.Encode PE PE.BranchingProgram Prog
 /-- Public encryption for t+1 layers, with the same dimensions and header as Setup. -/
 noncomputable def encMachine (S : ℕ) (hS : 0 < S) (t : ℕ) : Machine :=
   EncW.Layer.encryptionMachine (dimensions (address S) (t+1)) t S
-    (paramsWord (Growing.univ S hS (t+1)) (linearUseParams (t+1))) 16 6 (floodBits (address S) (t+1))
+    (paramsWord (Growing.univ (t+1)) (linearUseParams (t+1))) 16 6 (floodBits (address S) (t+1))
 
 theorem enc_run (S : ℕ) (hS : 0 < S) (t : ℕ) :
     let D := dimensions (address S) (t+1)
-    let header := paramsWord (Growing.univ S hS (t+1)) (linearUseParams (t+1))
+    let header := paramsWord (Growing.univ (t+1)) (linearUseParams (t+1))
     ∀ (pk : MPK (setting D) (Wb D) (Jh D) (Fin (t+1))) (x : Growing.Attribute (t+1)) (msg : Bool),
       (encMachine S hS t).run
           (encodeTuple [header, (mpkEncAt D (t+1)).enc pk, Growing.encAttribute (t+1) x, [msg]]) =

@@ -195,13 +195,13 @@ def sampler (m L : ℕ) : ChiSampler (config m L) where
 noncomputable def setupMachine (S : ℕ) (hS : 0 < S) (n : ℕ) : Machine :=
   let m := parameterIndex S n
   let L := predicateBound S n
-  let input := encodeTuple [PE.paramsWord (Growing.univ S hS n) (linearUseParams n)]
+  let input := encodeTuple [PE.paramsWord (Growing.univ n) (linearUseParams n)]
   (setupProgram n (digit_capacity m) (config m L) (sampler m L)).toMachineT 94 91 input.length
 
 theorem setup_run (S : ℕ) (hS : 0 < S) (n : ℕ) :
     let m := parameterIndex S n
     let L := predicateBound S n
-    (setupMachine S hS n).run (encodeTuple [PE.paramsWord (Growing.univ S hS n) (linearUseParams n)]) =
+    (setupMachine S hS n).run (encodeTuple [PE.paramsWord (Growing.univ n) (linearUseParams n)]) =
       (setupKeys m n L).map fun v => encodeTuple [(publicCodec n (digit_capacity m) (config m L)).enc v.1,
         (masterCodec n (digit_capacity m) (config m L)).enc v.2] := by
   dsimp only

@@ -115,7 +115,7 @@ noncomputable def inputLength (D : Dims) (S t : ℕ) (pw : List Bool) :=
 noncomputable def machine (S : ℕ) (hS : 0 < S) (t : ℕ) : Machine :=
   let n := t+1
   let D := dimensions (address S) n
-  let pw := PE.paramsWord (Growing.univ S hS n) (linearUseParams n)
+  let pw := PE.paramsWord (Growing.univ n) (linearUseParams n)
   (framedDec D (address S) t).toMachineT 351 0 (inputLength D S t pw)
 
 theorem deterministic (S : ℕ) (hS : 0 < S) (t : ℕ) : (machine S hS t).Deterministic :=
@@ -126,7 +126,7 @@ theorem deterministic (S : ℕ) (hS : 0 < S) (t : ℕ) : (machine S hS t).Determ
 the framed mathematical decryption bit for every positive layer count. -/
 theorem machine_run {S t : ℕ} (hS : 0 < S) (F : Growing.Program S (t+1)) :
     let D := dimensions (address S) (t+1)
-    let pw := PE.paramsWord (Growing.univ S hS (t+1)) (linearUseParams (t+1))
+    let pw := PE.paramsWord (Growing.univ (t+1)) (linearUseParams (t+1))
     ∀ (mpk : MPK (setting D) (Wb D) (Jh D) (Fin (t+1))) (k : Keyt D)
       (ct : Ciphertext (setting D) (Wb D) (Jh D) (Fin (t+1))),
       (machine S hS t).run (encodeTuple [pw,(mpkEncAt D (t+1)).enc mpk ++ (keyEnc D).enc k,

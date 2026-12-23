@@ -9,7 +9,7 @@ open SigabaNeo SigabaNeo.Encode SigabaNeo.Tape AdvancedEncryption.PE
 open AdvancedEncryption.PE.BranchingProgram Prog
 
 def setupInput (S : ℕ) (hS : 0 < S) (n : ℕ) :=
-  encodeTuple [paramsWord (Growing.univ S hS n) (linearUseParams n)]
+  encodeTuple [paramsWord (Growing.univ n) (linearUseParams n)]
 
 noncomputable def setupMachine (S : ℕ) (hS : 0 < S) (n : ℕ) : Machine :=
   (setupLayers n (binSampler (dimensions (address S) n))).toMachineT 126 124

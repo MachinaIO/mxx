@@ -216,14 +216,6 @@ theorem bp_authorized_iff_at (p : Params) (impl : Impl sig) (h : impl.machine .e
     · simp [hC, ho]
   · simp [hC]
 
-/-- **Expressiveness**: the word of `F` is authorized exactly where `F` outputs `0`. -/
-theorem expressive_bp_at (p : Params) (impl : Impl sig) (h : impl.machine .eval = bpEvalMachineAt p) :
-    Expressive bpUniverse p impl := by
-  intro (F : BP)
-  refine ⟨bpWord F, fun (x : Attr) => ?_⟩
-  rw [bp_authorized_iff_at p impl h, tablesOf_bpWord]
-  exact ⟨fun h => h.2, fun h' => ⟨length_bpWord F, h'⟩⟩
-
 /-- The evaluator used by the 128-bit configuration. -/
 noncomputable abbrev bpEvalMachine := bpEvalMachineAt params
 
@@ -234,9 +226,6 @@ theorem bp_authorized_iff (impl : Impl sig) (h : impl.machine .eval = bpEvalMach
     (C : List Bool) (x : Attr) : Authorized (U := bpUniverse) params impl C x ↔
       C.length = bpLen ∧ output (tablesOf C) x = false :=
   bp_authorized_iff_at params impl h C x
-
-theorem expressive_bp (impl : Impl sig) (h : impl.machine .eval = bpEvalMachine) :
-    Expressive bpUniverse params impl := expressive_bp_at params impl h
 
 /-- The circuit of the program of a word computes its output. -/
 theorem evalBool_bpPred_tablesOf (C : List Bool) (x : Attr) :

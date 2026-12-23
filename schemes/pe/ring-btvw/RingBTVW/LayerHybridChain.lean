@@ -33,10 +33,10 @@ theorem gameV_close (A : Machine 3) {V V' : (Growing.Attribute n) → PMF (PubKe
     CloseTo (jointGame hS t A V) (jointGame hS t A V')
       (Fintype.card (Growing.Attribute n) * ε) := by
   classical
-  let : Fintype (Growing.univ S hS n).Attr := inferInstanceAs (Fintype (Growing.Attribute n))
+  let : Fintype (Growing.univ n).Attr := inferInstanceAs (Fintype (Growing.Attribute n))
   unfold jointGame Machine.runWith
-  have := PE.Generic.closeTo_runWith_setup (jointViewSpec (U := Growing.univ S hS n) (linearUseParams n) (implementation S hS n) (publicCodec n (digit_capacity m) cfg).enc (publicKeyAnswer S t) (shiftedView S t) V)
-    (A.machine.runOracle A.time (PE.paramsWord (Growing.univ S hS n) (linearUseParams n))) V' (fun _ => ε) h
+  have := PE.Generic.closeTo_runWith_setup (jointViewSpec (U := Growing.univ n) (linearUseParams n) (implementation S hS n) (publicCodec n (digit_capacity m) cfg).enc (publicKeyAnswer S t) (shiftedView S t) V)
+    (A.machine.runOracle A.time (PE.paramsWord (Growing.univ n) (linearUseParams n))) V' (fun _ => ε) h
   rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at this
   exact this.map _
 
@@ -46,7 +46,7 @@ theorem gameV_bind (A : Machine 3) {Inst : Type} (inst : PMF Inst)
     jointGame hS t A (fun x => inst.bind (F x)) =
       inst.bind fun i => jointGame hS t A fun x => F x i := by
   unfold jointGame Machine.runWith
-  exact PE.Generic.runWith_bind_setup (jointViewSpec (U := Growing.univ S hS n) (linearUseParams n) (implementation S hS n) (publicCodec n (digit_capacity m) cfg).enc (publicKeyAnswer S t) (shiftedView S t) fun x => inst.bind (F x))
+  exact PE.Generic.runWith_bind_setup (jointViewSpec (U := Growing.univ n) (linearUseParams n) (implementation S hS n) (publicCodec n (digit_capacity m) cfg).enc (publicKeyAnswer S t) (shiftedView S t) fun x => inst.bind (F x))
     inst F _
 
 /-- **The real experiment is close to the final one**, up to `|Attr| = 2^(8n)` times the statistical terms
@@ -117,8 +117,8 @@ noncomputable def experimentGap {α : Type} (real uniform : PMF α) (run : α �
 /-- The actual harness advantage is bounded by statistical loss and the three
 real-versus-uniform gaps for the growing-arity instance experiments. -/
 theorem gain_le_experiments (A : Machine 3) (D : Machine)
-    (ha : PE.Admissible (Growing.univ S hS n) (linearUseParams n) (implementation S hS n) (simulator S hS n) A) :
-    let U := Growing.univ S hS n
+    (ha : PE.Admissible (Growing.univ n) (linearUseParams n) (implementation S hS n) (simulator S hS n) A) :
+    let U := Growing.univ n
     let p := linearUseParams n
     let I := implementation S hS n
     let test := guardedOutput (U := U) D
@@ -176,7 +176,7 @@ def Step.hybrid : Step → Hybrid
   | .realFive => .five
 
 noncomputable def wordTest (A : Machine 3) (D : Machine) : Step → List Bool → PMF Bool :=
-  let run := fun V => (jointGame hS t A V).bind (guardedOutput (U := Growing.univ S hS n) D)
+  let run := fun V => (jointGame hS t A V).bind (guardedOutput (U := Growing.univ n) D)
   let e3 := AdvancedEncryption.RingBTVW.Prog.enumFin (Col digitsK)
   let e5 := AdvancedEncryption.RingBTVW.Prog.enumFin (Idx5 cols digitsK)
   fun j => match j with
@@ -212,8 +212,8 @@ private theorem registered_five (test : Pub cols (Rg (degree m) (modulusBits m))
 
 /-- All three distinguishing tests now act on the decision problems' encoded input words. -/
 theorem gain_le_word_tests (A : Machine 3) (D : Machine)
-    (ha : PE.Admissible (Growing.univ S hS n) (linearUseParams n) (implementation S hS n) (simulator S hS n) A) :
-    let U := Growing.univ S hS n
+    (ha : PE.Admissible (Growing.univ n) (linearUseParams n) (implementation S hS n) (simulator S hS n) A) :
+    let U := Growing.univ n
     let p := linearUseParams n
     let I := implementation S hS n
     let gap := fun j : Step =>

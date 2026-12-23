@@ -14,11 +14,11 @@ variable {S t : ℕ} (hS : 0 < S)
 attribute [local irreducible] setupMachine keyMachine encMachine Address.machine
   setupLawAt keyGenLaw encLaw decryptRaw dimensions
 
-private abbrev header (S t : ℕ) (hs : 0 < S) := PE.paramsWord (Growing.univ S hs (t+1)) (linearUseParams (t+1))
+private abbrev header (S t : ℕ) (hs : 0 < S) := PE.paramsWord (Growing.univ (t+1)) (linearUseParams (t+1))
 private abbrev D := dimensions (address S) (t+1)
 
 theorem setup :
-    PE.setup (U := Growing.univ S hS (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1)) =
+    PE.setup (U := Growing.univ (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1)) =
       (setupLawAt (D (S := S) (t := t)) (t+1) (χbin _)).map fun v =>
         ((mpkEncAt _ (t+1)).enc v.1,(mskEncAt _ (t+1)).enc v.2) := by
   unfold PE.setup
@@ -27,7 +27,7 @@ theorem setup :
 
 theorem enc (pk) (x : Growing.Attribute (t+1)) (b : Bool) :
     let d := D (S := S) (t := t)
-    PE.enc (U := Growing.univ S hS (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
+    PE.enc (U := Growing.univ (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
       ((mpkEncAt d (t+1)).enc pk) x b =
       (encLaw (setting d) (Wb d) (Jh d) (Fin (t+1)) (cbdR d 16) (cbdR d 16)
         (floodR d (floodBits (address S) (t+1))) (helperMap d) S (half d) pk
@@ -40,7 +40,7 @@ theorem enc (pk) (x : Growing.Attribute (t+1)) (b : Bool) :
 theorem keyGen (F : Growing.Program S (t+1)) (msk) :
     let d := D (S := S) (t := t)
     let kb := keyBox (address S) (t+1)
-    PE.keyGen (U := Growing.univ S hS (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
+    PE.keyGen (U := Growing.univ (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
       ((mskEncAt d (t+1)).enc msk) (predicateWord hS (t+1) F) =
       (keyGenLaw (S := setting d) kb.Big kb.Small kb.hBig gadDec (helperMap d) msk
         (GrowingBP.program hS F)).map fun k => (mpkEncAt d (t+1)).enc msk.mpk ++ (keyEnc d).enc k := by
@@ -52,7 +52,7 @@ theorem keyGen (F : Growing.Program S (t+1)) (msk) :
 /-- The oracle returns the empty key for every word outside the predicate encoding. -/
 theorem keyGen_invalid (msk C : List Bool)
     (bad : ¬ ∃ F : Growing.Program S (t+1), predicateWord hS (t+1) F = C) :
-    PE.keyGen (U := Growing.univ S hS (t+1)) (linearUseParams (t+1))
+    PE.keyGen (U := Growing.univ (t+1)) (linearUseParams (t+1))
       (implementation S hS (t+1)) msk C = PMF.pure [] := by
   unfold PE.keyGen Impl.run
   erw [show (implementation S hS (t+1)).machine .keyGen = keyMachine S hS t from rfl,
@@ -69,7 +69,7 @@ theorem keyGen_invalid (msk C : List Bool)
 
 theorem dec (F : Growing.Program S (t+1)) (pk k ct) :
     let d := D (S := S) (t := t)
-    PE.dec (U := Growing.univ S hS (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
+    PE.dec (U := Growing.univ (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
       ((mpkEncAt d (t+1)).enc pk ++ (keyEnc d).enc k) (predicateWord hS (t+1) F)
       ((ctEncAt d (t+1)).enc ct) =
       PMF.pure [decrypt (decodeBit d) (helperMap d) pk (GrowingBP.program hS F) k ct] := by

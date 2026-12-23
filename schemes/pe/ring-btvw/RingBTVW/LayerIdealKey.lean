@@ -18,7 +18,7 @@ theorem keyGen_ideal {S t : ℕ} (hS : 0 < S) (w : List Bool)
     let c := config m L
     let hk := digit_capacity m
     ∀ v ∈ (setupKeys m n L).support,
-      PE.keyGen (U := Growing.univ S hS n) (linearUseParams n) (implementation S hS n)
+      PE.keyGen (U := Growing.univ n) (linearUseParams n) (implementation S hS n)
           ((masterCodec n hk c).enc v.2) w =
         (idealKeyLaw c.Big c.Small c.hBig c.dec v.1
           (keyMatrix v.1 (RegisterExecution.decoded S n w).predicate)).map fun o =>
@@ -54,7 +54,7 @@ theorem keyGen_long {S : ℕ} (hS : 0 < S) (n : ℕ) (w : List Bool)
     (hw : predicateBound S n < w.length) (pk e r) :
     let m := parameterIndex S n
     let c := config m (predicateBound S n)
-    PE.keyGen (U := Growing.univ S hS n) (linearUseParams n) (implementation S hS n)
+    PE.keyGen (U := Growing.univ n) (linearUseParams n) (implementation S hS n)
       ((masterCodec n (digit_capacity m) c).enc (pk,e,r)) w = PMF.pure [] := by
   intro m c
   have hg := guardedKey_run hS n pk e r w

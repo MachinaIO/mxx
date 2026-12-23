@@ -17,7 +17,7 @@ private theorem word_sizes (D : Dims) (n : ℕ) :
 
 noncomputable def decInputSize (S : ℕ) (hS : 0 < S) (t : ℕ) :=
   inputLength (dimensions (address S) (t+1)) S t
-    (PE.paramsWord (Growing.univ S hS (t+1)) (linearUseParams (t+1)))
+    (PE.paramsWord (Growing.univ (t+1)) (linearUseParams (t+1)))
 
 attribute [local irreducible] PolyCost
 
@@ -36,7 +36,7 @@ theorem dec_input_upper (S : ℕ) (hS : 0 < S) : PolyCost (decInputSize S hS) 11
   change 2*((PE.paramsWord _ _).length+codecSize (mpkEncAt D (t+1))+codecSize (keyEnc D)+
     t*2^b*b+2^b+codecSize (ctEncAt D (t+1)))+4 ≤ _
   rw [pk]
-  have headLen : (PE.paramsWord (Growing.univ S hS (t+1)) (linearUseParams (t+1))).length = 4*(t+1)+3 := by
+  have headLen : (PE.paramsWord (Growing.univ (t+1)) (linearUseParams (t+1))).length = 4*(t+1)+3 := by
     simp only [PE.paramsWord,Tape.Prog.encodeTuple_cons,Tape.Prog.encodeTuple_nil,List.length_append,
       Tape.Prog.length_frame,List.length_nil,List.length_replicate]
     change 2*(t+1)+1+(2*(t+1)+1+(2*0+1+0)) = _

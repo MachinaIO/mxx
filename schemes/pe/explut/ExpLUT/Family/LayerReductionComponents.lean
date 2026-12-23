@@ -84,7 +84,7 @@ theorem long_keys (S t : ℕ) (hS : 0 < S) (i : CInst (dimensions (address S) (t
     change (if h : ∃ F, predicateWord hS (t+1) F = w then _ else PMF.pure []) = _
     rw [dite_eq_right (invalid w hw)]
   · intro w x hw
-    change decide (PE.Authorized (U := Growing.univ S hS (t+1)) (linearUseParams (t+1))
+    change decide (PE.Authorized (U := Growing.univ (t+1)) (linearUseParams (t+1))
       (implementation S hS (t+1)) w x) = false
     rw [decide_eq_false_iff_not,authorized_iff hS (implementation S hS (t+1)) rfl w x]
     rintro ⟨F,eq,_⟩

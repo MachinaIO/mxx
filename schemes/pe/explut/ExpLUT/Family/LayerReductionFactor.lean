@@ -23,7 +23,7 @@ theorem answer_degree (h : 0 < S) : PolyCost (fun t => answerWidth (dimensions (
   intro t
   let D := dimensions (address S) (t+1)
   change codecSize (mpkEncAt D (t+1)) + codecSize (keyEnc D) + codecSize (ctEncAt D (t+1)) ≤
-    2*((PE.paramsWord (Growing.univ S h (t+1)) (linearUseParams (t+1))).length +
+    2*((PE.paramsWord (Growing.univ (t+1)) (linearUseParams (t+1))).length +
       codecSize (mpkEncAt D (t+1)) + codecSize (keyEnc D) + t*2^address S*address S +
       2^address S + codecSize (ctEncAt D (t+1))) + 4
   exact (show ∀ a b c e f g : ℕ, a+b+c ≤ 2*(e+a+b+f+g+c)+4 from by intros; omega) _ _ _ _ _ _
@@ -159,7 +159,7 @@ theorem factor_poly {a b : ℕ}
   let capacity (t : ℕ) := handlerInput (dimensions (address S) (t+1)) (t+1)
   let pp (t : ℕ) := Post 0 (capacity t) (8*(t+1)) 1
   let dec (t : ℕ) := decoder S (t+1)
-  let word t := (PE.paramsWord (Growing.univ S hS (t+1)) (linearUseParams (t+1))).length
+  let word t := (PE.paramsWord (Growing.univ (t+1)) (linearUseParams (t+1))).length
   have capDeg : PolyCost capacity 11 := (handler_input_degree S).succIndex
   let attr := (c 8).mul PolyCost.index.succIndex
   have wlen (t : ℕ) : word t = 4*(t+1)+3 := by

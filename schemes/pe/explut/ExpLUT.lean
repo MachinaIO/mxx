@@ -271,18 +271,12 @@ noncomputable def compiledImpl : ℕ → Impl AdvancedEncryption.PredicateEncryp
 
 private theorem growingBranchingStates_pos : 0 < ExpLUT.growingBranchingStates := by decide
 
-private noncomputable def expLUTPreds :
-    (n : ℕ) → FunctionClass (Growing.univ ExpLUT.growingBranchingStates growingBranchingStates_pos n).Attr Bool :=
-  fun n => preds (linearUseParams n) (implementation ExpLUT.growingBranchingStates growingBranchingStates_pos n)
-
 private theorem growingBranchingLatticeParams_eq (S n : ℕ) :
     ExpLUT.growingBranchingLatticeParams S n = latticeParameters S n := rfl
 
 /-- Complete, closed `sigaba submission` of ExpLUT predicate encryption (correctness,
-expressiveness, weak attribute hiding under circular Ring-LWE, and tight executed costs
-`n^25 / n^26`). -/
+weak attribute hiding under circular Ring-LWE, and tight executed costs `n^25 / n^26`). -/
 sigaba submission ExpLUT : GrowingBranchingPE where
-  Pred := expLUTPreds κ
   implementation := compiledImpl
   cost
     setup  := growth(κ ^ 25)
@@ -290,19 +284,19 @@ sigaba submission ExpLUT : GrowingBranchingPE where
     keyGen := growth(κ ^ 26)
     dec    := growth(κ ^ 26)
   correctness assumes nothing
-  expressiveness assumes nothing
   attributeHiding assumes CircRLWE
   proof
     correctness := by
-      intro _ I hI
-      exact (submission_spec ExpLUT.growingBranchingStates growingBranchingStates_pos).1
-        .correctness (fun _ h => by cases h) I hI
-    expressiveness := by
-      intro _ I hI
-      exact (submission_spec ExpLUT.growingBranchingStates growingBranchingStates_pos).1
-        .expressiveness (fun _ h => by cases h) I hI
+      intro _ J _
+      exact PE.correctness_of_correct Growing.univ
+        (Growing.BranchingPrograms ExpLUT.growingBranchingStates growingBranchingStates_pos)
+        linearUseParams _ (implementation ExpLUT.growingBranchingStates growingBranchingStates_pos)
+        (fun _ => rfl) (fun _ => le_rfl)
+        (fun n F x hC => (table_authorized ExpLUT.growingBranchingStates growingBranchingStates_pos n F x).mpr
+          (by simpa [Growing.BranchingPrograms] using hC))
+        (Operations.correct ExpLUT.growingBranchingStates growingBranchingStates_pos) J
     attributeHiding := by
-      intro hdeps I hI
+      intro hdeps J _
       have hCirc : (premise ExpLUT.growingBranchingStates).Holds := by
         have h := hdeps _ (List.Mem.head _)
         simpa [Premise.Holds, GrowingBranchingPE.registry, Registry.of,
@@ -310,13 +304,14 @@ sigaba submission ExpLUT : GrowingBranchingPE where
           GrowingBranchingPE.strength.CircRLWE, growingBranchingLatticeParams_eq,
           DSL.register, Subst.eval_identity, premise, registry, assumptions,
           SigabaNeo.Lattices.CircularRingLWE.decision, premiseStrength] using h
-      exact (submission_spec ExpLUT.growingBranchingStates growingBranchingStates_pos).1
-        .attributeHiding (fun d hd => by
-          simp [submission, Growing.submissionOf, deps] at hd
-          exact hd ▸ hCirc) I hI
-    cost setup  := (submission_spec ExpLUT.growingBranchingStates growingBranchingStates_pos).2 .setup
-    cost enc    := (submission_spec ExpLUT.growingBranchingStates growingBranchingStates_pos).2 .enc
-    cost keyGen := (submission_spec ExpLUT.growingBranchingStates growingBranchingStates_pos).2 .keyGen
-    cost dec    := (submission_spec ExpLUT.growingBranchingStates growingBranchingStates_pos).2 .dec
+      have hhide := indexed_hiding ExpLUT.growingBranchingStates growingBranchingStates_pos hCirc
+      exact PE.Hiding.attributeHiding_of_indexed Growing.univ
+        (Growing.BranchingPrograms ExpLUT.growingBranchingStates growingBranchingStates_pos)
+        linearUseParams _ _ (implementation ExpLUT.growingBranchingStates growingBranchingStates_pos)
+        (fun _ => rfl) (fits ExpLUT.growingBranchingStates growingBranchingStates_pos) hhide J
+    cost setup  := exec_cost_tight ExpLUT.growingBranchingStates growingBranchingStates_pos .setup
+    cost enc    := exec_cost_tight ExpLUT.growingBranchingStates growingBranchingStates_pos .enc
+    cost keyGen := exec_cost_tight ExpLUT.growingBranchingStates growingBranchingStates_pos .keyGen
+    cost dec    := exec_cost_tight ExpLUT.growingBranchingStates growingBranchingStates_pos .dec
 
 end ExpLUT

@@ -12,13 +12,20 @@ def predicateWord {S : ℕ} (hS : 0 < S) : (n : ℕ) → Growing.Program S n →
   | 0, b => [b]
   | _+1, f => matrixTableWord hS f
 
+/-- The public predicate word is the problem's canonical word of the program. -/
+theorem predicateWord_eq {S : ℕ} (hS : 0 < S) (n : ℕ) (F : Growing.Program S n) :
+    predicateWord hS n F = Growing.tableWord hS n F := by
+  cases n with
+  | zero => rfl
+  | succ t => exact matrixTableWord_eq hS F
+
 theorem predicateWord_injective {S : ℕ} (hS : 0 < S) (n : ℕ) : Function.Injective (predicateWord hS n) := by
   cases n with
   | zero => exact fun _ _ => List.singleton_inj.mp
   | succ t => exact matrixTableWord_injective hS
 
 private def fields (S : ℕ) (hS : 0 < S) (n : ℕ) (f : Growing.Program S n) (x : Growing.Attribute n) :=
-  [PE.paramsWord (Growing.univ S hS n) (linearUseParams n), predicateWord hS n f, Growing.encAttribute n x]
+  [PE.paramsWord (Growing.univ n) (linearUseParams n), predicateWord hS n f, Growing.encAttribute n x]
 
 private noncomputable def evalBit (S : ℕ) (hS : 0 < S) (n : ℕ) (xs : List (List Bool)) : Bool := by
   classical
@@ -32,7 +39,7 @@ private theorem evalBit_true (S : ℕ) (hS : 0 < S) (n : ℕ) (xs : List (List B
 private theorem eval_finite (S : ℕ) (hS : 0 < S) (n : ℕ) :
     ∃ b, {xs | [[evalBit S hS n xs]] ≠ b}.Finite := by
   let bound := match n with | 0 => 1 | t+1 => t*2^address S*address S + 2^address S
-  let header := PE.paramsWord (Growing.univ S hS n) (linearUseParams n)
+  let header := PE.paramsWord (Growing.univ n) (linearUseParams n)
   refine ⟨[[false]], Set.Finite.subset ((List.finite_length_le Bool
     (2*(header.length + bound + 8*n)+3)).preimage encodeTuple_injective.injOn) ?_⟩
   intro xs hx
@@ -60,9 +67,9 @@ theorem publicEval_deterministic (S : ℕ) (hS : 0 < S) (n : ℕ) :
 
 theorem authorized_iff {S n : ℕ} (hS : 0 < S) (impl : Impl PE.sig)
     (he : impl.machine .eval = publicEval S hS n) (C : List Bool) (x : Growing.Attribute n) :
-    PE.Authorized (U := Growing.univ S hS n) (linearUseParams n) impl C x ↔
+    PE.Authorized (U := Growing.univ n) (linearUseParams n) impl C x ↔
       ∃ f, C = predicateWord hS n f ∧ Growing.output hS n f x = false := by
-  let xs := [PE.paramsWord (Growing.univ S hS n) (linearUseParams n), C, Growing.encAttribute n x]
+  let xs := [PE.paramsWord (Growing.univ n) (linearUseParams n), C, Growing.encAttribute n x]
   have law : (publicEval S hS n).run (encodeTuple xs) = PMF.pure (encodeTuple [[evalBit S hS n xs]]) :=
     (Classical.choose_spec (Machine.exists_of_almostConst (encIn := PE.Gates.encTuple)
       (encOut := PE.Gates.encTuple) (eval_finite S hS n))).2 xs
@@ -83,19 +90,5 @@ theorem authorized_iff {S n : ℕ} (hS : 0 < S) (impl : Impl PE.sig)
     exact ⟨f,q.1,eq.symm ▸ h⟩
   · rintro ⟨f,rfl,h⟩
     exact ⟨f,x,rfl,h⟩
-
-theorem expressive {S n : ℕ} (hS : 0 < S) (impl : Impl PE.sig)
-    (he : impl.machine .eval = publicEval S hS n) :
-    PE.Expressive (Growing.univ S hS n) (linearUseParams n) impl := by
-  change ∀ f : Growing.Program S n, ∃ C, ∀ x : Growing.Attribute n,
-    PE.Authorized (U := Growing.univ S hS n) (linearUseParams n) impl C x ↔ Growing.output hS n f x = false
-  intro f
-  refine ⟨predicateWord hS n f, fun x => ?_⟩
-  rw [authorized_iff hS impl he (predicateWord hS n f) x]
-  constructor
-  · rintro ⟨g,e,h⟩
-    have eq := predicateWord_injective hS n e
-    exact eq.symm ▸ h
-  · exact fun h => ⟨f,rfl,h⟩
 
 end AdvancedEncryption.ExpLUT.LayerFamily

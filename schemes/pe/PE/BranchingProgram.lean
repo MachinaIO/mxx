@@ -122,16 +122,12 @@ def encMsg : Bool ↪ List Bool := ⟨fun b => [b], fun _ _ h => List.singleton_
 
 /-! ### The primitive -/
 
-/-- The universe for the width `w`: 128-bit attributes as `128 / bits` symbols, one-bit messages,
-and the branching programs on 14-bit states, a key for `F` being authorized for `x` iff `F(x) = 0`.
-The universe is fixed, so the algorithms are given no description of it. -/
+/-- The fixed experiment uses 128-bit attributes as `128 / bits` symbols and one-bit messages. -/
 def univ (w : Width) : Universe where
   Attr := Attribute w
   Msg := Bool
   encAttr := encAttribute w
   encMsg := encMsg
-  Req := Program w
-  req F x := F.output x = false
   desc := []
 
 /-- `λ = 128`, `κ = 128`, and one run of each algorithm. -/

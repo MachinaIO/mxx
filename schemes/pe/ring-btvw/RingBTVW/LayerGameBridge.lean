@@ -29,7 +29,7 @@ noncomputable def publicKeyAnswer (S t : ℕ) (pk : MPK (ringAt (m (S := S) t) (
   else PMF.pure []
 
 private theorem key_eq (v : (keys (S := S) t).support) (w : List Bool) :
-    PE.keyGen (U := Growing.univ S hS (n t)) (linearUseParams (n t)) (implementation S hS (n t))
+    PE.keyGen (U := Growing.univ (n t)) (linearUseParams (n t)) (implementation S hS (n t))
       ((masterCodec (n t) (hk (S := S) t) (c (S := S) t)).enc v.val.2) w =
       publicKeyAnswer S t v.val.1 w := by
   dsimp only [publicKeyAnswer]
@@ -39,9 +39,9 @@ private theorem key_eq (v : (keys (S := S) t).support) (w : List Bool) :
 
 /-- Observations of the submitted game with any challenge kernel depend on the trapdoor
 only through the public Setup output. This includes arbitrary adaptive key queries. -/
-theorem game_public_keys (challenge : List Bool → (Growing.univ S hS (n t)).Attr →
-    (Growing.univ S hS (n t)).Msg → PMF (List Bool)) (A : Machine 3) :
-    let U := Growing.univ S hS (n t)
+theorem game_public_keys (challenge : List Bool → (Growing.univ (n t)).Attr →
+    (Growing.univ (n t)).Msg → PMF (List Bool)) (A : Machine 3) :
+    let U := Growing.univ (n t)
     let p := linearUseParams (n t)
     let I := implementation S hS (n t)
     let pub := (publicCodec (n t) (hk (S := S) t) (c (S := S) t)).enc
@@ -64,7 +64,7 @@ noncomputable def shiftedView (S t : ℕ) (μ : Bool) (ct : CT (S := S) t) :=
     {ct with κ := ct.κ + if μ then (setting (S := S) t).half else 0}
 
 noncomputable def jointGame (A : Machine 3) (V : Growing.Attribute (n t) → PMF (PK (S := S) t × CT (S := S) t)) :=
-  let U := Growing.univ S hS (n t)
+  let U := Growing.univ (n t)
   let p := linearUseParams (n t)
   (A.runWith (oracle (jointViewSpec (U := U) p (implementation S hS (n t))
     (publicCodec (n t) (hk (S := S) t) (c (S := S) t)).enc (publicKeyAnswer S t)
@@ -80,7 +80,7 @@ noncomputable def idealJoint (S t : ℕ) (_ : Growing.Attribute (n t)) : PMF (PK
 
 /-- The real endpoint uses the implemented encryption distribution for its base ciphertext. -/
 theorem real_joint_game (A : Machine 3) :
-    (PE.real (Growing.univ S hS (n t)) (linearUseParams (n t)) (implementation S hS (n t)) A).map
+    (PE.real (Growing.univ (n t)) (linearUseParams (n t)) (implementation S hS (n t)) A).map
       (fun r => (r.1,r.2.attr,r.2.msg,r.2.bad)) = jointGame hS t A (realJoint S t) := by
   unfold PE.real
   rw [game_public_keys hS t]
@@ -109,7 +109,7 @@ private theorem shift_uniform (μ : Bool) :
 
 /-- The ideal endpoint uses an independent uniform base ciphertext at every positive layer count. -/
 theorem ideal_joint_game (A : Machine 3) :
-    (PE.ideal (Growing.univ S hS (n t)) (linearUseParams (n t)) (implementation S hS (n t))
+    (PE.ideal (Growing.univ (n t)) (linearUseParams (n t)) (implementation S hS (n t))
       (simulator S hS (n t)) A).map (fun r => (r.1,r.2.attr,r.2.msg,r.2.bad)) =
       jointGame hS t A (idealJoint S t) := by
   unfold PE.ideal

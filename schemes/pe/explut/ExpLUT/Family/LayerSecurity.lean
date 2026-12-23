@@ -33,7 +33,7 @@ theorem statistical_budget (S : ℕ) :
        _ = _ := by field_simp
 
 private noncomputable abbrev hidingExperiment (S : ℕ) (hS : 0 < S) (n : ℕ) (A : Machine 3) : Problem :=
-  let U := Growing.univ S hS n
+  let U := Growing.univ n
   let p := linearUseParams n
   let I := implementation S hS n
   .decision ((PE.real U p I A).map PE.view) ((PE.ideal U p I (simulator S hS n) A).map PE.view)
@@ -49,7 +49,7 @@ attribute [local irreducible] dimensions implementation setupSamplingLoss cipher
 noncomputable def circularTest (S : ℕ) (hS : 0 < S) (t : ℕ) (A : Machine 3) (D : Machine)
     (inst : CircInst (setting (dimensions (address S) (t+1))) (Wb (dimensions (address S) (t+1)))
       (Jh (dimensions (address S) (t+1)))) :=
-  (reductionGame hS t A inst).bind (guardedOutput (U := Growing.univ S hS (t+1)) D)
+  (reductionGame hS t A inst).bind (guardedOutput (U := Growing.univ (t+1)) D)
 
 noncomputable def circularGap (S : ℕ) (hS : 0 < S) (t : ℕ) (A : Machine 3) (D : Machine) : ℝ :=
   let d := dimensions (address S) (t+1)
@@ -62,7 +62,7 @@ noncomputable def circularGap (S : ℕ) (hS : 0 < S) (t : ℕ) (A : Machine 3) (
 the endpoint errors. Two additional sampling errors fit when implementing the test. -/
 theorem gain_le_circular_gap (S : ℕ) (hS : 0 < S) :
     ∀ᶠ t : ℕ in Filter.atTop, ∀ (A : Machine 3) (D : Machine),
-      PE.Admissible (Growing.univ S hS (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
+      PE.Admissible (Growing.univ (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
         (simulator S hS (t+1)) A →
       let d := dimensions (address S) (t+1)
       let errors := hashFloodLoss (address S) (t+1) + 2*setupSamplingLoss d (t+1) + ciphertextSamplingLoss d (t+1)
@@ -75,7 +75,7 @@ theorem gain_le_circular_gap (S : ℕ) (hS : 0 < S) :
   intro A D ha d errors
   let n := t+1
   let b := address S
-  let U := Growing.univ S hS n
+  let U := Growing.univ n
   let gap := circularGap S hS t A D
   have card : 1 ≤ (Fintype.card (Growing.Attribute n) : ℝ≥0∞) := by
     exact_mod_cast Fintype.card_pos_iff.mpr (inferInstance : Nonempty (Growing.Attribute n))
@@ -95,7 +95,7 @@ theorem gain_le_circular_gap (S : ℕ) (hS : 0 < S) :
   have accounting := ENNReal.toReal_mono fin total
   rw [ENNReal.toReal_add ef spare,ENNReal.toReal_mul,ENNReal.toReal_ofNat] at accounting
   refine ⟨?_,accounting⟩
-  have dist := implementation_game_chain hS t A (guardedOutput (U := Growing.univ S hS (t+1)) D) (gap := ENNReal.ofReal gap) flood (closeTo_bool _ _)
+  have dist := implementation_game_chain hS t A (guardedOutput (U := Growing.univ (t+1)) D) (gap := ENNReal.ofReal gap) flood (closeTo_bool _ _)
   have eq : setupSamplingLoss d n + hashFloodLoss b n + ENNReal.ofReal gap +
       (setupSamplingLoss d n + ciphertextSamplingLoss d n) = errors + ENNReal.ofReal gap := by
     dsimp only [errors]
@@ -115,7 +115,7 @@ theorem gain_le_circular_gap (S : ℕ) (hS : 0 < S) :
 harness's squared distinguishing advantage. The cost includes the two original machines. -/
 def ReductionBound (S : ℕ) (hS : 0 < S) (C : ℕ → ℕ) : Prop :=
   ∀ᶠ n : ℕ in Filter.atTop, ∀ A : Machine 3,
-    PE.Admissible (Growing.univ S hS n) (linearUseParams n) (implementation S hS n) (simulator S hS n) A →
+    PE.Admissible (Growing.univ n) (linearUseParams n) (implementation S hS n) (simulator S hS n) A →
     ∀ D : Machine, ∃ R : Machine,
       (R.cost : ℝ) ≤ C n*((A.cost+D.cost : ℕ) : ℝ)^2 ∧
       Real.sqrt ((hidingExperiment S hS n A).gain D) ≤ (statisticalLoss S n).toReal +
@@ -125,7 +125,7 @@ def ReductionBound (S : ℕ) (hS : 0 < S) (C : ℕ → ℕ) : Prop :=
 by the finite-bit sampling error. This suffices on both registry distributions. -/
 theorem reduction_of_instance_tests (S : ℕ) (hS : 0 < S) (C : ℕ → ℕ)
     (tests : ∀ᶠ t : ℕ in Filter.atTop, ∀ (A : Machine 3) (D : Machine),
-      PE.Admissible (Growing.univ S hS (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
+      PE.Admissible (Growing.univ (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
         (simulator S hS (t+1)) A →
       let d := dimensions (address S) (t+1)
       ∃ R : Machine, (R.cost : ℝ) ≤ C (t+1)*((A.cost+D.cost : ℕ) : ℝ)^2 ∧
@@ -179,23 +179,23 @@ theorem reduction_of_instance_tests (S : ℕ) (hS : 0 < S) (C : ℕ → ℕ)
 on the reduction machine. Sampling losses are discharged by the joint game. -/
 def InstanceTests (S : ℕ) (hS : 0 < S) (C : ℕ → ℕ) : Prop :=
   ∀ᶠ t : ℕ in Filter.atTop, ∀ (A : Machine 3) (D : Machine),
-    PE.Admissible (Growing.univ S hS (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
+    PE.Admissible (Growing.univ (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
       (simulator S hS (t+1)) A →
     let d := dimensions (address S) (t+1)
     ∃ R : Machine, (R.cost : ℝ) ≤ C (t+1)*((A.cost+D.cost : ℕ) : ℝ)^2 ∧
       ∀ i : CInst d, R.run (Prog.enc d i) [true] =
-        ((ReductionSetup.game S t hS A i).bind (guardedOutput (U := Growing.univ S hS (t+1)) D)) true
+        ((ReductionSetup.game S t hS A i).bind (guardedOutput (U := Growing.univ (t+1)) D)) true
 
 /-- A test on the canonical decoded words supplies a registry test, with the parser's
 measured cost factor charged to each security index. -/
 theorem instanceTests_of_decoded (S : ℕ) (hS : 0 < S) (C : ℕ → ℕ)
     (tests : ∀ᶠ t : ℕ in Filter.atTop, ∀ (A : Machine 3) (D : Machine),
-      PE.Admissible (Growing.univ S hS (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
+      PE.Admissible (Growing.univ (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
         (simulator S hS (t+1)) A →
       let d := dimensions (address S) (t+1)
       ∃ M : Machine, M.cost ≤ C (t+1)*(A.cost+D.cost)^2 ∧
         ∀ i : CInst d, M.run (dwR d (Prog.enc d i)) [true] =
-          ((ReductionSetup.game S t hS A i).bind (guardedOutput (U := Growing.univ S hS (t+1)) D)) true) :
+          ((ReductionSetup.game S t hS A i).bind (guardedOutput (U := Growing.univ (t+1)) D)) true) :
     InstanceTests S hS (fun n => ReductionSetup.decoderFactor S n * C n) := by
   filter_upwards [tests] with t test
   intro A D ha
@@ -217,7 +217,7 @@ theorem InstanceTests.reduction {S : ℕ} {hS : 0 < S} {C : ℕ → ℕ}
   have wordTest := law i
   rw [ReductionSetup.game_eq] at wordTest
   have eq := wordTest.trans (trapdoor_game_acceptance hS t A i
-    (guardedOutput (U := Growing.univ S hS (t+1)) D) (fun o bad => by
+    (guardedOutput (U := Growing.univ (t+1)) D) (fun o bad => by
       unfold guardedOutput
       rw [ite_eq_left (by exact bad)]
       simp)).symm
@@ -228,9 +228,9 @@ theorem InstanceTests.reduction {S : ℕ} {hS : 0 < S} {C : ℕ → ℕ}
     rw [PMF.map_apply,tsum_eq_single [true]]
     · simp
     · intro w hw; simp [hw]
-  have near := (sampled_reduction_close hS t A i).bind_left (guardedOutput (U := Growing.univ S hS (t+1)) D)
+  have near := (sampled_reduction_close hS t A i).bind_left (guardedOutput (U := Growing.univ (t+1)) D)
   have same := closeTo_bool ((sampledReductionGame hS t A i).bind
-    (guardedOutput (U := Growing.univ S hS (t+1)) D)) μ
+    (guardedOutput (U := Growing.univ (t+1)) D)) μ
   rw [bit,eq,sub_self,abs_zero,ENNReal.ofReal_zero] at same
   simpa only [circularTest, μ, d, add_zero] using near.trans same
 
@@ -239,7 +239,7 @@ for this implementation and its simulator. -/
 theorem indexed_hiding_of_reduction (S : ℕ) (hS : 0 < S) (hard : (premise S).Holds)
     {C : ℕ → ℕ} {u : Growth} (hc : CostLe C u) (hu : u < Growth.linearExponent)
     (red : ReductionBound S hS C) :
-    PE.IndexedAttributeHiding (Growing.univ S hS) linearUseParams Growth.linearExponent (implementation S hS) := by
+    PE.IndexedAttributeHiding (Growing.univ) linearUseParams Growth.linearExponent (implementation S hS) := by
   apply PE.indexedHiding_of_concrete _ _ _ (Filter.Eventually.of_forall fun _ => le_rfl)
   filter_upwards [red,pointwise_budget S hard,statistical_budget S,PE.eventually_quad_budget hc hu]
     with n reductions hardness stat budget

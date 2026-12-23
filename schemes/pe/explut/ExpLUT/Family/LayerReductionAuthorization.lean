@@ -42,7 +42,7 @@ theorem law (S t : ℕ) (hS : 0 < S) (i : CInst (dimensions (address S) (t+1)))
     have idx : banks l rs (Fin.natAdd 3 (1 : Fin 2)) = rs 1 := rfl
     dsimp only [branch]
     rw [run_ifBlank,idx,flag]
-    change _ = [decide (PE.Authorized (U := Growing.univ S hS (t+1)) (linearUseParams (t+1))
+    change _ = [decide (PE.Authorized (U := Growing.univ (t+1)) (linearUseParams (t+1))
       (implementation S hS (t+1)) word x)]
     rw [propext (authorized_iff hS _ rfl word x)]
     by_cases ok : TableFormat.valid hS t word = true

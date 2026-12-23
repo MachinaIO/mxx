@@ -8,7 +8,9 @@ import CslibFrontier.Languages.Probabilistic.Oracle.Simulation
 
 `attributeHiding_of_indexed`: `IndexedAttributeHiding` (the experiment of `PE.Experiment`, with a
 distinguisher `D` of the outputs `(x, μ, α)`) gives the requirement `attributeHiding` of
-`PredicateEncryption`, where the adversary's output is its guess.
+`PredicateEncryption`, where the adversary's output is its guess. The definition gives the
+algorithms `givenWord n`; the experiment's parameter word is assumed to be that word, and the
+script is stated for any word (`gameAt`) to move between the two.
 
 **The two games run alike.** Against the same adversary `A`, the definition's script and the
 experiment's oracle answer every query alike: both are images of one oracle on `TState` (the
@@ -107,11 +109,11 @@ noncomputable def distinguisher (c : Bool) (T : ℕ) : Machine :=
 
 section Script
 
-variable (U : Universe) (p : Params) (impl : Impl sig)
+variable (U : Universe) (p : Params) (impl : Impl sig) (P : FunctionClass U.Attr Bool)
 
 /-- The key oracle. -/
 noncomputable def kg (x : U.Attr) (keys : List Bool × List Bool) : List Bool → Body :=
-  Body.args (β := List Bool) fun C => Body.require (¬ (preds p impl).eval C x = true)
+  Body.args (β := P.Desc) fun C => Body.require (¬ P.eval C x = true)
     (Answerable.answer (AlgCall.ofImpl (β := List Bool) (toImpl impl) .keyGen (paramsWord U p)
       [bits keys.2, bits C]))
 
@@ -129,22 +131,57 @@ noncomputable def ch (real : Bool) (Sim : Machine) (x : U.Attr) (keys : List Boo
 /-- The script after `x` is received. -/
 noncomputable def cont (real : Bool) (Sim : Machine) (x : U.Attr) : Prog Unit :=
   Drawable.prog (AlgCall.ofImpl (β := List Bool × List Bool) (toImpl impl) .setup (paramsWord U p) [])
-    fun keys => Prog.give keys.1 (Prog.oracle false (kg U p impl x keys)
+    fun keys => Prog.give keys.1 (Prog.oracle false (kg U p impl P x keys)
       (Prog.oracle false (ch U p impl real Sim x keys) (Prog.done ())))
 
 /-- The script. -/
 noncomputable def game (real : Bool) (Sim : Machine) : Prog Unit :=
-  Prog.recv (cont U p impl real Sim)
+  Prog.recv (cont U p impl P real Sim)
+
+/-! The same script with the algorithms given any word `w` (the definition's is `givenWord n`). -/
+
+/-- The key oracle, the algorithms given `w`. -/
+noncomputable def kgAt (w : Bits) (x : U.Attr) (keys : List Bool × List Bool) : List Bool → Body :=
+  Body.args (β := P.Desc) fun C => Body.require (¬ P.eval C x = true)
+    (Answerable.answer (AlgCall.ofImpl (β := List Bool) (toImpl impl) .keyGen w
+      [bits keys.2, bits C]))
+
+/-- The challenge oracle, the algorithms given `w`. -/
+noncomputable def chAt (w : Bits) (real : Bool) (Sim : Machine) (x : U.Attr)
+    (keys : List Bool × List Bool) : List Bool → Body :=
+  Body.args (β := U.Msg) fun μ => Body.log 1 fun own =>
+    if own.isEmpty = true then
+      if real = true then
+        Answerable.answer (AlgCall.ofImpl (β := List Bool) (toImpl impl) .enc w
+          [bits keys.1, bits x, bits μ])
+      else Answerable.answer (AlgCall.ofMachine (β := List Bool) Sim w [bits keys.1])
+    else Body.invalid
+
+/-- The script after `x` is received, the algorithms given `w`. -/
+noncomputable def contAt (w : Bits) (real : Bool) (Sim : Machine) (x : U.Attr) : Prog Unit :=
+  Drawable.prog (AlgCall.ofImpl (β := List Bool × List Bool) (toImpl impl) .setup w [])
+    fun keys => Prog.give keys.1 (Prog.oracle false (kgAt U impl P w x keys)
+      (Prog.oracle false (chAt U impl w real Sim x keys) (Prog.done ())))
+
+/-- The script, the algorithms given `w`. -/
+noncomputable def gameAt (w : Bits) (real : Bool) (Sim : Machine) : Prog Unit :=
+  Prog.recv (contAt U impl P w real Sim)
 
 end Script
 
-theorem attributeHiding_iff (U : ℕ → Universe) (p : ℕ → Params) (t : Growth) (I : ℕ → Impl sig)
-    (J : ℕ → OracleImpl Oracle.none.ops) :
-    (PredicateEncryption U p t (fun n => preds (p n) (I n)) []).prop .attributeHiding Oracle.none
-        (fun n => toImpl (I n)) J ↔
+theorem attributeHiding_iff (U : ℕ → Universe) (P : (n : ℕ) → FunctionClass (U n).Attr Bool)
+    (p : ℕ → Params) (tc t : Growth) (I : ℕ → Impl sig)
+    (hw : ∀ n, paramsWord (U n) (p n) = givenWord n) (J : ℕ → OracleImpl Oracle.none.ops) :
+    (primitiveWith U P tc t).prop .attributeHiding Oracle.none (fun n => toImpl (I n)) J ↔
       ∃ sim : ℕ → Machine, DecisionHard 3 (fun n => Ext.advCost Oracle.none n)
-        (fun n real => game (U n) (p n) (I n) real (sim n))
-        (fun n => paramsWord (U n) (p n)) (fun n => Ext.of Oracle.none (J n)) t := Iff.rfl
+        (fun n real => game (U n) (p n) (I n) (P n) real (sim n))
+        (fun n => paramsWord (U n) (p n)) (fun n => Ext.of Oracle.none (J n)) t := by
+  have e : givenWord = fun n => paramsWord (U n) (p n) := funext fun n => (hw n).symm
+  show (∃ sim : ℕ → Machine, DecisionHard 3 (fun n => Ext.advCost Oracle.none n)
+      (fun n real => gameAt (U n) (I n) (P n) (givenWord n) real (sim n))
+      givenWord (fun n => Ext.of Oracle.none (J n)) t) ↔ _
+  rw [e]
+  exact Iff.rfl
 
 /-! ### One oracle for both games -/
 
@@ -161,9 +198,19 @@ theorem select_ne_challenge : selectOp ≠ challengeOp := by decide
 theorem challenge_ne_keyGen : challengeOp ≠ keyGenOp := by decide
 theorem keyGen_ne_challenge : keyGenOp ≠ challengeOp := by decide
 
+/-- How a class of predicate descriptions `P` fits an implementation: a description `C` is authorized
+for `x` exactly when its bits are (`authorized`), and a word that describes nothing gets the empty
+key and is authorized for nothing (`invalid`); the definition answers such a key query with the
+empty word. -/
+structure Fits (U : Universe) (p : Params) (impl : Impl sig) (P : FunctionClass U.Attr Bool) :
+    Prop where
+  authorized : ∀ (C : P.Desc) (x : U.Attr), P.eval C x = true ↔ Authorized p impl (bits C) x
+  invalid : ∀ w : List Bool, (fromBits w : Option P.Desc) = none →
+    (∀ msk, PE.keyGen (U := U) p impl msk w = PMF.pure []) ∧ ∀ x : U.Attr, ¬ Authorized p impl w x
+
 section Coupling
 
-variable {U : Universe} {p : Params} {impl : Impl sig} {E : Ext}
+variable {U : Universe} {p : Params} {impl : Impl sig} {E : Ext} {P : FunctionClass U.Attr Bool}
 
 /-- The experiment's challenge in world `real`. -/
 noncomputable def chall (p : Params) (impl : Impl sig) (real : Bool) (Sim : Machine) :
@@ -171,23 +218,25 @@ noncomputable def chall (p : Params) (impl : Impl sig) (real : Bool) (Sim : Mach
   if real = true then enc (U := U) p impl else fun mpk _ _ => simulate U p Sim mpk
 
 open Classical in
-/-- The experiment's oracle, keeping the logs. -/
-noncomputable def oracleT (p : Params) (impl : Impl sig) (real : Bool) (Sim : Machine) :
+/-- The experiment's oracle, keeping the logs (of the key queries that are descriptions of `P`). -/
+noncomputable def oracleT (p : Params) (impl : Impl sig) (P : FunctionClass U.Attr Bool)
+    (real : Bool) (Sim : Machine) :
     Fin 3 × List Bool → StateT (TState U) PMF (List Bool) := fun q t =>
   (oracle p impl (chall p impl real Sim) q t.s).map fun r => (r.1,
     { s := r.2
-      lk := if q.1 = keyGenOp ∧ t.s.attr.isSome then t.lk ++ [(q.2, r.1)] else t.lk
+      lk := if q.1 = keyGenOp ∧ t.s.attr.isSome ∧ (fromBits q.2 : Option P.Desc).isSome then
+          t.lk ++ [(q.2, r.1)] else t.lk
       lc := if q.1 = challengeOp ∧ t.s.msg = none ∧ r.2.msg.isSome then t.lc ++ [(q.2, r.1)]
         else t.lc })
 
-variable (U p impl) in
+variable (U p impl P) in
 /-- The script's state. -/
 noncomputable def rep (E : Ext) (real : Bool) (Sim : Machine) (t : TState U) :
     DSL.GameState Unit :=
   match t.s.attr with
-  | none => ⟨game U p impl real Sim, { ext := E }⟩
+  | none => ⟨game U p impl P real Sim, { ext := E }⟩
   | some x => ⟨.done (),
-      { oracles := [⟨false, kg U p impl x (t.s.mpk, t.s.msk), true, t.lk⟩,
+      { oracles := [⟨false, kg U p impl P x (t.s.mpk, t.s.msk), true, t.lk⟩,
           ⟨false, ch U p impl real Sim x (t.s.mpk, t.s.msk), true, t.lc⟩]
         violated := t.s.bad
         faulted := false
@@ -199,16 +248,16 @@ def Inv (t : TState U) : Prop :=
     (t.s.msg = none ↔ t.lc = [])
 
 theorem step_s (real : Bool) (Sim : Machine) (q : Fin 3 × List Bool) (t : TState U) :
-    (oracleT p impl real Sim q t).map (fun r => (r.1, r.2.s)) =
+    (oracleT p impl P real Sim q t).map (fun r => (r.1, r.2.s)) =
       oracle p impl (chall p impl real Sim) q t.s := by
   unfold oracleT
   rw [PMF.map_comp]
   exact PMF.map_id _
 
-theorem step_rep (hE : E.advOps = 0) (real : Bool) (Sim : Machine) (q : Fin 3 × List Bool)
+theorem step_rep (hF : Fits U p impl P) (hE : E.advOps = 0) (real : Bool) (Sim : Machine) (q : Fin 3 × List Bool)
     (t : TState U) (ht : Inv t) :
-    (oracleT p impl real Sim q t).map (fun r => (r.1, rep U p impl E real Sim r.2)) =
-      handler q (rep U p impl E real Sim t) := by
+    (oracleT p impl P real Sim q t).map (fun r => (r.1, rep U p impl P E real Sim r.2)) =
+      handler q (rep U p impl P E real Sim t) := by
   obtain ⟨⟨i, hi⟩, w⟩ := q
   rcases t with ⟨⟨attr, mpk, msk, msg, bad⟩, lk, lc⟩
   interval_cases i
@@ -219,17 +268,17 @@ theorem step_rep (hE : E.advOps = 0) (real : Bool) (Sim : Machine) (q : Fin 3 ×
       dsimp only at hb hm hlk hlc
       subst hb hm hlk hlc
       show _ = handler ((0 : Fin 3), w)
-        (⟨.receive (Prog.recvK (cont U p impl real Sim)), { ext := E }⟩ : DSL.GameState Unit)
+        (⟨.receive (Prog.recvK (cont U p impl P real Sim)), { ext := E }⟩ : DSL.GameState Unit)
       cases hd : (fromBits w : Option U.Attr) with
       | none =>
-        have hk : Prog.recvK (cont U p impl real Sim) w = .ignore := by simp [hE, Prog.recvK, hd]
+        have hk : Prog.recvK (cont U p impl P real Sim) w = .ignore := by simp [hE, Prog.recvK, hd]
         rw [handler_receive_ignore rfl hk]
         simp [hE, oracleT, oracle, selectOp, decode_eq, hd, rep, keyGenOp, challengeOp, game,
           Prog.recv]
       | some x =>
-        have hc : Prog.recvK (cont U p impl real Sim) w = cont U p impl real Sim x := by
+        have hc : Prog.recvK (cont U p impl P real Sim) w = cont U p impl P real Sim x := by
           simp [hE, Prog.recvK, hd]
-        have hk : Prog.recvK (cont U p impl real Sim) w ≠ .ignore := by
+        have hk : Prog.recvK (cont U p impl P real Sim) w ≠ .ignore := by
           rw [hc]; simp [hE, cont, Drawable.prog]
         rw [handler_receive rfl hk, hc]
         have h0 : (⟨0, hi⟩ : Fin 3) = selectOp := rfl
@@ -255,18 +304,28 @@ theorem step_rep (hE : E.advOps = 0) (real : Bool) (Sim : Machine) (q : Fin 3 ×
       simp [hE, oracleT, oracle, rep, handler, h1, answerOracle, keyGen_ne_select,
         keyGen_ne_challenge]
     | some x =>
-      simp only [oracleT, oracle, h1, keyGen_ne_select, keyGen_ne_challenge, ite_false, ite_true,
-        rep, handler, answerOracle, PE.keyGen, PMF.map_comp]
-      have hA : (preds p impl).eval w x = true ↔ Authorized p impl w x := preds_eval p impl w x
-      simp [hE, kg, Body.args, Body.eval, Answerable.answer, Drawable.body, AlgCall.ofImpl,
-        PMF.map_bind]
-      rw [← PMF.bind_pure_comp]
-      apply PMF.bind_congr_support
-      intro o ho
-      match o, PE.run_len (U := U) (p := p) impl .keyGen _ o ho with
-      | [sk], _ =>
-        simp [hE, Body.reply, Body.eval, Ctx.record, Ctx.check, preds]
-        by_cases hAw : Authorized p impl w x <;> simp [hAw]
+      cases hd : (fromBits w : Option P.Desc) with
+      | none =>
+        obtain ⟨hk, hA⟩ := hF.invalid w hd
+        simp [hE, oracleT, oracle, rep, handler, h1, answerOracle, keyGen_ne_select,
+          keyGen_ne_challenge, hk msk, hA x, hd, kg, Body.args, Body.eval, Ctx.ask]
+      | some C =>
+        have hw : bits C = w := HasBits.fromBits_eq_some.mp hd
+        subst hw
+        simp only [oracleT, oracle, h1, keyGen_ne_select, keyGen_ne_challenge, ite_false, ite_true,
+          rep, handler, answerOracle, PE.keyGen, PMF.map_comp]
+        have hA : P.eval C x = true ↔ Authorized p impl (bits C) x := hF.authorized C x
+        simp [hE, kg, Body.args, Body.eval, Answerable.answer, Drawable.body, AlgCall.ofImpl,
+          PMF.map_bind]
+        rw [← PMF.bind_pure_comp]
+        apply PMF.bind_congr_support
+        intro o ho
+        match o, PE.run_len (U := U) (p := p) impl .keyGen _ o ho with
+        | [sk], _ =>
+          cases hb : P.eval C x
+          · have hn : ¬ Authorized p impl (bits C) x := fun h => by simpa [hb] using hA.mpr h
+            simp [hE, Body.reply, Body.eval, Ctx.record, Ctx.check, hb, hn]
+          · simp [hE, Body.reply, Body.eval, Ctx.record, Ctx.check, hb, hA.mp hb]
   · -- the challenge
     have h2 : (⟨2, hi⟩ : Fin 3) = challengeOp := rfl
     cases attr with
@@ -316,7 +375,7 @@ def InvL (T : ℕ) (t : TState U) : Prop :=
 
 theorem preserve (real : Bool) (Sim : Machine) (T : ℕ) (q : Fin 3 × List Bool) (t : TState U)
     (hq : q.2.length ≤ T) (ht : InvL T t) :
-    ∀ r ∈ (oracleT p impl real Sim q t).support, InvL T r.2 := by
+    ∀ r ∈ (oracleT p impl P real Sim q t).support, InvL T r.2 := by
   obtain ⟨⟨i, hi⟩, w⟩ := q
   rcases t with ⟨⟨attr, mpk, msk, msg, bad⟩, lk, lc⟩
   obtain ⟨⟨hI1, hI2⟩, hx, hm⟩ := ht
@@ -388,7 +447,7 @@ theorem preserve (real : Bool) (Sim : Machine) (T : ℕ) (q : Fin 3 × List Bool
           assumption
 
 theorem preserve_inv (real : Bool) (Sim : Machine) (q : Fin 3 × List Bool) (t : TState U)
-    (ht : Inv t) : ∀ r ∈ (oracleT p impl real Sim q t).support, Inv r.2 := by
+    (ht : Inv t) : ∀ r ∈ (oracleT p impl P real Sim q t).support, Inv r.2 := by
   intro r hr
   let T := q.2.length + (t.s.attr.map fun x => (U.encAttr x).length).getD 0 +
     (t.s.msg.map fun μ => (U.encMsg μ).length).getD 0
@@ -405,19 +464,19 @@ theorem inv_t₀ (T : ℕ) : InvL T (t₀ : TState U) := by
 /-- **The experiment is an image of the shared run.** -/
 theorem runWith_old (real : Bool) (Sim : Machine) (A : Machine 3) :
     A.runWith (oracle p impl (chall (U := U) p impl real Sim)) (paramsWord U p) {} =
-      (A.runWith (oracleT p impl real Sim) (paramsWord U p) (t₀ : TState U)).map fun r => (r.1, r.2.s) := by
+      (A.runWith (oracleT p impl P real Sim) (paramsWord U p) (t₀ : TState U)).map fun r => (r.1, r.2.s) := by
   unfold Machine.runWith
   exact (Cslib.ProbOracleComp.runWith_map_state _ _ TState.s (step_s real Sim) _ t₀).symm
 
 /-- **The script is an image of the shared run.** -/
-theorem runWith_dsl (hE : E.advOps = 0) (real : Bool) (Sim : Machine) (A : Machine 3) :
-    A.runWith handler (paramsWord U p) (rep U p impl E real Sim (t₀ : TState U)) =
-      (A.runWith (oracleT p impl real Sim) (paramsWord U p) (t₀ : TState U)).map
-        fun r => (r.1, rep U p impl E real Sim r.2) := by
+theorem runWith_dsl (hF : Fits U p impl P) (hE : E.advOps = 0) (real : Bool) (Sim : Machine) (A : Machine 3) :
+    A.runWith handler (paramsWord U p) (rep U p impl P E real Sim (t₀ : TState U)) =
+      (A.runWith (oracleT p impl P real Sim) (paramsWord U p) (t₀ : TState U)).map
+        fun r => (r.1, rep U p impl P E real Sim r.2) := by
   unfold Machine.runWith
-  exact (Cslib.ProbOracleComp.runWith_map_state_of_invariant _ _ (rep U p impl E real Sim) Inv
+  exact (Cslib.ProbOracleComp.runWith_map_state_of_invariant _ _ (rep U p impl P E real Sim) Inv
     (fun q t ht a t' h => preserve_inv real Sim q t ht (a, t') h)
-    (fun q t ht => step_rep hE real Sim q t ht) _ t₀ (inv_t₀ 0).1).symm
+    (fun q t ht => step_rep hF hE real Sim q t ht) _ t₀ (inv_t₀ 0).1).symm
 
 /-! ### The end of a run -/
 
@@ -428,7 +487,7 @@ noncomputable def guessOf (r : List Bool × TState U) : Bool :=
   | _, _ => r.1 == [true]
 
 theorem guess_fin (real : Bool) (Sim : Machine) (b : Bool) (r : List Bool × TState U) :
-    (finResult (r.1, rep U p impl E real Sim r.2)).map (Result.guess b) = PMF.pure (guessOf r) := by
+    (finResult (r.1, rep U p impl P E real Sim r.2)).map (Result.guess b) = PMF.pure (guessOf r) := by
   rcases r with ⟨out, t⟩
   cases ha : t.s.attr with
   | some x =>
@@ -452,38 +511,38 @@ theorem guess_fin (real : Bool) (Sim : Machine) (b : Bool) (r : List Bool × TSt
 theorem fin_some (real : Bool) (Sim : Machine) (r : List Bool × TState U) (x : U.Attr)
     (ha : r.2.s.attr = some x) :
     ∃ c : Ctx, c.violated = r.2.s.bad ∧
-      finResult (r.1, rep U p impl E real Sim r.2) = PMF.pure ⟨r.1, .done (), c⟩ := by
+      finResult (r.1, rep U p impl P E real Sim r.2) = PMF.pure ⟨r.1, .done (), c⟩ := by
   rcases r with ⟨out, t⟩
   simp only at ha
   simp only [finResult, rep, ha]
   refine ⟨_, ?_, rfl⟩
   rfl
 
-variable (p impl) in
+variable (p impl P) in
 /-- The shared run. -/
 noncomputable def shared (real : Bool) (Sim : Machine) (A : Machine 3) :
     PMF (List Bool × TState U) :=
-  A.runWith (oracleT p impl real Sim) (paramsWord U p) t₀
+  A.runWith (oracleT p impl P real Sim) (paramsWord U p) t₀
 
-theorem run_game (hE : E.advOps = 0) (real : Bool) (Sim : Machine) (A : Machine 3) :
-    (game U p impl real Sim).run (paramsWord U p) A E =
-      (shared p impl real Sim A).bind fun r => finResult (r.1, rep U p impl E real Sim r.2) := by
+theorem run_game (hF : Fits U p impl P) (hE : E.advOps = 0) (real : Bool) (Sim : Machine) (A : Machine 3) :
+    (game U p impl P real Sim).run (paramsWord U p) A E =
+      (shared p impl P real Sim A).bind fun r => finResult (r.1, rep U p impl P E real Sim r.2) := by
   rw [run_eq]
   simp only [game, Prog.advance_recv, PMF.pure_bind, Prog.instanceWord_singleton]
-  rw [show (⟨Prog.recv (cont U p impl real Sim), { ext := E }⟩ : DSL.GameState Unit) =
-      rep U p impl E real Sim t₀ from rfl, runWith_dsl hE, PMF.bind_map]
+  rw [show (⟨Prog.recv (cont U p impl P real Sim), { ext := E }⟩ : DSL.GameState Unit) =
+      rep U p impl P E real Sim t₀ from rfl, runWith_dsl hF hE, PMF.bind_map]
   rfl
 
-theorem guessProb_eq (hE : E.advOps = 0) (real : Bool) (Sim : Machine) (A : Machine 3) :
-    Prog.guessProb (fun b => game U p impl b Sim) (paramsWord U p) A real E =
-      (((shared (U := U) p impl real Sim A).map guessOf) true).toReal := by
+theorem guessProb_eq (hF : Fits U p impl P) (hE : E.advOps = 0) (real : Bool) (Sim : Machine) (A : Machine 3) :
+    Prog.guessProb (fun b => game U p impl P b Sim) (paramsWord U p) A real E =
+      (((shared (U := U) p impl P real Sim A).map guessOf) true).toReal := by
   unfold Prog.guessProb
-  rw [run_game hE, prob_eq_map, PMF.map_bind]
+  rw [run_game hF hE, prob_eq_map, PMF.map_bind]
   simp only [guess_fin]
   rfl
 
 theorem shared_support (real : Bool) (Sim : Machine) (A : Machine 3) :
-    ∀ r ∈ (shared (U := U) p impl real Sim A).support, r.1.length ≤ A.time ∧ InvL A.time r.2 :=
+    ∀ r ∈ (shared (U := U) p impl P real Sim A).support, r.1.length ≤ A.time ∧ InvL A.time r.2 :=
   A.runWith_support_inv _ (InvL A.time)
     (fun o b t hb ht r hr => preserve real Sim A.time (o, b) t hb ht r hr) _ _ (inv_t₀ _)
 
@@ -524,10 +583,10 @@ theorem guessOf_eq (r : List Bool × TState U) :
 theorem accept_eq (real : Bool) (Sim : Machine) (A : Machine 3) :
     (distinguisher (cU U) (6 * A.time + 8)).acceptProb
         ((A.runWith (oracle p impl (chall (U := U) p impl real Sim)) (paramsWord U p) {}).map view) =
-      (((shared (U := U) p impl real Sim A).map guessOf) true).toReal := by
+      (((shared (U := U) p impl P real Sim A).map guessOf) true).toReal := by
   rw [runWith_old, PMF.map_comp, Machine.acceptProb, PMF.bind_map]
   congr 1
-  have hrun : ∀ r ∈ (shared (U := U) p impl real Sim A).support,
+  have hrun : ∀ r ∈ (shared (U := U) p impl P real Sim A).support,
       (distinguisher (cU U) (6 * A.time + 8)).run ((view ∘ fun r : List Bool × TState U =>
         (r.1, r.2.s)) r) = PMF.pure [guessOf r] := by
     intro r hr
@@ -537,17 +596,17 @@ theorem accept_eq (real : Bool) (Sim : Machine) (A : Machine 3) :
     simp only [Function.comp, view, distinguisher]
     rw [Scan.run _ _ _ _ (by rw [length_view]; omega), foldl_view, guessOf_eq, isEmpty_encOpt]
     cases r.2.s.attr <;> simp
-  have hb : (shared (U := U) p impl real Sim A).bind (fun r =>
+  have hb : (shared (U := U) p impl P real Sim A).bind (fun r =>
       (distinguisher (cU U) (6 * A.time + 8)).run ((view ∘ fun r : List Bool × TState U =>
-        (r.1, r.2.s)) r)) = (shared (U := U) p impl real Sim A).bind
+        (r.1, r.2.s)) r)) = (shared (U := U) p impl P real Sim A).bind
           (fun r => PMF.pure [guessOf r]) := by
     ext y
     simp only [PMF.bind_apply]
     refine tsum_congr fun r => ?_
-    by_cases h : r ∈ (shared (U := U) p impl real Sim A).support
+    by_cases h : r ∈ (shared (U := U) p impl P real Sim A).support
     · rw [hrun r h]
     · rw [PMF.apply_eq_zero_iff _ _ |>.mpr h]; simp
-  rw [show A.runWith (oracleT p impl real Sim) (paramsWord U p) t₀ = shared p impl real Sim A
+  rw [show A.runWith (oracleT p impl P real Sim) (paramsWord U p) t₀ = shared p impl P real Sim A
     from rfl, show ((distinguisher (cU U) (6 * A.time + 8)).run ∘ view ∘
       fun r : List Bool × TState U => (r.1, r.2.s)) = fun r =>
       (distinguisher (cU U) (6 * A.time + 8)).run ((view ∘ fun r : List Bool × TState U =>
@@ -556,8 +615,8 @@ theorem accept_eq (real : Bool) (Sim : Machine) (A : Machine 3) :
   simp only [PMF.pure_apply, List.cons.injEq, and_true]
   by_cases h : true = guessOf r <;> simp [h]
 
-theorem bad_of_admissible (hE : E.advOps = 0) (real : Bool) (Sim : Machine) (A : Machine 3)
-    (h : (game U p impl real Sim).Admissible (paramsWord U p) A E) :
+theorem bad_of_admissible (hF : Fits U p impl P) (hE : E.advOps = 0) (real : Bool) (Sim : Machine) (A : Machine 3)
+    (h : (game U p impl P real Sim).Admissible (paramsWord U p) A E) :
     ∀ r ∈ (A.runWith (oracle p impl (chall (U := U) p impl real Sim)) (paramsWord U p) {}).support,
       r.2.bad = false := by
   rw [runWith_old]
@@ -570,8 +629,8 @@ theorem bad_of_admissible (hE : E.advOps = 0) (real : Bool) (Sim : Machine) (A :
   | some x =>
     obtain ⟨c, hc, hf⟩ := fin_some (p := p) (impl := impl) real Sim r' x ha
     have hmem : (⟨r'.1, .done (), c⟩ : Result Unit) ∈
-        ((game U p impl real Sim).run (paramsWord U p) A E).support := by
-      rw [run_game hE, PMF.mem_support_bind_iff]
+        ((game U p impl P real Sim).run (paramsWord U p) A E).support := by
+      rw [run_game hF hE, PMF.mem_support_bind_iff]
       exact ⟨r', hr', by rw [hf]; simp⟩
     rw [← hc]
     exact h _ hmem
@@ -601,16 +660,17 @@ theorem eventually_absorb (t : Growth) {ε : ℝ} (hε : 0 < ε) (M : ℝ) (hM :
         rw [← Real.rpow_add (by norm_num)]; congr 1; ring
 
 /-- **Agreement for attribute hiding**: the old indexed notion gives the requirement. -/
-theorem attributeHiding_of_indexed (U : ℕ → Universe) (p : ℕ → Params) (t : Growth)
-    (I : ℕ → Impl sig) (h : IndexedAttributeHiding U p t I) (J : ℕ → OracleImpl Oracle.none.ops) :
-    (PredicateEncryption U p t (fun n => preds (p n) (I n)) []).prop .attributeHiding Oracle.none
-      (fun n => toImpl (I n)) J := by
-  rw [attributeHiding_iff]
+theorem attributeHiding_of_indexed (U : ℕ → Universe) (P : (n : ℕ) → FunctionClass (U n).Attr Bool)
+    (p : ℕ → Params) (tc t : Growth) (I : ℕ → Impl sig)
+    (hw : ∀ n, paramsWord (U n) (p n) = givenWord n)
+    (hF : ∀ᶠ n in Filter.atTop, Fits (U n) (p n) (I n) (P n)) (h : IndexedAttributeHiding U p t I) (J : ℕ → OracleImpl Oracle.none.ops) :
+    (primitiveWith U P tc t).prop .attributeHiding Oracle.none (fun n => toImpl (I n)) J := by
+  rw [attributeHiding_iff U P p tc t I hw J]
   obtain ⟨sim, hs⟩ := h
   refine ⟨sim, fun ε hε => ?_⟩
   set M : ℝ := 15 + descK
   have hM : 0 < M := by positivity
-  filter_upwards [hs (ε / 2) (by linarith), eventually_absorb t hε M hM] with n hn hab A
+  filter_upwards [hs (ε / 2) (by linarith), eventually_absorb t hε M hM, hF] with n hn hab hFn A
   have hc : (Ext.advCost Oracle.none n : Fin 3 × List Bool → ℕ) = fun _ => 0 :=
     funext fun q => dif_neg fun h => Nat.not_lt_zero _ h.2
   rw [hc, Machine.costWith_zero]
@@ -619,15 +679,15 @@ theorem attributeHiding_of_indexed (U : ℕ → Universe) (p : ℕ → Params) (
   split_ifs with hadm
   · obtain ⟨h1, h0⟩ := hadm
     have hadm' : Admissible (U n) (p n) (I n) (sim n) A :=
-      ⟨bad_of_admissible hE true (sim n) A h1, bad_of_admissible hE false (sim n) A h0⟩
+      ⟨bad_of_admissible hFn hE true (sim n) A h1, bad_of_admissible hFn hE false (sim n) A h0⟩
     set D := distinguisher (cU (U n)) (6 * A.time + 8)
     have hD := hn A hadm' D
-    have hgain : advantage (fun real => game (U n) (p n) (I n) real (sim n))
+    have hgain : advantage (fun real => game (U n) (p n) (I n) (P n) real (sim n))
         (paramsWord (U n) (p n)) A (Ext.of Oracle.none (J n)) ^ 2 =
         (Problem.decision ((real (U n) (p n) (I n) A).map view)
           ((ideal (U n) (p n) (I n) (sim n) A).map view)).gain D := by
       unfold advantage
-      rw [guessProb_eq hE, guessProb_eq hE]
+      rw [guessProb_eq hFn hE, guessProb_eq hFn hE]
       show _ = (D.acceptProb ((A.runWith (oracle (p n) (I n)
           (chall (U := U n) (p n) (I n) true (sim n))) (paramsWord (U n) (p n)) {}).map view) -
         D.acceptProb ((A.runWith (oracle (p n) (I n)

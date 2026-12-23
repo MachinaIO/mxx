@@ -16,10 +16,10 @@
    "type": "git",
    "subDir": null,
    "scope": "",
-   "rev": "009efaab1bdecbd9358355ba85d4d9df1b19f917",
+   "rev": "94d88e0c970ef99ee9281e15d1ac607f841deac3",
    "name": "SigabaNeo",
    "manifestFile": "lake-manifest.json",
-   "inputRev": "009efaab1bdecbd9358355ba85d4d9df1b19f917",
+   "inputRev": "94d88e0c970ef99ee9281e15d1ac607f841deac3",
    "inherited": false,
    "configFile": "lakefile.toml"
   },

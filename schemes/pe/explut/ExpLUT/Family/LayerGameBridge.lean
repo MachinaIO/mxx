@@ -19,7 +19,7 @@ private abbrev CT := Ciphertext (setting (D (S := S) t)) (Wb (D (S := S) t)) (Jh
 /-- The observation retains the adversary's output, its attribute and message, and the bad flag. -/
 noncomputable def jointGame (A : Machine 3) (encode : Bool → CT (S := S) t → List Bool)
     (V : Growing.Attribute (t+1) → PMF (PK (S := S) t × CT (S := S) t)) :=
-  let U := Growing.univ S hS (t+1)
+  let U := Growing.univ (t+1)
   let p := linearUseParams (t+1)
   let d := D (S := S) t
   (A.runWith (oracle (jointViewSpec (U := U) p (implementation S hS (t+1))
@@ -47,7 +47,7 @@ set_option maxHeartbeats 1200000
 set_option backward.isDefEq.respectTransparency false
 
 theorem real_joint_game (A : Machine 3) :
-    (PE.real (Growing.univ S hS (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1)) A).map
+    (PE.real (Growing.univ (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1)) A).map
       (fun r => (r.1,r.2.attr,r.2.msg,r.2.bad)) = jointGame hS t A (shiftedView S t) (realJoint S t) := by
   unfold PE.real
   rw [game_public_keys hS]
@@ -61,7 +61,7 @@ theorem real_joint_game (A : Machine 3) :
 
 /-- The fair-coin simulator's challenge is independent of the message. -/
 theorem ideal_joint_game (A : Machine 3) :
-    (PE.ideal (Growing.univ S hS (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
+    (PE.ideal (Growing.univ (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
       (simulator S hS (t+1)) A).map (fun r => (r.1,r.2.attr,r.2.msg,r.2.bad)) =
       jointGame hS t A (fun _ => (ctEncAt (D (S := S) t) (t+1)).enc) (idealJoint S t) := by
   unfold PE.ideal
@@ -100,7 +100,7 @@ private theorem joint_close (A : Machine 3) (encode : Bool → CT (S := S) t →
     {V V' : Growing.Attribute (t+1) → PMF (PK (S := S) t × CT (S := S) t)}
     {ε : ℝ≥0∞} (dist : ∀ x, CloseTo (V x) (V' x) ε) :
     CloseTo (jointGame hS t A encode V) (jointGame hS t A encode V') ε := by
-  let U := Growing.univ S hS (t+1)
+  let U := Growing.univ (t+1)
   let p := linearUseParams (t+1)
   let sp := jointViewSpec (U := U) p (implementation S hS (t+1))
     (mpkEncAt (D (S := S) t) (t+1)).enc (publicKeyAnswer hS t) encode V
@@ -114,7 +114,7 @@ theorem uniform_game_shift (A : Machine 3) :
     jointGame hS t A (fun _ => (ctEncAt (D (S := S) t) (t+1)).enc) (fun _ => uniformView t) =
       jointGame hS t A (shiftedView S t) (fun _ => uniformView t) := by
   let d := D (S := S) t
-  let U := Growing.univ S hS (t+1)
+  let U := Growing.univ (t+1)
   let p := linearUseParams (t+1)
   let I := implementation S hS (t+1)
   let keys := (setupLaw (setting d) (Wb d) (Jh d) (Fin (t+1)) bitLaw).map Prod.fst
@@ -267,7 +267,7 @@ private noncomputable def simulatedKeyAnswer (σ : ReductionSecret S t) (word : 
 
 private noncomputable def projectedSpec (inst : CInst (D (S := S) t)) :=
   let d := D (S := S) t
-  (jointViewSpec (U := Growing.univ S hS (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
+  (jointViewSpec (U := Growing.univ (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
     (mpkEncAt d (t+1)).enc (publicKeyAnswer hS t) (shiftedView S t)
     (fun x => (sampledSecret t inst x).map (secretView t))).comap (secretView t) (sampledSecret t inst)
 
@@ -277,13 +277,13 @@ noncomputable def trapdoorSpec (inst : CInst (D (S := S) t)) :=
 /-- All simulated key queries use the programming of the selected circular instance. -/
 noncomputable def trapdoorGame (A : Machine 3) (inst : CInst (D (S := S) t)) :=
   let sp := trapdoorSpec hS t inst
-  (A.runWith (oracle sp) (PE.paramsWord (Growing.univ S hS (t+1)) (linearUseParams (t+1))) {}).map obs
+  (A.runWith (oracle sp) (PE.paramsWord (Growing.univ (t+1)) (linearUseParams (t+1))) {}).map obs
 
 theorem trapdoor_game_acceptance (A : Machine 3) (inst : CInst (D (S := S) t))
     (test : List Bool × Option (Growing.Attribute (t+1)) × Option Bool × Bool → PMF Bool)
     (guard : ∀ o, o.2.2.2 = true → test o true = 0) :
     ((sampledReductionGame hS t A inst).bind test) true = ((trapdoorGame hS t A inst).bind test) true := by
-  let U := Growing.univ S hS (t+1)
+  let U := Growing.univ (t+1)
   let p := linearUseParams (t+1)
   let I := implementation S hS (t+1)
   let view := secretView (S := S) t
@@ -359,7 +359,7 @@ theorem implementation_game_chain (A : Machine 3) {β : Type}
         fun inst => (reductionGame hS t A inst).bind test)
         ((circUnif (setting d) (Wb d) (Jh d)).bind fun inst => (reductionGame hS t A inst).bind test) gap) :
     let d := D (S := S) t
-    let U := Growing.univ S hS (t+1)
+    let U := Growing.univ (t+1)
     let p := linearUseParams (t+1)
     let I := implementation S hS (t+1)
     let observe := fun r : List Bool × PE.GameState U => (r.1,r.2.attr,r.2.msg,r.2.bad)
@@ -369,12 +369,12 @@ theorem implementation_game_chain (A : Machine 3) {β : Type}
         (setupSamplingLoss d (t+1) + ciphertextSamplingLoss d (t+1))) := by
   classical
   intro d U p I observe
-  let _ : Fintype (Growing.univ S hS (t+1)).Attr := inferInstanceAs (Fintype (Growing.Attribute (t+1)))
+  let _ : Fintype (Growing.univ (t+1)).Attr := inferInstanceAs (Fintype (Growing.Attribute (t+1)))
   let enc := shiftedView S t
   let plain := fun _ : Bool => (ctEncAt d (t+1)).enc
   have start := (joint_close hS t A enc (real_joint_close (S := S) t)).bind_left test
   have last := ((joint_close hS t A plain (ideal_joint_close (S := S) t)).symm).bind_left test
-  have middle := chain1 (Growing.univ S hS (t+1)) (half d) (msgR d) (mpkEncAt d (t+1)).enc (ctEncAt d (t+1)).enc
+  have middle := chain1 (Growing.univ (t+1)) (half d) (msgR d) (mpkEncAt d (t+1)).enc (ctEncAt d (t+1)).enc
     (publicKeyAnswer hS t) (fun w x => decide (PE.Authorized p I w x)) (helperMap d) S
     (cbdR d 16) (cbdR d 16) (floodR d (floodBits (address S) (t+1))) (fun x i => (x i).val)
     (A.machine.runOracle A.time (PE.paramsWord U p)) test flood decision

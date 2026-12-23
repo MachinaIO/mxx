@@ -16,7 +16,7 @@ private theorem lastField_det (bound : ℕ) : (lastField.toMachineT 0 0 bound).D
     (Tape.Prog.coinIndep_compile lastField (by rfl))).seq (coinIndep_ofDeterministic _)) _
 
 private noncomputable def zeroBound (S : ℕ) (hS : 0 < S) : ℕ :=
-  2*((PE.paramsWord (Growing.univ S hS 0) (linearUseParams 0)).length +
+  2*((PE.paramsWord (Growing.univ 0) (linearUseParams 0)).length +
     Prog.codecSize (Prog.mpkEncAt (dimensions (address S) 0) 0) +
     Prog.codecSize (Prog.mskEncAt (dimensions (address S) 0) 0) + 2) + 4
 
@@ -42,9 +42,5 @@ noncomputable def implementation (S : ℕ) (hS : 0 < S) (n : ℕ) : Impl PE.sig 
       | zero => exact lastField_det _
       | succ t => exact Address.deterministic S hS t
     · exact publicEval_deterministic S hS n
-
-theorem implementation_expressive (S : ℕ) (hS : 0 < S) (n : ℕ) :
-    PE.Expressive (Growing.univ S hS n) (linearUseParams n) (implementation S hS n) :=
-  expressive hS _ rfl
 
 end AdvancedEncryption.ExpLUT.LayerFamily

@@ -71,7 +71,7 @@ recovery guarantee under the joint honest sampling law. -/
 theorem authorized_recovery {S n} (hS : 0 < S) (impl : Impl PE.sig)
     (eval : impl.machine .eval = publicEval S n (evalBound S hS n))
     (C : List Bool) (x : Growing.Attribute n)
-    (authorized : PE.Authorized (U := Growing.univ S hS n) (linearUseParams n) impl C x) :
+    (authorized : PE.Authorized (U := Growing.univ n) (linearUseParams n) impl C x) :
     ∃ pred, readPredicate S n C = some pred ∧ ∀ b,
       1 - ((2 : ℝ≥0∞)^n)⁻¹ ≤ recovery S n C pred x b true := by
   obtain ⟨ok, _, hval⟩ := (public_authorized hS impl eval C x).mp authorized

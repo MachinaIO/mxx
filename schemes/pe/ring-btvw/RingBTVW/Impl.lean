@@ -259,8 +259,4 @@ theorem correct_of_scheme (hL : bpLen ≤ c.L)
     Correct PUniv params (impl hk c ms) :=
   correct_of_scheme_at hk c params.corrBits hL hscheme
 
-/-- **Expressiveness.** -/
-theorem expressive : Expressive PUniv params (impl hk c ms) :=
-  expressive_bp (impl hk c ms) rfl
-
 end AdvancedEncryption.RingBTVW

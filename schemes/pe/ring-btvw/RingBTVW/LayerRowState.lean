@@ -57,7 +57,7 @@ theorem row_state_degree (S : ℕ) (hS : 0 < S) (j : Step) :
 /-- The parser output itself initializes every hybrid challenger, with no extra
 encoding or padding between the two machines. -/
 theorem initial_row_state {S n : ℕ} (hS : 0 < S) (j : Step) (v : Rows S n j × Rows S n j) :
-    let st : List Bool × GState (Growing.univ S hS n) _ := (rowWord S n j v,{})
+    let st : List Bool × GState (Growing.univ n) _ := (rowWord S n j v,{})
     (jointCodes S n hS).encState st = rowWord S n j v ∧
       InvS (fun w => ∃ u, rowWord S n j u = w) (rowBits S n j) (fun _ => True) st :=
   ⟨rfl,⟨v,rfl⟩,(rowWord_length S n j v).le,by simp [rowWord],Or.inl rfl⟩
@@ -65,7 +65,7 @@ theorem initial_row_state {S n : ℕ} (hS : 0 < S) (j : Step) (v : Rows S n j ×
 /-- The compiled postprocessor needs no separate size hypothesis once the row handlers
 maintain their invariant. Its state bound depends only on the scheme parameters. -/
 theorem run_joint_post {S n : ℕ} (hS : 0 < S) (j : Step) (T : ℕ) (o : List Bool)
-    (st : List Bool × GState (Growing.univ S hS n) _) (ho : o.length ≤ T)
+    (st : List Bool × GState (Growing.univ n) _) (ho : o.length ≤ T)
     (inv : InvS (fun w => ∃ v, rowWord S n j v = w) (rowBits S n j) (fun _ => True) st) :
     (Post T (rowStateBits S n hS j) (8*n) 1).run
       (Inline.pairOut o ((jointCodes S n hS).encState st)) =

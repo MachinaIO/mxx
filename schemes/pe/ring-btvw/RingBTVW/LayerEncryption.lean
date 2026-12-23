@@ -151,7 +151,7 @@ open Family
 noncomputable def machine (S : ℕ) (hS : 0 < S) (n : ℕ) : Machine :=
   let m := parameterIndex S n
   let c := config m (predicateBound S n)
-  let header := PE.paramsWord (Growing.univ S hS n) (linearUseParams n)
+  let header := PE.paramsWord (Growing.univ n) (linearUseParams n)
   (program n (digit_capacity m) c header (sampler m (predicateBound S n))).toMachineT 120 122
     (inputLength n (digit_capacity m) c header)
 
@@ -159,7 +159,7 @@ noncomputable def machine (S : ℕ) (hS : 0 < S) (n : ℕ) : Machine :=
 theorem run_program (S : ℕ) (hS : 0 < S) (n : ℕ) :
     let m := parameterIndex S n
     let c := config m (predicateBound S n)
-    let header := PE.paramsWord (Growing.univ S hS n) (linearUseParams n)
+    let header := PE.paramsWord (Growing.univ n) (linearUseParams n)
     ∀ pk (x : Growing.Attribute n) (b : Bool),
       let input := encodeTuple [header,(publicCodec n (digit_capacity m) c).enc pk,Growing.encAttribute n x,[b]]
       (machine S hS n).run input =

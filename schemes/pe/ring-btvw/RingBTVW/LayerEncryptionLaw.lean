@@ -216,7 +216,7 @@ theorem enc_run (S : ℕ) (hS : 0 < S) (n : ℕ) :
     let m := parameterIndex S n
     let L := predicateBound S n
     let c := config m L
-    let header := PE.paramsWord (Growing.univ S hS n) (linearUseParams n)
+    let header := PE.paramsWord (Growing.univ n) (linearUseParams n)
     ∀ pk (x : Growing.Attribute n) (b : Bool),
       (machine S hS n).run (encodeTuple [header,(publicCodec n (digit_capacity m) c).enc pk,
         Growing.encAttribute n x,[b]]) =

@@ -40,7 +40,7 @@ noncomputable def publicKeyAnswer (t : ℕ) (pk : MPK (setting (d (S := S) (t :=
 theorem keyGen_ideal (w : List Bool) :
     let D := d (S := S) (t := t)
     ∀ v ∈ (setupLawAt D (t+1) (χbin D)).support,
-      PE.keyGen (U := Growing.univ S hS (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
+      PE.keyGen (U := Growing.univ (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
         ((mskEncAt D (t+1)).enc v.2) w = publicKeyAnswer hS t v.1 w := by
   intro D v hv
   let kb := keyBox (address S) (t+1)
@@ -61,10 +61,10 @@ theorem keyGen_ideal (w : List Bool) :
 attribute [local irreducible] setupLawAt implementation dimensions publicKeyAnswer in
 /-- The submitted game has the same observable law when the challenger retains
 only the public key and uses it to answer all key queries. -/
-theorem game_public_keys (challenge : List Bool → (Growing.univ S hS (t+1)).Attr →
-    (Growing.univ S hS (t+1)).Msg → PMF (List Bool)) (A : Machine 3) :
+theorem game_public_keys (challenge : List Bool → (Growing.univ (t+1)).Attr →
+    (Growing.univ (t+1)).Msg → PMF (List Bool)) (A : Machine 3) :
     let D := d (S := S) (t := t)
-    let U := Growing.univ S hS (t+1)
+    let U := Growing.univ (t+1)
     let p := linearUseParams (t+1)
     let I := implementation S hS (t+1)
     let pub := (mpkEncAt D (t+1)).enc

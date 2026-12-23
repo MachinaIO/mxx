@@ -127,7 +127,7 @@ abbrev rowCodes {S n : ℕ} (hS : 0 < S) {σ : Type} {width : ℕ} (enc : Encode
 
 /-- The eight-tape postprocessor encodes the observation at the growing attribute width. -/
 theorem row_post_run {S n : ℕ} (hS : 0 < S) {σ : Type} {width : ℕ} (enc : Encode.FixedEnc σ width)
-    (T E : ℕ) (o : List Bool) (st : List Bool × PE.Generic.GState (PE.BranchingProgram.Growing.univ S hS n) σ)
+    (T E : ℕ) (o : List Bool) (st : List Bool × PE.Generic.GState (PE.BranchingProgram.Growing.univ n) σ)
     (ho : o.length ≤ T) (ok : PE.Generic.PostOK (rowCodes hS enc) E st) :
     (PE.Generic.Post T E (8*n) 1).run (Inline.pairOut o ((rowCodes hS enc).encState st)) =
       PMF.pure (PE.Generic.postG (PE.Generic.obs (o,st.2))) :=
@@ -136,8 +136,8 @@ theorem row_post_run {S n : ℕ} (hS : 0 < S) {σ : Type} {width : ℕ} (enc : E
 /-- The challenger law before the final distinguisher, for a pair of decoded rows. -/
 noncomputable def rowObservations {S : ℕ} (hS : 0 < S) (t : ℕ) (A : Machine 3)
     (j : Step) (v : Rows S (t+1) j × Rows S (t+1) j) :
-    PMF (List Bool × Option (PE.BranchingProgram.Growing.univ S hS (t+1)).Attr ×
-      Option (PE.BranchingProgram.Growing.univ S hS (t+1)).Msg × Bool) :=
+    PMF (List Bool × Option (PE.BranchingProgram.Growing.univ (t+1)).Attr ×
+      Option (PE.BranchingProgram.Growing.univ (t+1)).Msg × Bool) :=
   let m := parameterIndex S (t+1)
   let e := AdvancedEncryption.RingBTVW.Prog.enumFin (Fresh.Col (digits m))
   let f := AdvancedEncryption.RingBTVW.Prog.enumFin (Idx5 (Fin (columns m)) (digits m))
@@ -153,14 +153,14 @@ each decoded row pair. The challenger machine is independent of the distinguishe
 theorem guarded_row_test {S : ℕ} (hS : 0 < S) (t : ℕ) (A : Machine 3) (D M : Machine)
     (j : Step) (v : Rows S (t+1) j × Rows S (t+1) j)
     (law : M.run (rowWord S (t+1) j v) = (rowObservations hS t A j v).map
-      (PE.Generic.postG (U := PE.BranchingProgram.Growing.univ S hS (t+1)))) :
+      (PE.Generic.postG (U := PE.BranchingProgram.Growing.univ (t+1)))) :
     (M.andThenGuard D).run (rowWord S (t+1) j v) [true] =
       wordTest hS t A D j (encodeRing v) true := by
   have exp : wordTest hS t A D j (encodeRing v) =
-      (rowObservations hS t A j v).bind (PE.Generic.guardedOutput (U := PE.BranchingProgram.Growing.univ S hS (t+1)) D) := by
+      (rowObservations hS t A j v).bind (PE.Generic.guardedOutput (U := PE.BranchingProgram.Growing.univ (t+1)) D) := by
     cases j <;> unfold wordTest <;> dsimp only <;> erw [wordDist_encode] <;> rfl
   rw [Machine.run_andThenGuard,law,PMF.bind_map,exp,PMF.bind_apply,PMF.bind_apply]
-  exact tsum_congr fun o => congrArg (_ * ·) (PE.Generic.guardedObservation_accept (U := PE.BranchingProgram.Growing.univ S hS (t+1)) D o)
+  exact tsum_congr fun o => congrArg (_ * ·) (PE.Generic.guardedObservation_accept (U := PE.BranchingProgram.Growing.univ (t+1)) D o)
 
 /-- Compose the registered input parser with a test on the two decoded rows. -/
 noncomputable def rowReduction (S n : ℕ) (j : Step) (test : Machine) : Machine :=

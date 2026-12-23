@@ -112,7 +112,7 @@ noncomputable def inputBound (S n : ℕ) (hS : 0 < S) :=
   let m := parameterIndex S n
   let hk := digit_capacity m
   let c := config m (predicateBound S n)
-  let h := PE.paramsWord (Growing.univ S hS n) (linearUseParams n)
+  let h := PE.paramsWord (Growing.univ n) (linearUseParams n)
   let key := publicWidth n hk c + RingBTVW.Prog.fixLen (keyEnc c)
   let ct := RingBTVW.Prog.fixLen (Encryption.ciphertextCodec hk c n)
   (2*h.length+1) + ((2*key+1) + ((2*predicateBound S n+1) + (2*ct+1)))
@@ -147,7 +147,7 @@ theorem machine_law_word {S t : ℕ} (hS : 0 < S) (exec : RegisterExecution S (t
     let m := parameterIndex S n
     let c := config m (predicateBound S n)
     let hk := digit_capacity m
-    let header := PE.paramsWord (Growing.univ S hS n) (linearUseParams n)
+    let header := PE.paramsWord (Growing.univ n) (linearUseParams n)
     ∀ pk sk ct, (machine S n hS).run (encodeTuple [header,(publicCodec n hk c).enc pk ++ (keyEnc c).enc sk,
       w,(Encryption.ciphertextCodec hk c n).enc ct]) =
       PMF.pure (encodeTuple [[decodeBit c.hN (RingBTVW.decryptRaw pk exec.predicate sk ct)]]) := by
@@ -168,7 +168,7 @@ theorem machine_law_decoded {S t : ℕ} (hS : 0 < S)
     let m := parameterIndex S n
     let c := config m (predicateBound S n)
     let hk := digit_capacity m
-    let header := PE.paramsWord (Growing.univ S hS n) (linearUseParams n)
+    let header := PE.paramsWord (Growing.univ n) (linearUseParams n)
     ∀ pk sk ct, (machine S n hS).run (encodeTuple [header,(publicCodec n hk c).enc pk ++ (keyEnc c).enc sk,
       w,(Encryption.ciphertextCodec hk c n).enc ct]) =
       PMF.pure (encodeTuple [[decodeBit c.hN (RingBTVW.decryptRaw pk (RegisterExecution.decoded S n w).predicate sk ct)]]) :=
@@ -179,7 +179,7 @@ theorem machine_law {S t : ℕ} (hS : 0 < S) (F : Growing.Program S (t+1)) :
     let m := parameterIndex S n
     let c := config m (predicateBound S n)
     let hk := digit_capacity m
-    let header := PE.paramsWord (Growing.univ S hS n) (linearUseParams n)
+    let header := PE.paramsWord (Growing.univ n) (linearUseParams n)
     ∀ pk sk ct, (machine S n hS).run (encodeTuple [header,(publicCodec n hk c).enc pk ++ (keyEnc c).enc sk,
       predicateWord hS F,(Encryption.ciphertextCodec hk c n).enc ct]) =
       PMF.pure (encodeTuple [[decodeBit c.hN (RingBTVW.decryptRaw pk (registerPredicate hS F) sk ct)]]) :=

@@ -26,11 +26,11 @@ private theorem jointLaw {V K C : Type} (start : PMF V) (pub master : V → List
   rfl
 
 theorem decryptLaw_recovery (F : Growing.Program S (t+1)) (x : Growing.Attribute (t+1)) (b : Bool) :
-    (PE.decryptLaw (Growing.univ S hS (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
+    (PE.decryptLaw (Growing.univ (t+1)) (linearUseParams (t+1)) (implementation S hS (t+1))
       x (predicateWord hS (t+1) F) b).map (fun w => decide (w = [b])) = recovery hS F x b := by
   let d := dimensions (address S) (t+1)
   let kb := keyBox (address S) (t+1)
-  let u := Growing.univ S hS (t+1)
+  let u := Growing.univ (t+1)
   let p := linearUseParams (t+1)
   let I := implementation S hS (t+1)
   let word := predicateWord hS (t+1) F
@@ -55,7 +55,7 @@ theorem decryptLaw_recovery (F : Growing.Program S (t+1)) (x : Growing.Attribute
 
 /-- Correctness in the harness experiment, for every authorized predicate word. -/
 theorem correct (S : ℕ) (hS : 0 < S) (n : ℕ) :
-    PE.Correct (Growing.univ S hS n) (linearUseParams n) (implementation S hS n) := by
+    PE.Correct (Growing.univ n) (linearUseParams n) (implementation S hS n) := by
   cases n with
   | zero =>
     intro x C _ b
@@ -67,7 +67,7 @@ theorem correct (S : ℕ) (hS : 0 < S) (n : ℕ) :
     change Growing.Attribute (t+1) at x
     have eval : (implementation S hS (t+1)).machine .eval = publicEval S hS (t+1) := by unfold implementation; rfl
     obtain ⟨F,rfl,accepts⟩ := (authorized_iff hS _ eval C x).mp auth
-    let p := PE.decryptLaw (Growing.univ S hS (t+1)) (linearUseParams (t+1))
+    let p := PE.decryptLaw (Growing.univ (t+1)) (linearUseParams (t+1))
       (implementation S hS (t+1)) x (predicateWord hS (t+1) F) b
     have same : (p.map (fun w => decide (w = [b]))) true = p [b] := by
       rw [PMF.map_apply, tsum_eq_single [b] (fun w hw => by simp [hw])]

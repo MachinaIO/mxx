@@ -96,7 +96,7 @@ private theorem exists_simulator (header : List Bool) :
 
 /-- A single simulator at each security index, fixed before the adversary is chosen. -/
 noncomputable def simulator (S : ℕ) (hS : 0 < S) (n : ℕ) : Machine :=
-  (exists_simulator (dimensions (address S) n) n (PE.paramsWord (Growing.univ S hS n) (linearUseParams n))).choose
+  (exists_simulator (dimensions (address S) n) n (PE.paramsWord (Growing.univ n) (linearUseParams n))).choose
 
 private theorem unpack {α : Type} (law : PMF α) (f : α → List Bool) :
     ((law.map fun c => encodeTuple [f c]).map fun w => (decodeTuple 1 w).getD 0 []) = law.map f := by
@@ -109,7 +109,7 @@ private theorem unpack {α : Type} (law : PMF α) (f : α → List Bool) :
 theorem simulate_law (S : ℕ) (hS : 0 < S) (n : ℕ) :
     let d := dimensions (address S) n
     ∀ pk : MPK (setting d) (Wb d) (Jh d) (Fin n),
-      PE.simulate (Growing.univ S hS n) (linearUseParams n) (simulator S hS n) ((mpkEncAt d n).enc pk) =
+      PE.simulate (Growing.univ n) (linearUseParams n) (simulator S hS n) ((mpkEncAt d n).enc pk) =
         (simulatorCiphertext d n).map (ctEncAt d n).enc := by
   intro d pk
   unfold PE.simulate simulator

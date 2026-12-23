@@ -15,14 +15,14 @@ noncomputable def guardedKeyMachine (S : ℕ) (hS : 0 < S) (n : ℕ) : Machine :
 theorem guardedKey_run {S : ℕ} (hS : 0 < S) (n : ℕ) (pk e r) (w : List Bool) :
     let m := parameterIndex S n
     let c := config m (predicateBound S n)
-    let x := encodeTuple [PE.paramsWord (Growing.univ S hS n) (linearUseParams n),
+    let x := encodeTuple [PE.paramsWord (Growing.univ n) (linearUseParams n),
       (masterCodec n (digit_capacity m) c).enc (pk,e,r),w]
     (guardedKeyMachine S hS n).run x =
       if w.length ≤ predicateBound S n then (publicKeyMachine S hS n).run x else PMF.pure [] := by
   intro m c x
   have size : x.length ≤ keyInputBound S hS n ↔ w.length ≤ predicateBound S n := by
     let bits {α : Type} {b : ℕ} (_ : FixedEnc α b) := b
-    change x.length ≤ (2*(PE.paramsWord (Growing.univ S hS n) (linearUseParams n)).length+1) +
+    change x.length ≤ (2*(PE.paramsWord (Growing.univ n) (linearUseParams n)).length+1) +
       ((2*bits (masterCodec n (digit_capacity m) c)+1)+(2*predicateBound S n+1)) ↔ _
     simp only [bits,x,Tape.Prog.encodeTuple_cons,Tape.Prog.encodeTuple_nil,List.length_append,
       Tape.Prog.length_frame,List.length_nil,FixedEnc.length,Nat.add_zero]
@@ -46,10 +46,6 @@ noncomputable def implementation (S : ℕ) (hS : 0 < S) (n : ℕ) : Impl PE.sig 
     · exact Decryption.deterministic S n hS
     · exact publicEval_deterministic S n _
 
-theorem implementation_expressive (S : ℕ) (hS : 0 < S) (n : ℕ) :
-    PE.Expressive (Growing.univ S hS n) (linearUseParams n) (implementation S hS n) :=
-  expressive hS _ rfl
-
 namespace Operations
 
 variable (S : ℕ) (hS : 0 < S) (n : ℕ)
@@ -58,7 +54,7 @@ private noncomputable abbrev cfg := config (idx S n) (predicateBound S n)
 private abbrev cap := digit_capacity (idx S n)
 
 theorem setup :
-    PE.setup (U := Growing.univ S hS n) (linearUseParams n) (implementation S hS n) =
+    PE.setup (U := Growing.univ n) (linearUseParams n) (implementation S hS n) =
       (setupKeys (idx S n) n (predicateBound S n)).map fun v =>
         ((publicCodec n (cap S n) (cfg S n)).enc v.1,(masterCodec n (cap S n) (cfg S n)).enc v.2) := by
   unfold PE.setup
@@ -66,7 +62,7 @@ theorem setup :
   rfl
 
 theorem enc (pk) (x : Growing.Attribute n) (b : Bool) :
-    PE.enc (U := Growing.univ S hS n) (linearUseParams n) (implementation S hS n)
+    PE.enc (U := Growing.univ n) (linearUseParams n) (implementation S hS n)
         ((publicCodec n (cap S n) (cfg S n)).enc pk) x b =
       (encryptionCoins (idx S n) n (predicateBound S n)).map fun r =>
         (Encryption.ciphertextCodec (cap S n) (cfg S n) n).enc (encrypt pk (inputBits x) b r) := by
@@ -80,7 +76,7 @@ theorem keyGen_registers (exec : RegisterExecution S (t+1)) (C : List Bool)
     (accepted : readPredicate S (t+1) C = some exec.predicate) (w : List Bool)
     (hw : w.length ≤ predicateBound S (t+1)) (same : KeyFront.registerWord S (t+1) w = exec.word) (pk e r) :
     let n := t+1
-    PE.keyGen (U := Growing.univ S hS n) (linearUseParams n) (implementation S hS n)
+    PE.keyGen (U := Growing.univ n) (linearUseParams n) (implementation S hS n)
         ((masterCodec n (cap S n) (cfg S n)).enc (pk,e,r)) w =
       (keyLawFromWord (cap S n) S n C pk (trapMat e r)
         (cfg S n).Big (cfg S n).Small (cfg S n).hBig (cfg S n).dec).map fun o =>
@@ -98,7 +94,7 @@ theorem keyGen_registers (exec : RegisterExecution S (t+1)) (C : List Bool)
 
 theorem keyGen (F : Growing.Program S (t+1)) (pk e r) :
     let n := t+1
-    PE.keyGen (U := Growing.univ S hS n) (linearUseParams n) (implementation S hS n)
+    PE.keyGen (U := Growing.univ n) (linearUseParams n) (implementation S hS n)
         ((masterCodec n (cap S n) (cfg S n)).enc (pk,e,r)) (predicateWord hS F) =
       (keyLawFromWord (cap S n) S n (predicateWord hS F) pk (trapMat e r)
         (cfg S n).Big (cfg S n).Small (cfg S n).hBig (cfg S n).dec).map fun o =>
@@ -108,7 +104,7 @@ theorem keyGen (F : Growing.Program S (t+1)) (pk e r) :
 theorem dec_registers (exec : RegisterExecution S (t+1)) (w : List Bool)
     (hw : w.length ≤ predicateBound S (t+1)) (same : KeyFront.registerWord S (t+1) w = exec.word) (pk sk ct) :
     let n := t+1
-    PE.dec (U := Growing.univ S hS n) (linearUseParams n) (implementation S hS n)
+    PE.dec (U := Growing.univ n) (linearUseParams n) (implementation S hS n)
         ((publicCodec n (cap S n) (cfg S n)).enc pk ++ (keyEnc (cfg S n)).enc sk)
         w ((Encryption.ciphertextCodec (cap S n) (cfg S n) n).enc ct) =
       PMF.pure [decodeBit (cfg S n).hN (RingBTVW.decryptRaw pk exec.predicate sk ct)] := by
@@ -121,7 +117,7 @@ theorem dec_registers (exec : RegisterExecution S (t+1)) (w : List Bool)
 
 theorem dec (F : Growing.Program S (t+1)) (pk sk ct) :
     let n := t+1
-    PE.dec (U := Growing.univ S hS n) (linearUseParams n) (implementation S hS n)
+    PE.dec (U := Growing.univ n) (linearUseParams n) (implementation S hS n)
         ((publicCodec n (cap S n) (cfg S n)).enc pk ++ (keyEnc (cfg S n)).enc sk)
         (predicateWord hS F) ((Encryption.ciphertextCodec (cap S n) (cfg S n) n).enc ct) =
       PMF.pure [decodeBit (cfg S n).hN (RingBTVW.decryptRaw pk (registerPredicate hS F) sk ct)] :=
@@ -155,7 +151,7 @@ theorem decryptLaw_registers (exec : RegisterExecution S (t+1)) (C : List Bool)
     (accepted : readPredicate S (t+1) C = some exec.predicate) (w : List Bool)
     (hw : w.length ≤ predicateBound S (t+1)) (same : KeyFront.registerWord S (t+1) w = exec.word) (x : Growing.Attribute (t+1)) (b : Bool) :
     let n := t+1
-    (PE.decryptLaw (Growing.univ S hS n) (linearUseParams n) (implementation S hS n) x w b).map
+    (PE.decryptLaw (Growing.univ n) (linearUseParams n) (implementation S hS n) x w b).map
       (fun w => decide (w = [b])) = recovery S n C exec.predicate x b := by
   intro n
   unfold PE.decryptLaw recovery
@@ -164,9 +160,9 @@ theorem decryptLaw_registers (exec : RegisterExecution S (t+1)) (C : List Bool)
     (encryptionCoins (idx S n) n (predicateBound S n))
     (fun v => (publicCodec n (cap S n) (cfg S n)).enc v.1)
     (fun v => (masterCodec n (cap S n) (cfg S n)).enc v.2)
-    (key := fun master => PE.keyGen (U := Growing.univ S hS n) (linearUseParams n) (implementation S hS n) master w)
-    (enc := fun w => PE.enc (U := Growing.univ S hS n) (linearUseParams n) (implementation S hS n) w x b)
-    (dec := fun sk ct => PE.dec (U := Growing.univ S hS n) (linearUseParams n) (implementation S hS n) sk w ct)
+    (key := fun master => PE.keyGen (U := Growing.univ n) (linearUseParams n) (implementation S hS n) master w)
+    (enc := fun w => PE.enc (U := Growing.univ n) (linearUseParams n) (implementation S hS n) w x b)
+    (dec := fun sk ct => PE.dec (U := Growing.univ n) (linearUseParams n) (implementation S hS n) sk w ct)
     (output := fun v => keyLawFromWord (cap S n) S n C v.2.1 (trapMat v.2.2.1 v.2.2.2)
       (cfg S n).Big (cfg S n).Small (cfg S n).hBig (cfg S n).dec)
     (recognize := fun w => decide (w = [b]))
@@ -189,7 +185,7 @@ theorem decryptLaw_registers (exec : RegisterExecution S (t+1)) (C : List Bool)
 theorem decryptLaw_recovery (F : Growing.Program S (t+1)) (x : Growing.Attribute (t+1)) (b : Bool) :
     let n := t+1
     let C := predicateWord hS F
-    (PE.decryptLaw (Growing.univ S hS n) (linearUseParams n) (implementation S hS n) x C b).map
+    (PE.decryptLaw (Growing.univ n) (linearUseParams n) (implementation S hS n) x C b).map
       (fun w => decide (w = [b])) = recovery S n C (registerPredicate hS F) x b :=
   decryptLaw_registers hS (.compiled hS F) _ (read_predicateWord hS F) _ (predicateWord_bound hS F) (KeyFront.registerWord_compiled hS F) x b
 

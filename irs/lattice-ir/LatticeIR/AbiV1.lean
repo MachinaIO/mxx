@@ -5,8 +5,8 @@ import LatticeIR.Op
 Regenerate these constants when rebuilding the corresponding CUDA artifacts. -/
 namespace LatticeIR.AbiV1
 
-def latticeDigest := "5bdfe339b0485e03d33e4ee5d1d4e59fd372a1cad72aa0b4a373c9fdef2dc085"
-def rotationDigest := "d144b5f6ff89206a5f316e9ef149f69d2b8e04fd0ba7a72aa343bba14e137816"
+def latticeDigest := "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+def rotationDigest := "cc1ac36e2bce716410b16fde8f1a65526da7790394402297a52c4630597126ed"
 
 private def kernel (symbol : String) (xs ys params : List ℕ) (blocks : ℕ)
     (shared scratch : ℕ := 0) (coop : Bool := false) (digest := latticeDigest) : OpExecAbi :=
@@ -44,5 +44,23 @@ def tfheExtractModswitch (inv : ℕ) := kernel "mxx_tfhe_extract_modswitch"
 
 def tfheKeySwitch := kernel "mxx_tfhe_key_switch"
   [4100, 1024 * 8 * 630 * 4, 1024 * 8 * 4] [2524] [1024, 630, 2, 8] 3 8192
+
+def matrixAddRns64 (l deg polys : ℕ) := kernel "mxx_matrix_add_rns64"
+  [8 * l * deg * polys, 8 * l * deg * polys, tables l] [8 * l * deg * polys]
+  [l, deg, polys] ((l * deg * polys + 255) / 256)
+
+def matrixSubRns64 (l deg polys : ℕ) := kernel "mxx_matrix_sub_rns64"
+  [8 * l * deg * polys, 8 * l * deg * polys, tables l] [8 * l * deg * polys]
+  [l, deg, polys] ((l * deg * polys + 255) / 256)
+
+def matrixNegRns64 (l deg polys : ℕ) := kernel "mxx_matrix_neg_rns64"
+  [8 * l * deg * polys, tables l] [8 * l * deg * polys]
+  [l, deg, polys] ((l * deg * polys + 255) / 256)
+
+def bgvDecryptPhase (t fInv invQ0ModQ1 : ℕ) := kernel "mxx_bgv_decrypt_phase_rns64"
+  [2 * row 2, row 2, tables 2] [row 1] [t, fInv, invQ0ModQ1] 1 16896 131072
+
+def tfheDecryptLwe (n : ℕ) := kernel "mxx_tfhe_decrypt_lwe"
+  [4 * (n + 1), 4 * n] [4] [n] 1
 
 end LatticeIR.AbiV1

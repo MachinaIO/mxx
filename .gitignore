@@ -18,10 +18,9 @@
 /bench
 /docs/benchmarks/
 /std/.lake/
-/primitives/.lake/
 /irs/*/.lake/
 /irs/*/equiv/.lake/
 /irs/*/rust/target/
-/implementations/*/*/.lake/
-/implementations/*/*/audit/.lake/
+/schemes/*/*/.lake/
+/schemes/*/*/audit/.lake/
 /docs/plans

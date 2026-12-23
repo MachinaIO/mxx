@@ -1,0 +1,17 @@
+name = "MxxFHEPrimitive"
+version = "0.1.0"
+defaultTargets = ["MxxFHEPrimitive"]
+
+[[require]]
+name = "SigabaNeo"
+git = "https://github.com/MachinaIO/SigabaNeo.git"
+rev = "009efaab1bdecbd9358355ba85d4d9df1b19f917"
+
+[[require]]
+name = "MxxStd"
+path = "../../../std"
+
+[[lean_lib]]
+name = "MxxFHEPrimitive"
+roots = ["MxxFHEPrimitive"]
+globs = ["MxxFHEPrimitive", "MxxFHEPrimitive.+"]

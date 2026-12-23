@@ -122,21 +122,21 @@
     {
       "opId": "mxx.tfhe_br_finish",
       "backend": "ptx",
-      "path": "../../../implementations/fhe/tfhe/cuda/ptx/tfhe_blind_rotation_abi_v1.ptx",
+      "path": "../../../schemes/fhe/tfhe/cuda/ptx/tfhe_blind_rotation_abi_v1.ptx",
       "symbol": "mxx_tfhe_br_finish_abi_v1",
       "sha256": "565f4d4203256353d74f224a5c2bc4d58ea185f85d9dae43c7ee98eb399574d3"
     },
     {
       "opId": "mxx.tfhe_br_phase1",
       "backend": "ptx",
-      "path": "../../../implementations/fhe/tfhe/cuda/ptx/tfhe_blind_rotation_abi_v1.ptx",
+      "path": "../../../schemes/fhe/tfhe/cuda/ptx/tfhe_blind_rotation_abi_v1.ptx",
       "symbol": "mxx_tfhe_br_phase1_abi_v1",
       "sha256": "565f4d4203256353d74f224a5c2bc4d58ea185f85d9dae43c7ee98eb399574d3"
     },
     {
       "opId": "mxx.tfhe_br_phase2",
       "backend": "ptx",
-      "path": "../../../implementations/fhe/tfhe/cuda/ptx/tfhe_blind_rotation_abi_v1.ptx",
+      "path": "../../../schemes/fhe/tfhe/cuda/ptx/tfhe_blind_rotation_abi_v1.ptx",
       "symbol": "mxx_tfhe_br_phase2_abi_v1",
       "sha256": "565f4d4203256353d74f224a5c2bc4d58ea185f85d9dae43c7ee98eb399574d3"
     },
@@ -171,7 +171,7 @@
     {
       "opId": "tfhe.blind_rotation",
       "backend": "ptx",
-      "path": "../../../implementations/fhe/tfhe/cuda/ptx/tfhe_blind_rotation_abi_v1.ptx",
+      "path": "../../../schemes/fhe/tfhe/cuda/ptx/tfhe_blind_rotation_abi_v1.ptx",
       "symbol": "mxx_tfhe_blind_rotation_abi_v1",
       "sha256": "565f4d4203256353d74f224a5c2bc4d58ea185f85d9dae43c7ee98eb399574d3"
     }

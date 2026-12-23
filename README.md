@@ -15,11 +15,12 @@ ABI v1 GPU execution):
 
 | Layer | Path | Responsibility |
 | --- | --- | --- |
-| Lattice assumption extensions | [`std/`](std/) (`MxxStd`) | `mxx`-specific lattice assumptions extending upstream `SigabaNeoStd` (`CircularBgvRLWE`, `CircularTfhe`). Shared LWE/Ring-LWE/Module-LWE/TM foundations are imported directly from `SigabaNeoStd`. |
-| Cryptographic primitives & problems | [`primitives/`](primitives/) (`MxxPrimitives`) | `SigabaNeoDSL` primitives and closed `sigaba problem` definitions: leveled RNS-BGV (`BgvFHE`), bootstrapped CGGI TFHE (`TfheFHE`), growing branching-program Predicate Encryption (`GrowingBranchingPE`), and upstream `IdealObfuscation` re-exported at `MxxPrimitives.IdealObf` (`SigabaNeoStd.Foundations.IdealObfuscation`; no separate local problem yet). |
-| Approved problem snapshots | [`approved/`](approved/) | Frozen `sigaba-problem-v1` snapshots (`fhe-bgv.problem.json`, `fhe-tfhe.problem.json`, `pe-explut.problem.json`) checked byte-for-byte by `verify_submissions.py` and `sigaba_cli.py verify --against`. |
+| Scheme-agnostic lattice assumptions | [`std/`](std/) (`MxxStd`) | Reusable scheme-agnostic circular lattice assumptions extending upstream `SigabaNeoStd`: quadratic/automorphism circular Ring-LWE (`CircularQuadRLWE`) and joint circular LWE + Ring-GSW bootstrapping/key-switching (`CircularRGSW`). Shared LWE/Ring-LWE/Module-LWE/TM foundations are imported directly from `SigabaNeoStd`. |
 | Shared lattice IR & ABI v1 CUDA | [`irs/lattice-ir/`](irs/lattice-ir/) (`LatticeIR`) | Shared typed DAG IR (`Op`, `Graph`, `PGraph`, `OpSemSpec`), structural TM compiler (`LatticeIR.Compiler`: `compileGraph`, `compileGraph_run`, `compileGraph_runPMF`, `compileDesignWith`), probabilistic semantics (`RandInterpreter`, `Graph.runPMF`), `sigaba-exec-graph` v1 DAG lowering (`ExecGraph`, `AbiV1`), and shared Lachesis-decodable ABI v1 PTX kernels ([`cuda/lattice_ir_abi_v1.cu`](irs/lattice-ir/cuda/lattice_ir_abi_v1.cu), [`cuda/kernels.json`](irs/lattice-ir/cuda/kernels.json)). |
-| Verified implementations | [`implementations/`](implementations/) | Closed `sigaba submission` packages: [`implementations/fhe/bgv/`](implementations/fhe/bgv/) (`Bgv`, 0 custom opcodes), [`implementations/fhe/tfhe/`](implementations/fhe/tfhe/) (`Tfhe`, 1 local custom opcode `tfhe.blind_rotation` + [`cuda/tfhe_blind_rotation_abi_v1.cu`](implementations/fhe/tfhe/cuda/tfhe_blind_rotation_abi_v1.cu)), and [`implementations/pe/explut/`](implementations/pe/explut/) (`ExpLUT`, 0 custom opcodes). |
+| FHE schemes | [`schemes/fhe/`](schemes/fhe/) | Primitive & closed `sigaba problem` specs ([`primitive/`](schemes/fhe/primitive/): `PublicKeyFHE`, `SecretKeyFHE`, `BgvFHE`, `TfheFHE`) paired with sibling `sigaba submission` packages [`bgv/`](schemes/fhe/bgv/) (`Bgv`, 0 custom opcodes) and [`tfhe/`](schemes/fhe/tfhe/) (`Tfhe`, 1 local custom opcode `tfhe.blind_rotation` + [`cuda/tfhe_blind_rotation_abi_v1.cu`](schemes/fhe/tfhe/cuda/tfhe_blind_rotation_abi_v1.cu)). |
+| Predicate Encryption schemes | [`schemes/pe/`](schemes/pe/) | Primitive & closed `sigaba problem` specs ([`primitive/`](schemes/pe/primitive/): `PredicateEncryption`, `GrowingBranchingPE`, `PECore`) paired with sibling packages [`ring-btvw/`](schemes/pe/ring-btvw/) (`MxxImplPERingBTVW`) and [`explut/`](schemes/pe/explut/) (`ExpLUT`, 0 custom opcodes). |
+| Ideal Obfuscation primitive | [`schemes/io/`](schemes/io/) | Re-export of upstream `SigabaNeoStd.Foundations.IdealObfuscation` ([`primitive/`](schemes/io/primitive/): `MxxIOPrimitive.IdealObf`; no separate local problem yet). |
+| Approved problem snapshots | [`approved/`](approved/) | Frozen `sigaba-problem-v1` snapshots (`fhe-bgv.problem.json`, `fhe-tfhe.problem.json`, `pe-explut.problem.json`) checked byte-for-byte by `verify_submissions.py` and `sigaba_cli.py verify --against`. |
 | Concrete LWE estimator | [`lwemodel/`](lwemodel/) | Python LWE concrete-hardness estimator and Lean mirror cross-checks against `SigabaNeoStd`. |
 | Build & audit scripts | [`scripts/`](scripts/) | Two-tier Lean submission auditor ([`verify_submissions.py`](scripts/verify_submissions.py)), deterministic PTX builder & manifest generator ([`build_ptx.sh`](scripts/build_ptx.sh)), and regression tests ([`tests/test_verify_submissions.py`](scripts/tests/test_verify_submissions.py)). |
 
@@ -42,10 +43,10 @@ and Stage 1 / Stage 2 verification boundary.
 ### 1. Lightweight submission audit (`--mode fast`, dev & PR CI)
 
 Runs incremental `lake build`, verifies exact byte-for-byte agreement with `approved/*.problem.json`
-(nonempty closure containing the declared problem module), scans `std/`, `primitives/`,
-`irs/lattice-ir/`, and the target implementation for forbidden constructs (`sorry`, `admit`,
-`axiom`, `unsafe`, `partial`, `implemented_by`, `extern`, `initialize`, `addDecl`), and checks
-`SigabaNeo.Submission.Goal` binding and standard-axiom-only dependencies:
+(nonempty closure containing the declared problem module), scans `std/`, `schemes/*/primitive/`,
+`irs/lattice-ir/`, `schemes/pe/ring-btvw/`, and the target implementation for forbidden constructs
+(`sorry`, `admit`, `axiom`, `unsafe`, `partial`, `implemented_by`, `extern`, `initialize`, `addDecl`),
+and checks `SigabaNeo.Submission.Goal` binding and standard-axiom-only dependencies:
 
 ```sh
 python3 scripts/verify_submissions.py --mode fast --target all

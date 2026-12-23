@@ -44,37 +44,40 @@ class Target:
 TARGETS: dict[str, Target] = {
     "bgv": Target(
         name="bgv",
-        project="implementations/fhe/bgv",
+        project="schemes/fhe/bgv",
         module="MxxImplFHEBgv",
         theorem="MxxImplFHEBgv.Bgv",
-        problem_module="MxxPrimitives.FHE",
-        problem="MxxPrimitives.BgvFHE",
+        problem_module="MxxFHEPrimitive.FHE",
+        problem="MxxFHEPrimitive.BgvFHE",
         snapshot="approved/fhe-bgv.problem.json",
     ),
     "tfhe": Target(
         name="tfhe",
-        project="implementations/fhe/tfhe",
+        project="schemes/fhe/tfhe",
         module="MxxImplFHETfhe",
         theorem="MxxImplFHETfhe.Tfhe",
-        problem_module="MxxPrimitives.FHE",
-        problem="MxxPrimitives.TfheFHE",
+        problem_module="MxxFHEPrimitive.FHE",
+        problem="MxxFHEPrimitive.TfheFHE",
         snapshot="approved/fhe-tfhe.problem.json",
     ),
     "explut": Target(
         name="explut",
-        project="implementations/pe/explut",
+        project="schemes/pe/explut",
         module="MxxImplPEExpLUT",
         theorem="MxxImplPEExpLUT.ExpLUT",
-        problem_module="MxxPrimitives.PE",
-        problem="MxxPrimitives.GrowingBranchingPE",
+        problem_module="MxxPEPrimitive.PE",
+        problem="MxxPEPrimitive.GrowingBranchingPE",
         snapshot="approved/pe-explut.problem.json",
     ),
 }
 
 PACKAGE_DIRS: dict[str, Path] = {
     "MxxStd": REPO_ROOT / "std",
-    "MxxPrimitives": REPO_ROOT / "primitives",
+    "MxxFHEPrimitive": REPO_ROOT / "schemes/fhe/primitive",
+    "MxxPEPrimitive": REPO_ROOT / "schemes/pe/primitive",
+    "MxxIOPrimitive": REPO_ROOT / "schemes/io/primitive",
     "LatticeIR": REPO_ROOT / "irs/lattice-ir",
+    "MxxImplPERingBTVW": REPO_ROOT / "schemes/pe/ring-btvw",
 }
 
 FORBIDDEN_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
@@ -332,6 +335,11 @@ open Lean
 
 def run_full(target: Target, sigaba_cli: Path, timeout: int) -> dict[str, object]:
     t0 = time.monotonic()
+    prim_dep = (
+        f"MxxPEPrimitive={REPO_ROOT / 'schemes/pe/primitive'}"
+        if target.name == "explut"
+        else f"MxxFHEPrimitive={REPO_ROOT / 'schemes/fhe/primitive'}"
+    )
     cmd = [
         sys.executable,
         str(sigaba_cli),
@@ -341,9 +349,10 @@ def run_full(target: Target, sigaba_cli: Path, timeout: int) -> dict[str, object
         "--dependency",
         f"MxxStd={REPO_ROOT / 'std'}",
         "--dependency",
-        f"MxxPrimitives={REPO_ROOT / 'primitives'}",
+        prim_dep,
         "--dependency",
         f"LatticeIR={REPO_ROOT / 'irs/lattice-ir'}",
+        *(["--dependency", f"MxxImplPERingBTVW={REPO_ROOT / 'schemes/pe/ring-btvw'}"] if target.name == "explut" else []),
         "--against",
         str(REPO_ROOT / target.snapshot),
         "--module",

@@ -1,2 +1,2 @@
-import MxxStd.Lattices.CircularBgvRLWE
-import MxxStd.Lattices.CircularTfhe
+import MxxStd.Lattices.CircularQuadRLWE
+import MxxStd.Lattices.CircularRGSW

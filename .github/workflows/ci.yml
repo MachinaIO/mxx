@@ -30,7 +30,7 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - name: Share pinned dependencies and fetch mathlib cache
         run: |
-          for package in std primitives irs/lattice-ir implementations/fhe/{bgv,tfhe} implementations/pe/explut; do
+          for package in std irs/lattice-ir schemes/fhe/{primitive,bgv,tfhe} schemes/pe/{primitive,ring-btvw,explut} schemes/io/primitive; do
             test "$(cat "$package/lean-toolchain")" = "leanprover/lean4:v4.36.0-rc2"
             mkdir -p "$package/.lake"
             ln -s "$RUNNER_TEMP/lean-packages" "$package/.lake/packages"
@@ -40,7 +40,7 @@ jobs:
           lake exe cache get
       - name: Build shared Lean packages
         run: |
-          for package in std primitives irs/lattice-ir; do
+          for package in std irs/lattice-ir schemes/fhe/primitive schemes/pe/primitive schemes/io/primitive schemes/pe/ring-btvw; do
             (cd "$package" && lake build)
           done
       - name: Test submission verifier and PTX manifest

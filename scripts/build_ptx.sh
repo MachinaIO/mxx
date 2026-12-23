@@ -15,7 +15,7 @@ import tempfile
 cuda = Path("/usr/local/cuda/bin")
 root = Path("irs/lattice-ir/cuda")
 sources = [root / "lattice_ir_abi_v1.cu",
-           Path("implementations/fhe/tfhe/cuda/tfhe_blind_rotation_abi_v1.cu")]
+           Path("schemes/fhe/tfhe/cuda/tfhe_blind_rotation_abi_v1.cu")]
 ops = {f"mxx.{name}": f"mxx_{name}_rns64" for name in
        ("bgv_ct_mul", "bgv_ks_mul", "bgv_decrypt_phase")}
 ops.update({f"mxx.{name}": f"mxx_{name}" for name in

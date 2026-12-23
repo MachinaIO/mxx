@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.UBound
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.SetupTime3
-import MxxStd.Machines.Prog.FrameOut
+import SigabaNeoStd.Machines.Prog.FrameOut
 
 /-!
 # Uniform bounds of loops, appends and framed blocks

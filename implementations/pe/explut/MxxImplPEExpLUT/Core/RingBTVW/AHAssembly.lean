@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.AHMath
 import MxxImplPEExpLUT.Core.Utils.Game.Assembly
-import MxxStd.Crypto.QuadLoss
+import SigabaNeoStd.Crypto.QuadLoss
 
 /-!
 # The advantage in terms of acceptance probabilities

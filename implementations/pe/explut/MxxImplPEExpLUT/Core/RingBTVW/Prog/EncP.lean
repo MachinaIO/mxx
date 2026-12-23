@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.EncSem
-import MxxStd.Machines.Prog.Moves
+import SigabaNeoStd.Machines.Prog.Moves
 
 /-!
 # `Enc` as a tape program

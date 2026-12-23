@@ -1,8 +1,8 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerTraversalSpace
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerDecSize
-import MxxStd.Machines.Prog.WidthSource
-import MxxStd.Machines.Prog.MappedClock
-import MxxStd.Machines.Prog.AppendWCost
+import SigabaNeoStd.Machines.Prog.WidthSource
+import SigabaNeoStd.Machines.Prog.MappedClock
+import SigabaNeoStd.Machines.Prog.AppendWCost
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.Address
 open SigabaNeo SigabaNeo.Tape SigabaNeo.Tape.MVM AdvancedEncryption.ExpLUT.Prog

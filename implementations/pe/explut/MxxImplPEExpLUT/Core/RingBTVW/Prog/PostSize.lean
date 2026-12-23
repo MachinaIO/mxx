@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.Post
-import MxxStd.Machines.Prog.MacroSize
+import SigabaNeoStd.Machines.Prog.MacroSize
 
 /-!
 # The states and tapes of the post-processing

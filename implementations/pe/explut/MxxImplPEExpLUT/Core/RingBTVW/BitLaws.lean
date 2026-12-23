@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Registry
 import MxxImplPEExpLUT.Core.RingBTVW.Flooding
-import MxxStd.Lattices.BitLaw
+import SigabaNeoStd.Lattices.BitLaw
 
 /-!
 # The laws of the dual-use scheme are realized by fair coins

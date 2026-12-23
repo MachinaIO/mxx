@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Fresh.Scheme
-import MxxStd.Lattices.Homomorphic.SLPSim
+import SigabaNeoStd.Lattices.Homomorphic.SLPSim
 
 /-!
 # Simulated keys (BTVW17 §4.2, `Setup*` and `KeyGen*`)

@@ -1,7 +1,7 @@
-import MxxStd.Lattices.ProgAlgo.FhatGenTape
+import SigabaNeoStd.Lattices.ProgAlgo.FhatGenTape
 import MxxImplPEExpLUT.Core.RingBTVW.LayerGateMachine
-import MxxStd.Lattices.ProgAlgo.KeySumT
-import MxxStd.Machines.Prog.Templates
+import SigabaNeoStd.Lattices.ProgAlgo.KeySumT
+import SigabaNeoStd.Machines.Prog.Templates
 
 namespace AdvancedEncryption.RingBTVW.LayerProgram
 

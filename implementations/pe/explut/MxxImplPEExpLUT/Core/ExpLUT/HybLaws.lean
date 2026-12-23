@@ -1,5 +1,5 @@
-import MxxPrimitives.PECore.ExpLUT.Laws
-import MxxStd.Lattices.LeftoverHash
+import MxxImplPEExpLUT.Core.ExpLUT.Laws
+import SigabaNeoStd.Lattices.LeftoverHash
 
 /-!
 # Laws used by the hybrids

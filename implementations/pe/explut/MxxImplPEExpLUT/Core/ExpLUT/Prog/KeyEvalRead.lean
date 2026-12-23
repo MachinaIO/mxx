@@ -1,4 +1,4 @@
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMUtil
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMUtil
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.KeyTryVM
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.KeyMatrixCodec
 /-! Executable fixed-field extraction for the EvalPK input registers. -/

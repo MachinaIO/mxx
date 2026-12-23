@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.SetupSize
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncMachine
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.SetupEncDescA
-import MxxStd.Machines.Prog.FrameSize
+import SigabaNeoStd.Machines.Prog.FrameSize
 /-! # State counts and description length of the concrete encryption machine -/
 namespace AdvancedEncryption.ExpLUT.Prog.EncW
 open SigabaNeo SigabaNeo.Tape SigabaNeo.Tape.Prog

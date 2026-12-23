@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyPrefixClock
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.KeyGadget
-import MxxStd.Machines.Prog.BoundedDegreeLoop
+import SigabaNeoStd.Machines.Prog.BoundedDegreeLoop
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.WordClock
 open SigabaNeo SigabaNeo.Tape Tape.MVM Tape.Prog Tape.Prog.PackedDegree AdvancedEncryption.ExpLUT.Prog

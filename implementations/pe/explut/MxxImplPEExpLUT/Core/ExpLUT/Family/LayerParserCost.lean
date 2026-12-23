@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerEnc
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeySize
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncParserCost
-import MxxStd.Machines.Prog.FirstRoundLower
+import SigabaNeoStd.Machines.Prog.FirstRoundLower
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 open SigabaNeo SigabaNeo.Tape PE.BranchingProgram Prog

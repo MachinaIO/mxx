@@ -1,6 +1,6 @@
 import MxxPrimitives.PECore.BranchingProgram
 import MxxPrimitives.PECore.AgreementHiding
-import MxxStd.Machines.Prog.FamilyCost
+import SigabaNeoStd.Machines.Prog.FamilyCost
 
 /-! Read-once branching programs with one fresh byte at each security-indexed layer. -/
 

@@ -1,9 +1,9 @@
 import MxxImplPEExpLUT.Core.RingBTVW.ImplBase
-import MxxStd.Machines.Prog.PhaseB
-import MxxStd.Machines.Prog.FrameSize
-import MxxStd.Machines.Prog.CoinFreeX
-import MxxStd.Machines.Prog.Sample
-import MxxStd.Machines.Inline.Regions
+import SigabaNeoStd.Machines.Prog.PhaseB
+import SigabaNeoStd.Machines.Prog.FrameSize
+import SigabaNeoStd.Machines.Prog.CoinFreeX
+import SigabaNeoStd.Machines.Prog.Sample
+import SigabaNeoStd.Machines.Inline.Regions
 
 /-!
 # The front end of `KeyGen`, `Dec` and the key component, as an interface

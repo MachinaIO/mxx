@@ -32,8 +32,11 @@ __device__ __forceinline__ void grid_barrier(uint32_t* status) {
         const uint32_t delta = blockIdx.x == 0 ? sense - (gridDim.x - 1) : 1;
         const uint32_t old = __nv_atomic_fetch_add(status, delta, __NV_ATOMIC_ACQ_REL,
                                                     __NV_THREAD_SCOPE_DEVICE);
-        while (((__nv_atomic_load_n(status, __NV_ATOMIC_ACQUIRE, __NV_THREAD_SCOPE_DEVICE)
-                 ^ old) & sense) == 0) {}
+        if (old < sense) {
+            while (__nv_atomic_load_n(status, __NV_ATOMIC_ACQUIRE, __NV_THREAD_SCOPE_DEVICE) < sense) {}
+        } else {
+            while (__nv_atomic_load_n(status, __NV_ATOMIC_ACQUIRE, __NV_THREAD_SCOPE_DEVICE) >= sense) {}
+        }
     }
     __syncthreads();
 }
@@ -971,9 +974,13 @@ extern "C" __global__ void mxx_tfhe_extract_modswitch(
     auto crt_modswitch = [&](uint64_t r0, uint64_t r1) -> uint32_t {
         uint64_t diff = (r1 + q1 - (r0 % q1)) % q1;
         uint64_t k = (diff * inv_q0_mod_q1) % q1;
-        uint64_t val = r0 + k * q0; // exact in [0, Q)
-        unsigned __int128 scaled = (static_cast<unsigned __int128>(val) << 32) + half_Q;
-        return static_cast<uint32_t>(scaled / Q);
+        uint64_t val = r0 + k * q0; // exact in [0, Q), Q < 2^33
+        // Exact 64-bit computation of floor((val * 2^32 + half_Q) / Q) without 128-bit add.cc.
+        uint64_t t1 = val << 16;
+        uint64_t q1_d = t1 / Q;
+        uint64_t rem1 = t1 - q1_d * Q;
+        uint64_t t2 = (rem1 << 16) + half_Q;
+        return static_cast<uint32_t>((q1_d << 16) + (t2 / Q));
     };
 
     // 5. Sample extract + CRT + rounded mod-switch to 2^32.
@@ -1137,15 +1144,20 @@ extern "C" __global__ void mxx_bgv_decrypt_phase_rns64(ABI_ARGS) {
             __syncthreads();
         }
     }
-    using Wide = unsigned __int128;
     const uint64_t q0 = tables[0], q1 = tables[kBgvTableStride], t = params[0];
-    const Wide Q = Wide(q0) * q1;
+    const uint64_t q0_half = q0 >> 1;
+    const uint64_t q0_t = q0 % t, q1_t = q1 % t;
+    const uint64_t Q_t = (q0_t * q1_t) % t;
     for (unsigned i = threadIdx.x; i < kBgvN; i += 256) {
-        const uint64_t diff = sub_mod64(phase[kBgvN + i], phase[i] % q1, q1);
+        const uint64_t p0 = phase[i];
+        const uint64_t diff = sub_mod64(phase[kBgvN + i], p0 % q1, q1);
         const uint64_t k = mul_barrett64(diff, params[2], q1, tables[kBgvTableStride + 1]);
-        const Wide x = Wide(k) * q0 + phase[i];
-        const uint64_t centered = x > Q / 2 ? sub_mod64(0, (Q - x) % t, t) : x % t;
-        out[i] = (Wide(centered) * params[1]) % t;
+        // Exact 64-bit test for x = k * q0 + p0 > floor((q0 * q1) / 2) without 128-bit add.cc.
+        const uint64_t two_k = k << 1;
+        const bool neg = (two_k > q1) || (two_k == q1 && p0 > 0) || (two_k + 1 == q1 && p0 > q0_half);
+        const uint64_t x_t = ((k % t) * q0_t + (p0 % t)) % t;
+        const uint64_t centered = neg ? sub_mod64(x_t, Q_t, t) : x_t;
+        out[i] = (centered * params[1]) % t;
     }
     if (threadIdx.x == 0) *status = 0;
 }

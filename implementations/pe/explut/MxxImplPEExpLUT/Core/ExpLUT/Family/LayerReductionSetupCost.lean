@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerReductionDecoder
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.RedSetupPUC
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.SetupSize
-import MxxStd.Machines.Prog.MacroSize
+import SigabaNeoStd.Machines.Prog.MacroSize
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.CostConf
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.ReductionSetup

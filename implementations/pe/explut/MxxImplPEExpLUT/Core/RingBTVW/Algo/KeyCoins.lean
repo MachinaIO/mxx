@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.ImplBase
-import MxxStd.Lattices.Algo.Coins
+import SigabaNeoStd.Lattices.Algo.Coins
 
 /-!
 # Key generation from explicit fair coins

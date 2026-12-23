@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyParserCost
-import MxxStd.Machines.Prog.Templates
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMWordWidth
-import MxxStd.Machines.Prog.FlatCertificates
+import SigabaNeoStd.Machines.Prog.Templates
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMWordWidth
+import SigabaNeoStd.Machines.Prog.FlatCertificates
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 open SigabaNeo SigabaNeo.Tape SigabaNeo.Tape.MVM AdvancedEncryption.ExpLUT.Prog

@@ -91,6 +91,32 @@ class VerifySubmissionsTests(unittest.TestCase):
             )
             errors = verify.audit_snapshot(fake)
             self.assertTrue(any("expected (MxxPrimitives.FHE, MxxPrimitives.BgvFHE)" in e for e in errors))
+            self.assertTrue(any("missing or empty modules closure" in e for e in errors))
+
+            bad_mod = base / "bad_mod.problem.json"
+            bad_mod.write_text(
+                json.dumps(
+                    {
+                        "format": "sigaba-problem-v1",
+                        "module": "MxxPrimitives.FHE",
+                        "problem": "MxxPrimitives.BgvFHE",
+                        "modules": [{"module": "Other.Mod", "package": "MxxPrimitives", "source": 123, "text": ""}],
+                    }
+                ),
+                encoding="utf-8",
+            )
+            fake_mod = verify.Target(
+                name="fake_mod",
+                project="implementations/fhe/bgv",
+                module="MxxImplFHEBgv",
+                theorem="MxxImplFHEBgv.Bgv",
+                problem_module="MxxPrimitives.FHE",
+                problem="MxxPrimitives.BgvFHE",
+                snapshot=str(bad_mod),
+            )
+            mod_errors = verify.audit_snapshot(fake_mod)
+            self.assertTrue(any("missing required string fields" in e for e in mod_errors))
+            self.assertTrue(any("does not include MxxPrimitives.FHE" in e for e in mod_errors))
 
     def test_ptx_manifest_and_abiv1_digests_match_disk(self) -> None:
         cuda_root = REPO_ROOT / "irs/lattice-ir/cuda"
@@ -111,7 +137,7 @@ class VerifySubmissionsTests(unittest.TestCase):
             self.assertEqual(entry["sha256"], digest, f"digest mismatch for {op_id}")
             text = data.decode("utf-8")
             self.assertIsNone(
-                re.search(r"(?<!\S)\.global\b|%envreg|prefetch\.global|\btrap\b", text),
+                re.search(r"(?<!\S)\.global\b|%envreg|prefetch\.global|\btrap\b|\.cc\.", text),
                 f"forbidden PTX construct in {ptx_path}",
             )
             digests_by_name[ptx_path.name] = digest

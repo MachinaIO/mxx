@@ -1,5 +1,5 @@
-import MxxStd.Lattices.RingLWE
-import MxxStd.Lattices.Automorphism.Coeffs
+import SigabaNeoStd.Lattices.RingLWE
+import SigabaNeoStd.Lattices.Automorphism.Coeffs
 import SigabaNeoDSL
 
 /-!

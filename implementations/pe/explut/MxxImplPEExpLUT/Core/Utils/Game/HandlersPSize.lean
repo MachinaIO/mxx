@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.Utils.Game.HandlersP
-import MxxStd.Machines.Prog.MacroSize
+import SigabaNeoStd.Machines.Prog.MacroSize
 
 /-!
 # The states of the per-query handlers

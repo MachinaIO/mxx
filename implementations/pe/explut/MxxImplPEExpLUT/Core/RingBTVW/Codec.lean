@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.ImplBase
-import MxxStd.Encode.Ring
+import SigabaNeoStd.Encode.Ring
 
 /-!
 # Explicit encodings of the keys and ciphertexts

@@ -1,5 +1,5 @@
-import MxxStd.Lattices.LWE
-import MxxStd.Lattices.RingLWE
+import SigabaNeoStd.Lattices.LWE
+import SigabaNeoStd.Lattices.RingLWE
 import SigabaNeoDSL
 
 /-!

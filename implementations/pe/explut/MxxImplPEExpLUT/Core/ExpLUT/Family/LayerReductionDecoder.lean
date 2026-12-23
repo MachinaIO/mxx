@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.SetupConf
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerReductionSetup
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeySize
-import MxxStd.Machines.Compose.LinCost
+import SigabaNeoStd.Machines.Compose.LinCost
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.ReductionSetup
 open SigabaNeo SigabaNeo.Tape SigabaNeo.Lattices SigabaNeo.Lattices.RingLWEWord AdvancedEncryption.ExpLUT.Prog

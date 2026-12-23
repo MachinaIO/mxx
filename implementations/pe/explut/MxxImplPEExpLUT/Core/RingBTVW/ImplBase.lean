@@ -6,9 +6,9 @@ import MxxImplPEExpLUT.Core.RingBTVW.Encodings
 import MxxImplPEExpLUT.Core.RingBTVW.Flooding
 import MxxImplPEExpLUT.Core.Utils.Gates.BPWord
 import MxxImplPEExpLUT.Core.Utils.Bridge
-import MxxStd.Machines.FiniteAlg
-import MxxStd.Machines.GatesSLP
-import MxxStd.Lattices.ProgAlgo.GateListLayout
+import SigabaNeoStd.Machines.FiniteAlg
+import SigabaNeoStd.Machines.GatesSLP
+import SigabaNeoStd.Lattices.ProgAlgo.GateListLayout
 
 /-!
 # The dual-use scheme for branching programs: configuration and laws

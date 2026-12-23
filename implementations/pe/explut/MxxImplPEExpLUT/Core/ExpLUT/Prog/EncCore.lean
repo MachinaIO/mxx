@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncBPhase
-import MxxStd.Machines.Prog.CoinFreeX
+import SigabaNeoStd.Machines.Prog.CoinFreeX
 
 /-! # Concrete tape layout and sequential encryption core
 

@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.RedKeySimEJ
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMUtil
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMUtil
 
 /-!
 # `KGsim` on the VM (module 6b, part 4): the paired step and evaluator (generic VM)

@@ -1,5 +1,5 @@
 import MxxImplFHEBgv.Machines
-import MxxStd.Machines.Prog.LeadingDegree
+import SigabaNeoStd.Machines.Prog.LeadingDegree
 
 /-!
 # Tight Polynomial Cost Proofs for Leveled RNS-BGV (`MxxImplFHEBgv.Cost`)

@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerTableFormat
-import MxxStd.Machines.Prog.Macros
-import MxxStd.Machines.Prog.TableCost
+import SigabaNeoStd.Machines.Prog.Macros
+import SigabaNeoStd.Machines.Prog.TableCost
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.TableFormat
 open SigabaNeo SigabaNeo.Tape Tape.Prog PE.BranchingProgram

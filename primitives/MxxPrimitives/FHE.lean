@@ -1,5 +1,5 @@
 import SigabaNeoDSL
-import MxxStd.Lattices.RingLWE
+import SigabaNeoStd.Lattices.RingLWE
 import MxxStd.Lattices.CircularBgvRLWE
 import MxxStd.Lattices.CircularTfhe
 

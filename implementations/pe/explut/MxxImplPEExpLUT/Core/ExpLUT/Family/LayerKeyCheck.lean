@@ -1,11 +1,11 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerTableCheck
 import MxxImplPEExpLUT.Core.Utils.TapeBanks
-import MxxStd.Machines.Prog.MacroSize
-import MxxStd.Machines.Prog.Lookup
-import MxxStd.Machines.Prog.CoinFreeX
-import MxxStd.Machines.Prog.AbsBound
-import MxxStd.Machines.Prog.LoadB
-import MxxStd.Machines.Prog.FrameIO
+import SigabaNeoStd.Machines.Prog.MacroSize
+import SigabaNeoStd.Machines.Prog.Lookup
+import SigabaNeoStd.Machines.Prog.CoinFreeX
+import SigabaNeoStd.Machines.Prog.AbsBound
+import SigabaNeoStd.Machines.Prog.LoadB
+import SigabaNeoStd.Machines.Prog.FrameIO
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.TableFormat
 open SigabaNeo SigabaNeo.Tape Tape.Prog

@@ -1,6 +1,6 @@
 import LatticeIR.ReductionUtil
-import MxxStd.Machines.ClockDegree
-import MxxStd.Machines.Prog.FramedKit
+import SigabaNeoStd.Machines.ClockDegree
+import SigabaNeoStd.Machines.Prog.FramedKit
 
 /-!
 # Shared Reduction Combinators for BGV IND-CPA Security (`MxxImplFHEBgv.SecurityCommon`)

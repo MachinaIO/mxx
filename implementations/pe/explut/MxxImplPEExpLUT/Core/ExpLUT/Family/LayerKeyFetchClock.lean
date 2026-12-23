@@ -1,8 +1,8 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyCoinCost
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyGatherLower
-import MxxStd.Machines.Prog.AppendWCost
-import MxxStd.Machines.Prog.FlatCertificates
-import MxxStd.Lattices.ProgAlgo.ValCost
+import SigabaNeoStd.Machines.Prog.AppendWCost
+import SigabaNeoStd.Machines.Prog.FlatCertificates
+import SigabaNeoStd.Lattices.ProgAlgo.ValCost
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 open SigabaNeo SigabaNeo.Tape SigabaNeo.Tape.MVM AdvancedEncryption.ExpLUT.Prog

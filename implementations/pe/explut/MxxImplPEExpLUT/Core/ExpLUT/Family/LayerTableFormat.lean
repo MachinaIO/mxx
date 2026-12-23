@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyTables
-import MxxStd.Lattices.ProgAlgo.MatAdd
+import SigabaNeoStd.Lattices.ProgAlgo.MatAdd
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.TableFormat
 open SigabaNeo.Lattices.Algo PE.BranchingProgram

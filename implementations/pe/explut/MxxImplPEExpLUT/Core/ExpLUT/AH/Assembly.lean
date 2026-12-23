@@ -1,8 +1,8 @@
 import MxxImplPEExpLUT.Core.ExpLUT.AH.RedGame
 import MxxImplPEExpLUT.Core.ExpLUT.AH.Chain1
 import MxxImplPEExpLUT.Core.Utils.Game.Assembly
-import MxxStd.Crypto.QuadLoss
-import MxxStd.Lattices.CircularRingLWE
+import SigabaNeoStd.Crypto.QuadLoss
+import SigabaNeoStd.Lattices.CircularRingLWE
 
 /-! Reduction of the distinguishing game to circular Ring-LWE. -/
 

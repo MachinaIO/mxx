@@ -2,7 +2,7 @@ import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerDecryptionMachine
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeySize
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.SetupConf
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncParserCost
-import MxxStd.Machines.Prog.FirstRoundLower
+import SigabaNeoStd.Machines.Prog.FirstRoundLower
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.Address
 

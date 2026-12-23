@@ -1,6 +1,6 @@
-import MxxStd.Machines.Prog.FlatCertificates
+import SigabaNeoStd.Machines.Prog.FlatCertificates
 import MxxImplPEExpLUT.Core.RingBTVW.LayerEncryptionCore
-import MxxStd.Machines.Prog.Templates
+import SigabaNeoStd.Machines.Prog.Templates
 
 namespace AdvancedEncryption.RingBTVW.LayerProgram
 

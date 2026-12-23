@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerLoaderLower
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerBlockCost
-import MxxStd.Machines.Prog.FirstRoundLower
+import SigabaNeoStd.Machines.Prog.FirstRoundLower
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 open SigabaNeo SigabaNeo.Tape Tape.Prog Prog EncW EncTight SigabaNeo.Encode

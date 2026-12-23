@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.KeyCorrection
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerArithmeticLower
-import MxxStd.Machines.Prog.LoopCostLower
+import SigabaNeoStd.Machines.Prog.LoopCostLower
 
 /-! Pointwise clock lower bounds for the indexed reads used by the public key generator. -/
 namespace AdvancedEncryption.ExpLUT.LayerFamily

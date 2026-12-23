@@ -1,9 +1,9 @@
-import MxxPrimitives.PECore.ExpLUT.Family.LayerParameters
+import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerParameters
 import MxxImplPEExpLUT.Core.ExpLUT.Hybrid5
 import MxxImplPEExpLUT.Core.ExpLUT.FloodBound
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerCorrect
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeySize
-import MxxStd.Machines.Prog.FamilyCost
+import SigabaNeoStd.Machines.Prog.FamilyCost
 import MxxImplPEExpLUT.Core.RingBTVW.Params.Stat
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily

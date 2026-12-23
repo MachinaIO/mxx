@@ -13,7 +13,7 @@ import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyCoinCost
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyParserCost
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerArithmeticLower
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerPredicate
-import MxxPrimitives.PECore.ExpLUT.Family.LayerRegistry
+import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerRegistry
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerReductionFactor
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerSecurity
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerArithmeticCost

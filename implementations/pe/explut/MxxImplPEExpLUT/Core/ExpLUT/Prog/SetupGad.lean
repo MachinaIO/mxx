@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.UnifCanon
-import MxxStd.Lattices.ProgAlgo.Mersenne.GadRow
-import MxxStd.Lattices.ProgAlgo.Mersenne.MatMul
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.GadRow
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.MatMul
 
 /-!
 # The gadget columns of `B⁽¹⁾` on words

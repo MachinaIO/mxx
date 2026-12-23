@@ -1,6 +1,6 @@
-import MxxStd.Lattices.Homomorphic
-import MxxStd.Lattices.Decode
-import MxxStd.Lattices.Homomorphic.SLPCircuit
+import SigabaNeoStd.Lattices.Homomorphic
+import SigabaNeoStd.Lattices.Decode
+import SigabaNeoStd.Lattices.Homomorphic.SLPCircuit
 
 /-!
 # The ring variant of the BTVW17 §4.2 predicate encryption

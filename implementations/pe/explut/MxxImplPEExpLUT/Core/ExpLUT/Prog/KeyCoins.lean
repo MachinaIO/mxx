@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.KeyTryVM
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.KeyBoxW
-import MxxStd.Lattices.CoinsUniform
+import SigabaNeoStd.Lattices.CoinsUniform
 /-!
 # KeyGen (package F3): the coins of the box try
 

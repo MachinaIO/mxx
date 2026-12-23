@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerMultiplyClock
-import MxxStd.Machines.Prog.WidthSource
+import SigabaNeoStd.Machines.Prog.WidthSource
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.Address
 open AdvancedEncryption.ExpLUT.Prog

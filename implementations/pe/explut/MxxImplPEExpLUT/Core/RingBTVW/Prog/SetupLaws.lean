@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.Layout
-import MxxStd.Encode.Laws
-import MxxStd.Machines.Prog.Sample
+import SigabaNeoStd.Encode.Laws
+import SigabaNeoStd.Machines.Prog.Sample
 
 /-!
 # The laws of the encoded secrets

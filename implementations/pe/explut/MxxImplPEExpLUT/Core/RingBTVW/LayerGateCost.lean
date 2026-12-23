@@ -1,4 +1,4 @@
-import MxxStd.Lattices.ProgAlgo.ValCost
+import SigabaNeoStd.Lattices.ProgAlgo.ValCost
 import MxxImplPEExpLUT.Core.RingBTVW.LayerEvaluator
 import MxxImplPEExpLUT.Core.RingBTVW.LayerSetupCost
 

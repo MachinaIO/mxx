@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.LayerSetup
-import MxxStd.Machines.Prog.LiteralCostLower
-import MxxStd.Machines.Prog.FamilyCost
+import SigabaNeoStd.Machines.Prog.LiteralCostLower
+import SigabaNeoStd.Machines.Prog.FamilyCost
 
 /-! The random public rows force a quadratic counter scan in the charged Setup clock. -/
 namespace AdvancedEncryption.RingBTVW.LayerProgram

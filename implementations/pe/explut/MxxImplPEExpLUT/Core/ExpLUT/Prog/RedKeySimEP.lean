@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.RedKeySimEL
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.RedKeySimT
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMUtil
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMUtil
 
 /-!
 # `KGsim` on the VM (module 6b, part 8): from the slab-major outputs to `rxRh` (generic VM)

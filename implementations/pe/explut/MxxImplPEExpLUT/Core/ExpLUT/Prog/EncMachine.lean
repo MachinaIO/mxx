@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncPipeline
-import MxxStd.Machines.Prog.FrameOut
+import SigabaNeoStd.Machines.Prog.FrameOut
 /-! # A compiled encryption machine satisfying EncSpec -/
 namespace AdvancedEncryption.ExpLUT.Prog.EncW
 open SigabaNeo SigabaNeo.Encode SigabaNeo.Lattices SigabaNeo.Lattices.Algo

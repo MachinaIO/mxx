@@ -148,16 +148,33 @@ def audit_snapshot(target: Target) -> list[str]:
             f"{target.snapshot}: expected ({target.problem_module}, {target.problem}), "
             f"got ({snap.get('module')}, {snap.get('problem')})"
         )
-    for mod in snap.get("modules", []):
+    modules = snap.get("modules")
+    if not isinstance(modules, list) or not modules:
+        errors.append(f"{target.snapshot}: missing or empty modules closure")
+        return errors
+    seen_problem_module = False
+    for idx, mod in enumerate(modules):
+        if not isinstance(mod, dict):
+            errors.append(f"{target.snapshot}: modules[{idx}] is not an object")
+            continue
+        name = mod.get("module")
         pkg = mod.get("package")
         rel = mod.get("source")
-        if pkg not in PACKAGE_DIRS or not rel:
+        text = mod.get("text")
+        if not isinstance(name, str) or not isinstance(pkg, str) or not isinstance(rel, str) or not isinstance(text, str):
+            errors.append(f"{target.snapshot}: modules[{idx}] missing required string fields")
+            continue
+        if name == target.problem_module:
+            seen_problem_module = True
+        if pkg not in PACKAGE_DIRS:
             continue
         local_file = PACKAGE_DIRS[pkg] / rel
         if not local_file.is_file():
             errors.append(f"{target.snapshot}: missing local source {local_file.relative_to(REPO_ROOT)}")
-        elif not isinstance(mod.get("text"), str) or local_file.read_bytes() != mod["text"].encode("utf-8"):
+        elif local_file.read_bytes() != text.encode("utf-8"):
             errors.append(f"{target.snapshot}: drift detected in {local_file.relative_to(REPO_ROOT)}")
+    if not seen_problem_module:
+        errors.append(f"{target.snapshot}: modules closure does not include {target.problem_module}")
     return errors
 
 

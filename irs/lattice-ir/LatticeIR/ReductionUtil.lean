@@ -1,9 +1,9 @@
-import MxxStd.Machines.Inline.InitMain
-import MxxStd.Machines.Inline.InitCost
-import MxxStd.Machines.Inline.Output
-import MxxStd.Machines.Compose.AndThenLin
-import MxxStd.Machines.Compose.LinCost
-import MxxStd.Machines.FromPolyTime
+import SigabaNeoStd.Machines.Inline.InitMain
+import SigabaNeoStd.Machines.Inline.InitCost
+import SigabaNeoStd.Machines.Inline.Output
+import SigabaNeoStd.Machines.Compose.AndThenLin
+import SigabaNeoStd.Machines.Compose.LinCost
+import SigabaNeoStd.Machines.FromPolyTime
 import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.ClearWork
 import CslibFrontier.Computability.Machines.Turing.MultiTape.Plumbing.ExtendTapes
 import Cslib.Computability.Machines.Turing.MultiTape.Plumbing.Sequential

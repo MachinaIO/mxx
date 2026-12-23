@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.LayerSetupBounds
-import MxxStd.Machines.Prog.WeightedPolynomial
-import MxxStd.Machines.Prog.TableCost
+import SigabaNeoStd.Machines.Prog.WeightedPolynomial
+import SigabaNeoStd.Machines.Prog.TableCost
 
 namespace AdvancedEncryption.RingBTVW.LayerProgram
 

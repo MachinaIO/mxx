@@ -1,9 +1,9 @@
-import MxxStd.Machines.Prog.XFlat
-import MxxStd.Machines.Prog.CoinFreeX
+import SigabaNeoStd.Machines.Prog.XFlat
+import SigabaNeoStd.Machines.Prog.CoinFreeX
 import MxxImplPEExpLUT.Core.RingBTVW.LayerExpressive
-import MxxStd.Machines.Prog.Sample
-import MxxStd.Machines.Prog.AppendW
-import MxxStd.Machines.Prog.Macros
+import SigabaNeoStd.Machines.Prog.Sample
+import SigabaNeoStd.Machines.Prog.AppendW
+import SigabaNeoStd.Machines.Prog.Macros
 
 namespace AdvancedEncryption.RingBTVW.LayerProgram
 

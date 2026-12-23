@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerInitCost
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncSize
-import MxxStd.Machines.Prog.TableCost
+import SigabaNeoStd.Machines.Prog.TableCost
 
 /-! State count of the complete public encryption machine for positive layer counts. -/
 namespace AdvancedEncryption.ExpLUT.LayerFamily

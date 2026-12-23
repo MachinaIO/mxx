@@ -1,8 +1,8 @@
-import MxxStd.Machines.Prog.AbsBound
-import MxxStd.Machines.Prog.FlatCertificates
+import SigabaNeoStd.Machines.Prog.AbsBound
+import SigabaNeoStd.Machines.Prog.FlatCertificates
 import MxxImplPEExpLUT.Core.RingBTVW.LayerKeyFront
-import MxxStd.Machines.Prog.FramedKit
-import MxxStd.Machines.Prog.Lookup
+import SigabaNeoStd.Machines.Prog.FramedKit
+import SigabaNeoStd.Machines.Prog.Lookup
 
 namespace AdvancedEncryption.RingBTVW.LayerProgram.DecFront
 

@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.AH.Assembly
 import MxxImplPEExpLUT.Core.ExpLUT.AH.Sim
-import MxxPrimitives.PECore.ExpLUT.Params.Noise
+import MxxImplPEExpLUT.Core.ExpLUT.Params.Noise
 /-! Coefficient box coverage for the key sampler. -/
 
 set_option linter.unusedSectionVars false

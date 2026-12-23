@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.SimBound
-import MxxPrimitives.PECore.ExpLUT.KeyGen
+import MxxImplPEExpLUT.Core.ExpLUT.KeyGen
 
 /-!
 # Lemma 11: a gadget trapdoor of `M_F` without the trapdoor of `B⁽¹⁾`

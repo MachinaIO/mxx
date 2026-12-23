@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.TightApp
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.C0
-import MxxStd.Machines.Prog.XAbs
+import SigabaNeoStd.Machines.Prog.XAbs
 
 /-!
 # Per-tape bounds of `c0P` (the row `c₀ = t a + e` of `Setup`)

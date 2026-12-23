@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Fresh.Noise
-import MxxStd.Lattices.Homomorphic.GSWNoise
-import MxxStd.Lattices.Homomorphic.Depth
+import SigabaNeoStd.Lattices.Homomorphic.GSWNoise
+import SigabaNeoStd.Lattices.Homomorphic.Depth
 
 /-!
 # The noise bound in closed form

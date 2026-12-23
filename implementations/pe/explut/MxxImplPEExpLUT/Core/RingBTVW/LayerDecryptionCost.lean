@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.LayerDecryption
-import MxxStd.Machines.Prog.StraightSize
+import SigabaNeoStd.Machines.Prog.StraightSize
 import MxxImplPEExpLUT.Core.RingBTVW.LayerSetupCost
 import MxxImplPEExpLUT.Core.RingBTVW.LayerSetupLower
 

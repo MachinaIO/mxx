@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.UBLoop
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.SetupP
-import MxxStd.Machines.Prog.VecBound
+import SigabaNeoStd.Machines.Prog.VecBound
 
 /-!
 # Per-tape bounds of appends

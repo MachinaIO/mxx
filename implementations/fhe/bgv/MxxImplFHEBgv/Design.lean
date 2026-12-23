@@ -125,11 +125,11 @@ def evalGraph : Body .eval :=
   .bind .matrixMul (.pair (.fst (.fst (.snd (.snd h7)))) (.fst (.snd (.snd (.snd h7))))) <|
   .bind .gadgetDecompose h0 <|
   .bind .rnsModUp h0 <|
-  .bind .matrixMul (.pair (.fst (.fst h10)) h0) <|
+  .bind .rowDotProduct (.pair (.fst (.fst h10)) h0) <|
   .bind .rnsModDown h0 <|
   .bind .matrixAdd (.pair h7 h6) <| -- t0
   .bind .matrixAdd (.pair h0 h1) <| -- mul0
-  .bind .matrixMul (.pair (.snd (.fst h14)) h4) <|
+  .bind .rowDotProduct (.pair (.snd (.fst h14)) h4) <|
   .bind .rnsModDown h0 <|
   .bind .matrixAdd (.pair h9 h0) <| -- mul1
   .bind .select (.pair (.snd (.fst (.snd h17))) (.pair h15 h3)) <|
@@ -154,7 +154,9 @@ def design : Design opSpec stageIn stageOut
   | .eval   => evalGraph
   | .dec    => decGraph
 
-/-- Emit `sigaba-exec-graph-v1` JSON for a BGV stage. -/
+/-- Emit a structural DAG preview (`sigaba-exec-graph-v1`, 1B/8B placeholder leaf widths,
+empty artifact maps) for a BGV stage. Use `nativeEvalExecGraphJson` for concrete PTX-bound
+ABI v1 GPU execution of the native `bgv-54` evaluation pipeline. -/
 def stageExecGraphJson (s : Stage) : String :=
   let name := match s with
     | .keyGen => "KeyGen"
@@ -162,5 +164,44 @@ def stageExecGraphJson (s : Stage) : String :=
     | .eval   => "Eval"
     | .dec    => "Dec"
   LatticeIR.stageExecGraphJson "LatticeIR" ("BGV." ++ name) (design s)
+
+/-- Concrete native `bgv-54` GPU evaluation pipeline (`ct_mul -> rns_mod_up -> ks_mul ->
+rns_mod_down (+add) -> rns_mod_down (modswitch)`): inputs `(lhs, rhs, tbl_relin)`,
+`(rk, tbl_modsw, dummy_base)` produce level-1 ciphertext `out`. -/
+def nativeEvalGraph :
+    Graph opSpec [.mat ⊠ .mat ⊠ .mat, .mat ⊠ .mat ⊠ .mat] .mat :=
+  .bind .bgvCtMul (.var .here) <|
+  .bind .rnsModUpWithTables
+    (.pair (.var .here) (.snd (.snd (.var (.prev .here))))) <|
+  .bind .bgvKsMul
+    (.pair (.var .here) (.pair (.fst (.var (.prev (.prev (.prev .here)))))
+      (.snd (.snd (.var (.prev (.prev .here))))))) <|
+  .bind .rnsModDownWithTables
+    (.pair (.var .here) (.pair (.snd (.snd (.var (.prev (.prev (.prev .here))))))
+      (.var (.prev (.prev .here))))) <|
+  .bind .rnsModDownWithTables
+    (.pair (.var .here)
+      (.pair (.fst (.snd (.var (.prev (.prev (.prev (.prev (.prev .here))))))))
+        (.snd (.snd (.var (.prev (.prev (.prev (.prev (.prev .here)))))))))) <|
+  .ret (.var .here)
+
+open AbiV1 in
+/-- Concrete PTX-bound `sigaba-exec-graph-v1` JSON for native `bgv-54` evaluation
+(`N = 8192`, 3×54-bit `Q`, 56-bit `P`, `t = 1032193`) with checked `LatticeIR.AbiV1`
+buffer sizes, launch configurations, and `kernels.json` SHA-256 digests. -/
+def nativeEvalExecGraphJson : Except String String :=
+  PGraph.stageExecGraphJsonWith "LatticeIR" "BGV.NativeEval"
+    (P := fun _ => OpExecAbi)
+    ⟨nativeEvalGraph,
+      bgvCtMul 3 4,
+      rnsModUp 3 4,
+      bgvKsMul 3 4,
+      rnsModDown 3 true,
+      rnsModDown 2 false,
+      ()⟩
+    [2 * row 3, 2 * row 3, tables 4, 2 * 3 * row 4, tables 3, 3 * row 2]
+    (fun _ a => a) 256
+
+#guard nativeEvalExecGraphJson.isOk
 
 end MxxImplFHEBgv

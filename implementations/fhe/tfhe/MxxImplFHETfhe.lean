@@ -8,9 +8,15 @@ import MxxImplFHETfhe.Security
 # Bootstrapped CGGI TFHE Submission (`implementations/fhe/tfhe/`)
 
 Closed `sigaba submission` of bootstrapped symmetric-key CGGI TFHE over `Bool` with universal
-`NAND` gate targeting `MxxPrimitives.TfheFHE`, built over the shared `LatticeIR`
-(`irs/lattice-ir/`) plus ONLY the TFHE-local `tfhe.blind_rotation` opcode, and independently
-verifiable against `approved/fhe-tfhe.problem.json`.
+`NAND` gate targeting `MxxPrimitives.TfheFHE`, independently verifiable against
+`approved/fhe-tfhe.problem.json`.
+
+Stage 1 pairs the independently verified monolithic TFHE TM family (`tfheImpl`, including
+arbitrary finite-depth NAND closure `tfhe_chained_nand_correct`) with a shared `LatticeIR` +
+single TFHE-local `tfhe.blind_rotation` stage design (`MxxImplFHETfhe.design`), per-opcode TM
+contracts (`opTable_spec`), and a concrete PTX-bound native `TFHE_LIB_PARAMETERS` NAND
+`ExecGraph` exporter (`nativeNandExecGraphJson`). Whole-schedule refinement between
+`LatticeIR.Compiler` and `tfheImpl` is Stage 2 work.
 -/
 
 namespace MxxImplFHETfhe

@@ -1,6 +1,6 @@
-import MxxPrimitives.PECore.ExpLUT.Prog.Words
+import MxxImplPEExpLUT.Core.ExpLUT.Prog.Words
 import MxxImplPEExpLUT.Core.ExpLUT.Hybrid6
-import MxxStd.Lattices.Stat
+import SigabaNeoStd.Lattices.Stat
 
 /-!
 # The near-uniform law of the machines (package G, statistical step)

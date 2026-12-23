@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerDecryptionCost
-import MxxStd.Machines.Prog.StraightSize
+import SigabaNeoStd.Machines.Prog.StraightSize
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.Address
 

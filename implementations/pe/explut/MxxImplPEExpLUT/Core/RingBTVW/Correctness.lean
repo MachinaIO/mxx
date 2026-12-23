@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.KeyGen
 import MxxImplPEExpLUT.Core.RingBTVW.Noise
-import MxxStd.Lattices.Decode
+import SigabaNeoStd.Lattices.Decode
 
 /-!
 # The probability of a correct decryption

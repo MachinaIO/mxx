@@ -1,6 +1,6 @@
-import MxxPrimitives.PECore.ExpLUT.Prog.Words
+import MxxImplPEExpLUT.Core.ExpLUT.Prog.Words
 import MxxImplPEExpLUT.Core.Utils.Gates.Eval
-import MxxStd.Machines.FromPolyTime
+import SigabaNeoStd.Machines.FromPolyTime
 import Mathlib.Data.Set.Finite.List
 
 /-!

@@ -1,7 +1,7 @@
-import MxxStd.Machines.ExecutionWords
-import MxxStd.Machines.FromPolyTime
-import MxxStd.Machines.Randomized
-import MxxStd.Machines.ClockDegree
+import SigabaNeoStd.Machines.ExecutionWords
+import SigabaNeoStd.Machines.FromPolyTime
+import SigabaNeoStd.Machines.Randomized
+import SigabaNeoStd.Machines.ClockDegree
 
 /-!
 # Reusable Poly-Time Machine Builders with Exact Full-Clock Cost (`LatticeIR.MachineUtil`)

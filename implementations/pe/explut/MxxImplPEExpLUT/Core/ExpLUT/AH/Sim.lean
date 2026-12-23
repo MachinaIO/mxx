@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.AH.Games
-import MxxStd.Lattices.BitLaw
-import MxxStd.Machines.FiniteAlg
+import SigabaNeoStd.Lattices.BitLaw
+import SigabaNeoStd.Machines.FiniteAlg
 
 /-!
 # The simulator (package G)

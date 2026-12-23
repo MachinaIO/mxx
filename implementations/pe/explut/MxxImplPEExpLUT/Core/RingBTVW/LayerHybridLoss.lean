@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.LayerRegistry
-import MxxStd.Crypto.QuadLoss
+import SigabaNeoStd.Crypto.QuadLoss
 import MxxImplPEExpLUT.Core.RingBTVW.LayerSampling
 import MxxImplPEExpLUT.Core.RingBTVW.LayerEncryptionCoins
 import MxxImplPEExpLUT.Core.RingBTVW.Params.Advantage

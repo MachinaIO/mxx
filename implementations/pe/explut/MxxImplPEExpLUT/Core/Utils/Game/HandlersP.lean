@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.Utils.Game.HandlersCost
-import MxxStd.Machines.Inline.PerQuery
+import SigabaNeoStd.Machines.Inline.PerQuery
 
 /-!
 # Handlers with per-query time bounds

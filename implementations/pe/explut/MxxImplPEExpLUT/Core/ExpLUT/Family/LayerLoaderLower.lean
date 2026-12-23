@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerOutputCost
-import MxxStd.Machines.Pack.MapBound
+import SigabaNeoStd.Machines.Pack.MapBound
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 open SigabaNeo SigabaNeo.Tape Tape.Prog Prog EncW EncTight

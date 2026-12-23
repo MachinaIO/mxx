@@ -1,6 +1,6 @@
 import MxxPrimitives.PECore.Experiment
-import MxxStd.Machines.FromPolyTime
-import MxxStd.Machines.Gates
+import SigabaNeoStd.Machines.FromPolyTime
+import SigabaNeoStd.Machines.Gates
 import Mathlib.Data.Set.Finite.List
 
 /-!

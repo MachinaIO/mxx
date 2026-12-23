@@ -1,6 +1,6 @@
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMUtil
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMUtil
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.KeyLiteral
-import MxxStd.Machines.Prog.FrameSize
+import SigabaNeoStd.Machines.Prog.FrameSize
 /-! Syntax-size certificates for the actual Mersenne VM KeyGen implementation. -/
 namespace AdvancedEncryption.ExpLUT.Prog
 open SigabaNeo SigabaNeo.Tape SigabaNeo.Tape.MVM

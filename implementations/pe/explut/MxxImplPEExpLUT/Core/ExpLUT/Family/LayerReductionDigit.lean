@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerReductionAttribute
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMRing
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMRing
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.ReductionSetup
 open SigabaNeo SigabaNeo.Encode SigabaNeo.Tape SigabaNeo.Lattices SigabaNeo.Lattices.Algo

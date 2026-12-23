@@ -1,8 +1,8 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyPublic
 import MxxImplPEExpLUT.Core.Utils.TapeBanks
-import MxxStd.Machines.Prog.UBP
-import MxxStd.Machines.Prog.Templates
-import MxxStd.Machines.Prog.StraightSize
+import SigabaNeoStd.Machines.Prog.UBP
+import SigabaNeoStd.Machines.Prog.Templates
+import SigabaNeoStd.Machines.Prog.StraightSize
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.Address
 

@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Security
-import MxxStd.Lattices.RingLWEInst
+import SigabaNeoStd.Lattices.RingLWEInst
 
 /-!
 # The Ring-LWE instances of the security proof are the registry's

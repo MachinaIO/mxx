@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Hybrid12
-import MxxPrimitives.PECore.ExpLUT.Noise
-import MxxStd.Lattices.FloodRing
+import MxxImplPEExpLUT.Core.ExpLUT.Noise
+import SigabaNeoStd.Lattices.FloodRing
 
 /-!
 # The flooding hypothesis of hybrid H2 over `ℤ_Q[X]/(X^n + 1)`

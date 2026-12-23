@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.SimForm
-import MxxPrimitives.PECore.ExpLUT.Correctness
+import MxxImplPEExpLUT.Core.ExpLUT.Correctness
 
 /-!
 # Corollary 1: the simulation form of `A_F`

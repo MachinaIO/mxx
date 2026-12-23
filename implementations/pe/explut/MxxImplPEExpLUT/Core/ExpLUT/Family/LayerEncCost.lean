@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerSamplerCost
-import MxxStd.Machines.Prog.AbsBound
+import SigabaNeoStd.Machines.Prog.AbsBound
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerEnc
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeySize
 

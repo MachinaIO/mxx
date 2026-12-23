@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.Post
-import MxxStd.Machines.Inline.InitPerQuery
-import MxxStd.Machines.Inline.InitStructCost
+import SigabaNeoStd.Machines.Inline.InitPerQuery
+import SigabaNeoStd.Machines.Inline.InitStructCost
 
 /-!
 # The reduction machine with per-query handlers

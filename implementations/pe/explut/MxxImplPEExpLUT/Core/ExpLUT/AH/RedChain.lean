@@ -1,8 +1,8 @@
 import MxxImplPEExpLUT.Core.ExpLUT.AH.CircBridge
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.Post
 import MxxImplPEExpLUT.Core.Utils.Game.HandlersPCost
-import MxxStd.Machines.Inline.InitStructCost
-import MxxStd.Machines.Inline.InitPerQuery
+import SigabaNeoStd.Machines.Inline.InitStructCost
+import SigabaNeoStd.Machines.Inline.InitPerQuery
 /-!
 # The reduction machine from component programs (package G2, plumbing)
 

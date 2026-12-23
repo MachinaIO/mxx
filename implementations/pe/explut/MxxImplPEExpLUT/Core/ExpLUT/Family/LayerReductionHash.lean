@@ -1,9 +1,9 @@
-import MxxStd.Machines.Prog.BoundedLoops
+import SigabaNeoStd.Machines.Prog.BoundedLoops
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerReductionFields
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.KeyPublicRow
-import MxxStd.Machines.Prog.Templates
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMHash
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMHandler
+import SigabaNeoStd.Machines.Prog.Templates
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMHash
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMHandler
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.ReductionSetup
 open SigabaNeo SigabaNeo.Encode SigabaNeo.Tape SigabaNeo.Lattices SigabaNeo.Lattices.Algo

@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerReductionSetupCost
-import MxxStd.Machines.Prog.BoundedLoops
+import SigabaNeoStd.Machines.Prog.BoundedLoops
 import MxxImplPEExpLUT.Core.Utils.TapeBanks
-import MxxStd.Machines.Prog.Lookup
+import SigabaNeoStd.Machines.Prog.Lookup
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.ReductionSetup
 open SigabaNeo SigabaNeo.Encode SigabaNeo.Tape AdvancedEncryption.ExpLUT.Prog

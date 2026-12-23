@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Scheme
-import MxxStd.Lattices.LeftoverHash
+import SigabaNeoStd.Lattices.LeftoverHash
 
 /-!
 # Hybrid 1: simulated public keys of the encodings

@@ -1,6 +1,6 @@
 import LatticeIR.Op
 import LatticeIR.ReductionUtil
-import MxxStd.Machines.Compose.AndThenGuard
+import SigabaNeoStd.Machines.Compose.AndThenGuard
 
 /-! Structural compilation at a fixed parameter setting. Wiring uses finite-domain
 deterministic machines, so the construction makes no polynomial description-size claim.

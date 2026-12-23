@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerCipherWellFormed
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyGen
-import MxxStd.Machines.Prog.FrameIO
-import MxxStd.Machines.Prog.DetX
+import SigabaNeoStd.Machines.Prog.FrameIO
+import SigabaNeoStd.Machines.Prog.DetX
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.Address
 

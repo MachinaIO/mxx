@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyCheck
-import MxxStd.Machines.Prog.GuardLength
+import SigabaNeoStd.Machines.Prog.GuardLength
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.TableFormat
 

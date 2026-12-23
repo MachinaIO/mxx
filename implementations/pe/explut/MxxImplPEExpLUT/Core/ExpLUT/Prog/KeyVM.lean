@@ -1,5 +1,5 @@
-import MxxPrimitives.PECore.ExpLUT.Prog.Words
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMMat
+import MxxImplPEExpLUT.Core.ExpLUT.Prog.Words
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMMat
 
 /-!
 # KeyGen (package F3): the VM routines are the operations of §4

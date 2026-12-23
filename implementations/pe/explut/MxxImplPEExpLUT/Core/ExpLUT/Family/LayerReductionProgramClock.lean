@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerReductionProposalClock
-import MxxStd.Machines.Prog.BoundedLoops
+import SigabaNeoStd.Machines.Prog.BoundedLoops
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.ReductionSetup
 set_option maxRecDepth 16000

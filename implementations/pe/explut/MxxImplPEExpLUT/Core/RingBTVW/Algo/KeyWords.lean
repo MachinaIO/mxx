@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Algo.KeyMatrix
 import MxxImplPEExpLUT.Core.RingBTVW.KeyBoxes
-import MxxStd.Lattices.Algo.BoxWords
-import MxxStd.Lattices.Algo.Coins
+import SigabaNeoStd.Lattices.Algo.BoxWords
+import SigabaNeoStd.Lattices.Algo.Coins
 
 /-!
 # Keys and big-box elements on words

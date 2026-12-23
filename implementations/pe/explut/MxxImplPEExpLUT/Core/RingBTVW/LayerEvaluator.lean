@@ -1,8 +1,8 @@
-import MxxStd.Lattices.ProgAlgo.SpecT
+import SigabaNeoStd.Lattices.ProgAlgo.SpecT
 import MxxImplPEExpLUT.Core.RingBTVW.LayerReadRegisters
-import MxxStd.Lattices.ProgAlgo.ValRegRP
-import MxxStd.Lattices.ProgAlgo.SLPPK
-import MxxStd.Lattices.Algo.SLPWords
+import SigabaNeoStd.Lattices.ProgAlgo.ValRegRP
+import SigabaNeoStd.Lattices.ProgAlgo.SLPPK
+import SigabaNeoStd.Lattices.Algo.SLPWords
 
 /-! Execution of a growing register stream by the RingBTVW homomorphic NAND evaluator. -/
 namespace AdvancedEncryption.RingBTVW.LayerProgram

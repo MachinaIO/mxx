@@ -1,6 +1,6 @@
-import MxxPrimitives.PECore.ExpLUT.Prog.Circular
+import MxxImplPEExpLUT.Core.ExpLUT.Prog.Circular
 import MxxImplPEExpLUT.Core.ExpLUT.AH.Conf
-import MxxStd.Lattices.CircularRingLWEInst
+import SigabaNeoStd.Lattices.CircularRingLWEInst
 /-!
 # D's circular instances as the registry's circular Ring-LWE words (package G3)
 

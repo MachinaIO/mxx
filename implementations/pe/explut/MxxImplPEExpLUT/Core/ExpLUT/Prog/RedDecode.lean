@@ -1,6 +1,6 @@
-import MxxStd.Lattices.RingLWEWord
+import SigabaNeoStd.Lattices.RingLWEWord
 import MxxImplPEExpLUT.Core.ExpLUT.AH.CircBridge
-import MxxStd.Machines.Prog.FrameParseX
+import SigabaNeoStd.Machines.Prog.FrameParseX
 /-! Decode a circular Ring-LWE instance into the coefficient words used by the reduction. -/
 
 set_option linter.unusedSectionVars false

@@ -1,4 +1,4 @@
-"""Shared paths for mxx lwemodel cross-checks against MxxStd."""
+"""Shared paths for mxx lwemodel cross-checks against SigabaNeoStd."""
 from __future__ import annotations
 
 import sys

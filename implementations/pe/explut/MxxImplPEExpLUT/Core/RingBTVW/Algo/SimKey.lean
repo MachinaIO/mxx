@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Algo.KeyMatrix
 import MxxImplPEExpLUT.Core.RingBTVW.SimKeys
-import MxxStd.Lattices.Algo.SimWords
+import SigabaNeoStd.Lattices.Algo.SimWords
 
 /-!
 # The simulated trapdoor `W_f` of a predicate, on words

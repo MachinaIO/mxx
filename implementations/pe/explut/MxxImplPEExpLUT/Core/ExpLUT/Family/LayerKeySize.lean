@@ -1,8 +1,8 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncInit
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerSetup
-import MxxStd.Machines.Prog.FamilyCost
-import MxxStd.Machines.Compose.AndThen
-import MxxStd.Machines.Prog.FrameIO
+import SigabaNeoStd.Machines.Prog.FamilyCost
+import SigabaNeoStd.Machines.Compose.AndThen
+import SigabaNeoStd.Machines.Prog.FrameIO
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 

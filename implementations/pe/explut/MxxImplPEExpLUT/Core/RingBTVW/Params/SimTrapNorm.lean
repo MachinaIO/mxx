@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.SimKeys
 import MxxImplPEExpLUT.Core.RingBTVW.Fresh.NoiseClosed
-import MxxStd.Lattices.SimNorm
+import SigabaNeoStd.Lattices.SimNorm
 
 /-!
 # The norm of the simulated trapdoor

@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.EncPsi
-import MxxStd.Lattices.ProgAlgo.BggEnc
+import SigabaNeoStd.Lattices.ProgAlgo.BggEnc
 
 /-!
 # The bits `ψ_j` and the BGG+ encodings of `Enc` on words

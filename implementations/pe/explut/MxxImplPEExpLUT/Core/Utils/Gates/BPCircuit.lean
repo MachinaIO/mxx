@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.Utils.Gates.BP14
-import MxxStd.Lattices.Homomorphic.MuxTree
-import MxxStd.Lattices.Homomorphic.Depth
+import SigabaNeoStd.Lattices.Homomorphic.MuxTree
+import SigabaNeoStd.Lattices.Homomorphic.Depth
 
 /-!
 # The predicate circuit of a branching program

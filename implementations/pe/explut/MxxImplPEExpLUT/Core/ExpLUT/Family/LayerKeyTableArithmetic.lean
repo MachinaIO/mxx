@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyMatrixSweep
-import MxxStd.Machines.Prog.BoundedDegreeLoop
+import SigabaNeoStd.Machines.Prog.BoundedDegreeLoop
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 open SigabaNeo SigabaNeo.Tape Tape.Prog Tape.MVM AdvancedEncryption.ExpLUT.Prog PackedDegree

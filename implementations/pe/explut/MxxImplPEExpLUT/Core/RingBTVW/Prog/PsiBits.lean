@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.Layout
 import MxxImplPEExpLUT.Core.RingBTVW.Algo.SimKey
-import MxxStd.Machines.Prog.Lookup
+import SigabaNeoStd.Machines.Prog.Lookup
 
 /-!
 # The bits `ψ_j` of the attribute ciphertexts, read off the simulation data

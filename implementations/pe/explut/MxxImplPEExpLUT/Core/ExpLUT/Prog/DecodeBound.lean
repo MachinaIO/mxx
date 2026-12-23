@@ -1,5 +1,5 @@
-import MxxPrimitives.PECore.ExpLUT.Prog.Words
-import MxxStd.Lattices.Decode
+import MxxImplPEExpLUT.Core.ExpLUT.Prog.Words
+import SigabaNeoStd.Lattices.Decode
 
 /-! Decoding a bit with a bounded coefficient error in the Mersenne ring. -/
 namespace AdvancedEncryption.ExpLUT.Prog

@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Codec
-import MxxStd.Lattices.Algo.SLPWords
-import MxxStd.Lattices.Algo.FhatLoop
+import SigabaNeoStd.Lattices.Algo.SLPWords
+import SigabaNeoStd.Lattices.Algo.FhatLoop
 
 /-!
 # The key matrix of a predicate, on words

@@ -1,7 +1,7 @@
-import MxxStd.Lattices.RingLWEInst
+import SigabaNeoStd.Lattices.RingLWEInst
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.List.NodupEquivFin
-import MxxStd.Encode.Enum
+import SigabaNeoStd.Encode.Enum
 
 namespace AdvancedEncryption.RingBTVW.Prog
 open SigabaNeo.Encode SigabaNeo.Lattices Cslib

@@ -43,6 +43,8 @@ inductive TfheOp where
   | preimageSample
   | thresholdDecode
   | select
+  | innerProduct
+  | rowDotProduct
   | bgvCtMul
   | bgvKsMul
   | tfheNandSetup
@@ -80,6 +82,8 @@ def ofLattice : LatticeIR.Op → TfheOp
   | .preimageSample => .preimageSample
   | .thresholdDecode => .thresholdDecode
   | .select => .select
+  | .innerProduct => .innerProduct
+  | .rowDotProduct => .rowDotProduct
   | .bgvCtMul => .bgvCtMul
   | .bgvKsMul => .bgvKsMul
   | .tfheNandSetup => .tfheNandSetup
@@ -115,6 +119,8 @@ private def shared : TfheOp → Option LatticeIR.Op
   | .preimageSample => some .preimageSample
   | .thresholdDecode => some .thresholdDecode
   | .select => some .select
+  | .innerProduct => some .innerProduct
+  | .rowDotProduct => some .rowDotProduct
   | .bgvCtMul => some .bgvCtMul
   | .bgvKsMul => some .bgvKsMul
   | .tfheNandSetup => some .tfheNandSetup
@@ -149,9 +155,11 @@ theorem TfheOp.opId_injective : Function.Injective TfheOp.opId := by
 abbrev keyPair : Ty := .mat ⊠ .mat
 abbrev lwe : Ty := .mat ⊠ .scalar
 
+/-- `blindRotation` carries the exact 6-view ABI v1 operand layout
+`((init_a, init_b), mask, (bsk_a, bsk_b), ntt_tables) -> (out_a, out_b)`. -/
 def tfheOpSpec : OpSpec TfheOp where
   opId := TfheOp.opId
-  dom o := (shared o).elim (keyPair ⊠ .mat ⊠ keyPair) Op.dom
+  dom o := (shared o).elim (keyPair ⊠ .mat ⊠ keyPair ⊠ .mat) Op.dom
   cod o := (shared o).elim keyPair Op.cod
   opId_injective := TfheOp.opId_injective
 
@@ -166,11 +174,11 @@ inductive Stage where
 
 /-- Public profile operands are supplied explicitly. KeyGen receives gadget columns for
 both BK sides and KSK. Enc receives coefficient index zero. Eval receives index
-zero, 5Δ and the constant test polynomial, followed by the keys and ciphertexts. -/
+zero, 5Δ, the constant test polynomial, and the NTT tables, followed by the keys and ciphertexts. -/
 def stageIn : Stage → Ty
   | .keyGen => keyPair ⊠ .mat
   | .enc => .scalar ⊠ .mat ⊠ .bits
-  | .eval => (.scalar ⊠ .mat ⊠ .mat) ⊠ (keyPair ⊠ keyPair) ⊠ lwe ⊠ lwe
+  | .eval => (.scalar ⊠ .mat ⊠ .mat ⊠ .mat) ⊠ (keyPair ⊠ keyPair) ⊠ lwe ⊠ lwe
   | .dec => .mat ⊠ lwe
 
 def stageOut : Stage → Ty
@@ -250,11 +258,12 @@ def encGraph : Body .enc :=
   .bind .uniformResidueSample .unit <|
   .bind .gaussianSample .unit <|
   .bind .packPolyCoeffs (.snd (.snd h2)) <|
-  .bind .matrixMul (.pair h2 (.fst (.snd h3))) <|
-  .bind .matrixAdd (.pair h0 h2) <|
-  .bind .matrixAdd (.pair h0 h2) <|
-  .bind .extractCoefficient (.pair (.fst h6) h0) <|
-  .ret (.pair h6 h0)
+  .bind .innerProduct (.pair h2 (.fst (.snd h3))) <|
+  .bind .liftToConstPoly h0 <|
+  .bind .matrixAdd (.pair h0 h3) <|
+  .bind .matrixAdd (.pair h0 h3) <|
+  .bind .extractCoefficient (.pair (.fst h7) h0) <|
+  .ret (.pair h7 h0)
 
 /-- The accumulator exponent is the switched negative body. Transposition of the
 negacyclic multiplication matrix followed by the first column gives the extracted mask. -/
@@ -269,9 +278,11 @@ def evalGraph : Body .eval :=
   .bind .modulusSwitch h0 <|
   .bind .matrixNegate h0 <|
   .bind .extractCoefficient (.pair (.fst (.fst h9)) h0) <|
-  .bind .multiplyMonomial (.pair h0 (.snd (.snd (.fst h10)))) <|
+  .bind .multiplyMonomial (.pair h0 (.fst (.snd (.snd (.fst h10))))) <|
   .bind .matrixSub (.pair h0 h0) <|
-  .bind .blindRotation (.pair (.fst (.fst (.snd h12))) (.pair h9 (.pair h0 h1))) <|
+  .bind .blindRotation
+    (.pair (.pair h0 h1)
+      (.pair h9 (.pair (.fst (.fst (.snd h12))) (.snd (.snd (.snd (.fst h12))))))) <|
   .bind .transpose (.fst h0) <|
   .bind .slice h0 <| -- extracted mask
   .bind .extractCoefficient (.pair (.fst (.fst h15)) (.snd h2)) <|
@@ -285,8 +296,9 @@ def evalGraph : Body .eval :=
   .ret (.pair h4 h0)
 
 def decGraph : Body .dec :=
-  .bind .matrixMul (.pair (.fst (.snd h0)) (.fst h0)) <|
-  .bind .liftToConstPoly (.snd (.snd h1)) <|
+  .bind .innerProduct (.pair (.fst (.snd h0)) (.fst h0)) <|
+  .bind .liftToConstPoly h0 <|
+  .bind .liftToConstPoly (.snd (.snd h2)) <|
   .bind .matrixSub (.pair h0 h1) <|
   .bind .thresholdDecode h0 <|
   .ret h0
@@ -298,7 +310,9 @@ def design : Design tfheOpSpec stageIn stageOut
   | .eval   => evalGraph
   | .dec    => decGraph
 
-/-- Emit `sigaba-exec-graph-v1` JSON for a TFHE stage. -/
+/-- Emit a structural DAG preview (`sigaba-exec-graph-v1`, 1B/8B placeholder leaf widths,
+empty artifact maps) for a TFHE stage. Use `nativeNandExecGraphJson` for concrete PTX-bound
+ABI v1 GPU execution of the native `TFHE_LIB_PARAMETERS` NAND pipeline. -/
 def stageExecGraphJson (s : Stage) : String :=
   let name := match s with
     | .keyGen => "KeyGen"
@@ -306,5 +320,43 @@ def stageExecGraphJson (s : Stage) : String :=
     | .eval   => "Eval"
     | .dec    => "Dec"
   LatticeIR.stageExecGraphJson "LatticeIR+tfhe.blind_rotation" ("TFHE." ++ name) (design s)
+
+/-- Concrete native `TFHE_LIB_PARAMETERS` NAND GPU pipeline
+(`tfhe_nand_setup -> tfhe.blind_rotation -> tfhe_extract_modswitch -> tfhe_key_switch`):
+inputs `(left, right, ntt_tables)`, `((bsk_a, bsk_b), (ksk_a, ksk_b))` produce refreshed LWE `out`. -/
+def nativeNandGraph :
+    Graph tfheOpSpec [.mat ⊠ .mat ⊠ .mat, keyPair ⊠ keyPair] .mat :=
+  .bind .tfheNandSetup (.var .here) <|
+  .bind .blindRotation
+    (.pair (.pair (.fst (.snd (.var .here))) (.snd (.snd (.var .here))))
+      (.pair (.fst (.var .here))
+        (.pair (.fst (.var (.prev (.prev .here))))
+          (.snd (.snd (.var (.prev .here))))))) <|
+  .bind .tfheExtractModswitch
+    (.pair (.fst (.var .here))
+      (.pair (.snd (.var .here)) (.snd (.snd (.var (.prev (.prev .here))))))) <|
+  .bind .tfheKeySwitch
+    (.pair (.var .here) (.snd (.var (.prev (.prev (.prev (.prev .here))))))) <|
+  .ret (.var .here)
+
+open AbiV1 in
+/-- Concrete PTX-bound `sigaba-exec-graph-v1` JSON for native `TFHE_LIB_PARAMETERS` NAND
+(`n = 630`, `N = 1024`, `Q = [65537, 79873]`) with checked `LatticeIR.AbiV1` buffer sizes,
+launch configurations, and `kernels.json` SHA-256 digests. -/
+def nativeNandExecGraphJson : Except String String :=
+  PGraph.stageExecGraphJsonWith "LatticeIR+tfhe.blind_rotation" "TFHE.NativeNand"
+    (P := fun _ => OpExecAbi)
+    ⟨nativeNandGraph,
+      tfheNandSetup 26564 32372,
+      tfheBlindRotation,
+      tfheExtractModswitch 57736,
+      tfheKeySwitch,
+      ()⟩
+    [2524, 2524, tfheTables,
+      630 * 12 * 8192, 630 * 12 * 8192,
+      1024 * 8 * 630 * 4, 1024 * 8 * 4]
+    (fun _ a => a) 256
+
+#guard nativeNandExecGraphJson.isOk
 
 end MxxImplFHETfhe

@@ -1,8 +1,8 @@
 import MxxImplPEExpLUT.Core.RingBTVW.LayerReadRegisters
-import MxxStd.Machines.Prog.FlatCertificates
+import SigabaNeoStd.Machines.Prog.FlatCertificates
 import MxxImplPEExpLUT.Core.RingBTVW.LayerCipherEvaluator
-import MxxStd.Lattices.ProgAlgo.SimSLP
-import MxxStd.Lattices.ProgAlgo.SimStepGT
+import SigabaNeoStd.Lattices.ProgAlgo.SimSLP
+import SigabaNeoStd.Lattices.ProgAlgo.SimStepGT
 
 namespace AdvancedEncryption.RingBTVW.LayerProgram
 

@@ -1,5 +1,5 @@
-import MxxPrimitives.PECore.ExpLUT.Family.LayerParameters
-import MxxStd.Lattices.Algo.RingWords
+import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerParameters
+import SigabaNeoStd.Lattices.Algo.RingWords
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 

@@ -1,5 +1,5 @@
 import LatticeIR.PolyMachine
-import MxxStd.Lattices.ModuleLWE
+import SigabaNeoStd.Lattices.ModuleLWE
 import CslibFrontier.Foundations.Data.BitString.List.Binary
 import CslibFrontier.Foundations.Data.BitString.List
 import CslibFrontier.Probability.BitString

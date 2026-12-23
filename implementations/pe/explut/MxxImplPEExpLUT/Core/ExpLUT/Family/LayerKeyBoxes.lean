@@ -1,4 +1,4 @@
-import MxxPrimitives.PECore.ExpLUT.Family.LayerParameters
+import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerParameters
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.KeyBoxW
 
 /-! Sampling boxes for the growing ExpLUT key and the resulting abort probability. -/

@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncSamplers
-import MxxStd.Lattices.ProgAlgo.Mersenne.EncRow
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.EncRow
 
 /-!
 # Encoding rows of `Enc` on the words of the scheme

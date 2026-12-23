@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerImplementation
 import MxxImplPEExpLUT.Core.ExpLUT.AH.Unif
-import MxxStd.Lattices.BitLaw
-import MxxStd.Machines.FiniteAlg
+import SigabaNeoStd.Lattices.BitLaw
+import SigabaNeoStd.Machines.FiniteAlg
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 

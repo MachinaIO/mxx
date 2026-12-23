@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyGen
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeySize
-import MxxStd.Machines.Prog.LiteralCostLower
+import SigabaNeoStd.Machines.Prog.LiteralCostLower
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 

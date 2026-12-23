@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyReadTapes
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMWordWidth
-import MxxStd.Machines.Prog.PackedDegree
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMWordWidth
+import SigabaNeoStd.Machines.Prog.PackedDegree
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 open SigabaNeo SigabaNeo.Tape Tape.MVM AdvancedEncryption.ExpLUT.Prog

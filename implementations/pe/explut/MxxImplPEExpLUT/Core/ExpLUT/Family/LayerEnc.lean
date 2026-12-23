@@ -1,4 +1,4 @@
-import MxxPrimitives.PECore.ExpLUT.Family.LayerParameters
+import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerParameters
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.LayerEncMachine
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily

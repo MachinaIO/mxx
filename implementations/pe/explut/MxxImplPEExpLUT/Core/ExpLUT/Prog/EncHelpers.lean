@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncTailCodec
-import MxxStd.Machines.Prog.Lookup
+import SigabaNeoStd.Machines.Prog.Lookup
 
 /-! # Executable outer loop for all encryption helper pairs -/
 

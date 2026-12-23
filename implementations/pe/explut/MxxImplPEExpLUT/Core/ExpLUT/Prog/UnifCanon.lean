@@ -1,10 +1,10 @@
-import MxxPrimitives.PECore.ExpLUT.Prog.Words
-import MxxStd.Lattices.ProgAlgo.MatAdd
+import MxxImplPEExpLUT.Core.ExpLUT.Prog.Words
+import SigabaNeoStd.Lattices.ProgAlgo.MatAdd
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.Lift
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.Setup5
-import MxxStd.Lattices.ProgAlgo.Mersenne.Canon
-import MxxStd.Machines.Prog.Pass
-import MxxStd.Machines.Randomized
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.Canon
+import SigabaNeoStd.Machines.Prog.Pass
+import SigabaNeoStd.Machines.Randomized
 
 /-!
 # Sampling canonical "uniform" ring words

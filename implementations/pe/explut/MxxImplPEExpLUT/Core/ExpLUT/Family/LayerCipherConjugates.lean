@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerCipherDot
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncWordMath
-import MxxStd.Lattices.Encoding
+import SigabaNeoStd.Lattices.Encoding
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 

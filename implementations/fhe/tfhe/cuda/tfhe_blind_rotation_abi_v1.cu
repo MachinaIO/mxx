@@ -28,8 +28,11 @@ __device__ __forceinline__ void grid_barrier(uint32_t* status) {
         const uint32_t delta = blockIdx.x == 0 ? sense - (gridDim.x - 1) : 1;
         const uint32_t old = __nv_atomic_fetch_add(status, delta, __NV_ATOMIC_ACQ_REL,
                                                     __NV_THREAD_SCOPE_DEVICE);
-        while (((__nv_atomic_load_n(status, __NV_ATOMIC_ACQUIRE, __NV_THREAD_SCOPE_DEVICE)
-                 ^ old) & sense) == 0) {}
+        if (old < sense) {
+            while (__nv_atomic_load_n(status, __NV_ATOMIC_ACQUIRE, __NV_THREAD_SCOPE_DEVICE) < sense) {}
+        } else {
+            while (__nv_atomic_load_n(status, __NV_ATOMIC_ACQUIRE, __NV_THREAD_SCOPE_DEVICE) >= sense) {}
+        }
     }
     __syncthreads();
 }

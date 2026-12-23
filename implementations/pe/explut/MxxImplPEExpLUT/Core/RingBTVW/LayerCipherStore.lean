@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.LayerCipherRegisters
-import MxxStd.Machines.Prog.Lookup
+import SigabaNeoStd.Machines.Prog.Lookup
 
 namespace AdvancedEncryption.RingBTVW.LayerProgram
 

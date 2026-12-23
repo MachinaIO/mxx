@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerAddressClock
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerArithmeticLower
-import MxxStd.Machines.Prog.LoopCostLower
+import SigabaNeoStd.Machines.Prog.LoopCostLower
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.Address
 set_option maxHeartbeats 1600000

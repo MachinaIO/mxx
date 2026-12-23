@@ -1,8 +1,8 @@
 import MxxImplPEExpLUT.Core.RingBTVW.SimGame
 import MxxImplPEExpLUT.Core.RingBTVW.AHAssembly
-import MxxStd.Machines.Inline.InitCost
-import MxxStd.Machines.Compose.GuardCost
-import MxxStd.Machines.Inline.SupportInv
+import SigabaNeoStd.Machines.Inline.InitCost
+import SigabaNeoStd.Machines.Compose.GuardCost
+import SigabaNeoStd.Machines.Inline.SupportInv
 
 /-!
 # The reduction machine, from its parts

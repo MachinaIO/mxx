@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.DecAlg
-import MxxPrimitives.PECore.ExpLUT.Prog.Words
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMFam
+import MxxImplPEExpLUT.Core.ExpLUT.Prog.Words
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMFam
 
 /-!
 # Words representing the vectors and matrices of the evaluation (Dec, package F4)

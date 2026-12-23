@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Hybrid4
-import MxxStd.Lattices.Flood
-import MxxStd.Lattices.Homomorphic.NoiseBound
+import SigabaNeoStd.Lattices.Flood
+import SigabaNeoStd.Lattices.Homomorphic.NoiseBound
 
 /-!
 # The flooding hypothesis of hybrid 4 over `R_q`

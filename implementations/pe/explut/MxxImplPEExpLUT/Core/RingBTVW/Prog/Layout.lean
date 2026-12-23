@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.SimGame5
 import MxxImplPEExpLUT.Core.RingBTVW.Algo.KeyMatrix
-import MxxStd.Lattices.Algo.SimWords
+import SigabaNeoStd.Lattices.Algo.SimWords
 
 /-!
 # The word layouts of the reductions' challengers

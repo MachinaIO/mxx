@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerSegmentLower
-import MxxStd.Machines.Prog.FirstRoundLower
+import SigabaNeoStd.Machines.Prog.FirstRoundLower
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.Address
 open SigabaNeo SigabaNeo.Tape Tape.Prog Tape.RingVM AdvancedEncryption.PE.TapeBanks

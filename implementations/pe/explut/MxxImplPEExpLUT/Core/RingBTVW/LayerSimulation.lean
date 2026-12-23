@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.LayerImplementation
 import MxxImplPEExpLUT.Core.RingBTVW.FinalView
-import MxxStd.Machines.FiniteAlg
+import SigabaNeoStd.Machines.FiniteAlg
 
 namespace AdvancedEncryption.RingBTVW.LayerProgram
 

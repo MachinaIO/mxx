@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.KeyCoinVM
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMIO
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMIO
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.Setup5
 /-! Executable initialization and fair-coin sampling for one key-box candidate. -/
 namespace AdvancedEncryption.ExpLUT.Prog.KeySample

@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncCoins
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMIO
-import MxxStd.Machines.Prog.FrameIO
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMIO
+import SigabaNeoStd.Machines.Prog.FrameIO
 /-! # Encryption input parsing, random tape generation, and VM execution -/
 
 namespace AdvancedEncryption.ExpLUT.Prog.EncIO

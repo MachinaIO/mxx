@@ -41,8 +41,8 @@ with tempfile.TemporaryDirectory() as tmp:
         text = temp.read_text().replace(".version 9.1\n", ".version 9.0\n")
         if not re.search(r"^\.version 9\.0$", text, re.M):
             raise SystemExit(f"{source}: unsupported PTX version")
-        if re.search(r"(?<!\S)\.global\b|%envreg|prefetch\.global|\btrap\b", text):
-            raise SystemExit(f"{source}: forbidden global declaration, prefetch, envreg or trap")
+        if re.search(r"(?<!\S)\.global\b|%envreg|prefetch\.global|\btrap\b|\.cc\.", text):
+            raise SystemExit(f"{source}: forbidden global declaration, prefetch, envreg, trap or .cc op")
         temp.write_text(text)
         subprocess.run([cuda / "ptxas", "-arch=sm_89", temp, "-o", os.devnull], check=True)
         artifacts[target] = temp.read_bytes()

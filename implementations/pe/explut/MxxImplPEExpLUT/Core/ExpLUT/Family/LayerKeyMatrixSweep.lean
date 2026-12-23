@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyEvaluatorClock
-import MxxStd.Machines.Prog.PackedDegree
+import SigabaNeoStd.Machines.Prog.PackedDegree
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 open SigabaNeo SigabaNeo.Tape SigabaNeo.Tape.MVM AdvancedEncryption.ExpLUT.Prog

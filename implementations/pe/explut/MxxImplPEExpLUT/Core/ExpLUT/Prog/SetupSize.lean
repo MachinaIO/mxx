@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.SetupP
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.SetupEncDescA
-import MxxStd.Machines.Prog.FrameSize
-import MxxStd.Machines.Prog.VecBound
+import SigabaNeoStd.Machines.Prog.FrameSize
+import SigabaNeoStd.Machines.Prog.VecBound
 
 /-!
 # The description length of `Setup`

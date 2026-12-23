@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.LayerGateSum
-import MxxStd.Lattices.ProgAlgo.SimJoint
+import SigabaNeoStd.Lattices.ProgAlgo.SimJoint
 
 namespace AdvancedEncryption.RingBTVW.LayerProgram
 

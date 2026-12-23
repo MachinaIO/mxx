@@ -1,6 +1,6 @@
 import MxxPrimitives.PECore.Agreement
-import MxxStd.Machines.Scan
-import MxxStd.Machines.Inline.SupportInv
+import SigabaNeoStd.Machines.Scan
+import SigabaNeoStd.Machines.Inline.SupportInv
 import CslibFrontier.Languages.Probabilistic.Oracle.Simulation
 
 /-!

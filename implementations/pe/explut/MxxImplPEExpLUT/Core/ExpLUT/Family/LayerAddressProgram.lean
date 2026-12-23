@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerCipherMultiply
-import MxxStd.Machines.Prog.FlatCertificates
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMWF
+import SigabaNeoStd.Machines.Prog.FlatCertificates
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMWF
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.Address
 

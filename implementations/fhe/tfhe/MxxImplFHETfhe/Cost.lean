@@ -1,5 +1,5 @@
 import MxxImplFHETfhe.Machines
-import MxxStd.Machines.Prog.LeadingDegree
+import SigabaNeoStd.Machines.Prog.LeadingDegree
 
 /-!
 # Tight Polynomial Cost Proofs for Bootstrapped CGGI TFHE (`MxxImplFHETfhe.Cost`)

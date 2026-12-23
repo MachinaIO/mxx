@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerCipherEvaluator
-import MxxStd.Machines.Prog.Lookup
+import SigabaNeoStd.Machines.Prog.Lookup
 
 /-! Physical address rounds of the ciphertext evaluator. The LUT enumeration visits
 public addresses, so the address and bit index specialize the tape program. -/

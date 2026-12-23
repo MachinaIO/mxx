@@ -3,10 +3,10 @@ import MxxImplPEExpLUT.Core.Utils.Game.LayerCodes
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.Post
 import MxxImplPEExpLUT.Core.RingBTVW.LayerHybridChain
 import MxxImplPEExpLUT.Core.RingBTVW.LayerSetupCost
-import MxxStd.Machines.Compose.GuardCost
-import MxxStd.Machines.Compose.LinCost
-import MxxStd.Lattices.RingLWEWord
-import MxxStd.Machines.Prog.FrameParseX
+import SigabaNeoStd.Machines.Compose.GuardCost
+import SigabaNeoStd.Machines.Compose.LinCost
+import SigabaNeoStd.Lattices.RingLWEWord
+import SigabaNeoStd.Machines.Prog.FrameParseX
 
 namespace AdvancedEncryption.RingBTVW.LayerProgram.Hybrids
 open SigabaNeo SigabaNeo.Tape SigabaNeo.Lattices RingLWEWord Family Fresh

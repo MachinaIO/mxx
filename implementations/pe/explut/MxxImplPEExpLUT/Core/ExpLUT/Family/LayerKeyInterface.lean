@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyMachine
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncFront
-import MxxStd.Machines.Prog.FrameOut
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMIO
+import SigabaNeoStd.Machines.Prog.FrameOut
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMIO
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.KeyMachine
 open AdvancedEncryption.ExpLUT.Prog AdvancedEncryption.PE.BranchingProgram

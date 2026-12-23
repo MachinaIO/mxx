@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerDecTemplateCost
-import MxxStd.Machines.Prog.TableCost
+import SigabaNeoStd.Machines.Prog.TableCost
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.Address
 

@@ -1913,8 +1913,24 @@ def opcode : TfheOp → Kernel
       (fun x => polySubList x.1.1 x.1.2 [] x.2) (by fun_prop)
   | .gadgetDecompose => det (encPair dims vec) (encList vec)
       (fun x => bitDecompPoly x.1.1 x.1.2 x.2) (by apply polyBitDecompPoly <;> fun_prop)
-  | .modulusSwitch => det (encPair encNat (encPair encUnary encNat)) encUnary
-      (fun x => modSwitchNat x.1 x.2.1 x.2.2) (by fun_prop)
+  | .modulusSwitch =>
+      let encArg := encPair (encPair encNat encUnary) vec
+      det encArg (encList encUnary)
+        (fun x => x.2.map (modSwitchNat x.1.1 x.1.2))
+        (by
+          refine ComputableInPolyTime.mapWithInput (by fun_prop) ?_
+          exact computableInPolyTime_modSwitchNat
+            (by fun_prop) (by fun_prop) (ComputableInPolyTime.snd encArg encNat))
+  | .innerProduct =>
+      let encArg := encPair dims (encPair vec encBits)
+      det encArg encNat
+        (fun x => lweDotList x.1.1 (2 ^ x.1.2) x.2.1 x.2.2)
+        (by
+          apply computableInPolyTime_lweDotList
+          · fun_prop
+          · exact ComputableInPolyTime.binary_two_pow.comp (by fun_prop)
+          · intro; positivity
+          all_goals fun_prop)
   | .multiplyMonomial => det (encPair (encPair encUnary encNat) (encPair encUnary vec)) vec
       (fun x => polyRotateList x.1.1 x.1.2 x.2.1 x.2.2) (by fun_prop)
   | .extractCoefficient => det (encPair encUnary vec) encNat
@@ -1944,7 +1960,9 @@ theorem opTable_spec (o : TfheOp) (n : ℕ) (x : (opcode o).Input)
 
 end
 
-/-- Compiled TFHE implementation via `LatticeIR.compileWith`. -/
+/-- Stage 1 submission bridge returning the independently verified monolithic TFHE TM family
+`tfheImpl`. Structural graph compilation lives in `LatticeIR.Compiler`; end-to-end
+whole-schedule refinement between `design` + `opTable` and `tfheImpl` is deferred to Stage 2. -/
 noncomputable def compiledImpl : ℕ → Impl SecretKeyFHE.sig 0 :=
   LatticeIR.compileWith design irCompiler opTable
 

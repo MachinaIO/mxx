@@ -1,8 +1,8 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Fresh.Scheme
-import MxxStd.Lattices.Basic
+import SigabaNeoStd.Lattices.Basic
 import CslibFrontier.Languages.Probabilistic.Basic
 import CslibFrontier.Probability.PMF
-import MxxStd.Lattices.Stat
+import SigabaNeoStd.Lattices.Stat
 import CslibFrontier.Languages.Probabilistic.Oracle.Interaction
 
 /-!

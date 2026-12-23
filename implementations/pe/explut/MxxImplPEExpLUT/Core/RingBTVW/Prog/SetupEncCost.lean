@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.EncP
-import MxxStd.Machines.Prog.FrameSize
+import SigabaNeoStd.Machines.Prog.FrameSize
 
 /-!
 # Clocks and description lengths of the compiled `Setup` and `Enc`

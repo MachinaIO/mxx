@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.RingBTVW.LayerProgram
 import MxxImplPEExpLUT.Core.Utils.Gates.Eval
-import MxxStd.Machines.GatesSLP
-import MxxStd.Lattices.Homomorphic.RegProg
+import SigabaNeoStd.Machines.GatesSLP
+import SigabaNeoStd.Lattices.Homomorphic.RegProg
 
 /-! The unary destination/operand stream consumed by the register evaluator. Each gate owns
 one slot. Two final NANDs place the selected Boolean in the last instruction's destination. -/

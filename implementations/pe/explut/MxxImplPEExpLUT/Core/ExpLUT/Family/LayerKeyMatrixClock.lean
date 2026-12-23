@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyFetchClock
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerCoefficientSpace
-import MxxStd.Machines.Prog.WidthSource
+import SigabaNeoStd.Machines.Prog.WidthSource
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 open SigabaNeo SigabaNeo.Tape SigabaNeo.Tape.MVM AdvancedEncryption.ExpLUT.Prog

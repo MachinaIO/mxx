@@ -1,7 +1,10 @@
 import MxxImplFHEBgv.Algebra
 
-/-! Coefficient arithmetic for the native bgv-54 profile in crates/fhe/src/utils.rs.
-These identities use the odd CRT primes independently of the power-of-two TM family. -/
+/-! Coefficient arithmetic for the native `bgv-54` GPU profile (`N = 8192`, 3×54-bit `Q`,
+56-bit `P`, `t = 1032193`). These identities certify the odd CRT prime arithmetic
+independently of the power-of-two submission TM family. When invoking
+`LatticeIR.AbiV1.bgvDecryptPhase`, the caller is responsible for passing `fInv = q2 % t`
+to cancel the level-drop factor `nextFactor` proved in `drop_phase`. -/
 namespace MxxImplFHEBgv.NativeProfile
 
 abbrev q0 : ℤ := 18014398507892737

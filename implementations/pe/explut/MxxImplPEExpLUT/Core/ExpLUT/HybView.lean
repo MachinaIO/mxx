@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.SimEval
-import MxxStd.Lattices.LeftoverHash
+import SigabaNeoStd.Lattices.LeftoverHash
 
 /-!
 # The views of the hybrids

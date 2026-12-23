@@ -989,6 +989,30 @@ def opcode : LatticeIR.Op → Kernel
       (fun x => centeredMod3List x.1 x.2) (by apply computableInPolyTime_centeredMod3List <;> fun_prop)
   | .select => det (encPair encBool (encPair vec vec)) vec
       (fun x => if x.1 then x.2.1 else x.2.2) (by apply ComputableInPolyTime.ite' <;> fun_prop)
+  | .rowDotProduct =>
+      let encRows := encList vec
+      let encArg := encPair (encPair dims encUnary) (encPair encRows encRows)
+      det encArg vec
+        (fun x => polySumList x.1.1.1 (2 ^ x.1.1.2)
+          ((List.range x.1.2).map fun j =>
+            polyMulList x.1.1.1 (2 ^ x.1.1.2) (x.2.1.getD j []) (x.2.2.getD j [])))
+        (by
+          have hN : ComputableInPolyTime (fun x : ((ℕ × ℕ) × ℕ) × (List (List ℕ) × List (List ℕ)) => x.1.1.1) encArg encUnary := by fun_prop
+          have hQ : ComputableInPolyTime (fun x : ((ℕ × ℕ) × ℕ) × (List (List ℕ) × List (List ℕ)) => 2 ^ x.1.1.2) encArg encNat :=
+            ComputableInPolyTime.binary_two_pow.comp (by fun_prop)
+          have hR : ComputableInPolyTime (fun x : ((ℕ × ℕ) × ℕ) × (List (List ℕ) × List (List ℕ)) => List.range x.1.2) encArg (encList encUnary) := by fun_prop
+          have hprods : ComputableInPolyTime
+              (fun x : ((ℕ × ℕ) × ℕ) × (List (List ℕ) × List (List ℕ)) =>
+                (List.range x.1.2).map fun j =>
+                  polyMulList x.1.1.1 (2 ^ x.1.1.2) (x.2.1.getD j []) (x.2.2.getD j []))
+              encArg (encList vec) := by
+            refine ComputableInPolyTime.mapWithInput hR ?_
+            apply computableInPolyTime_polyMulList
+            · fun_prop
+            · exact ComputableInPolyTime.binary_two_pow.comp (by fun_prop)
+            · intro; positivity
+            all_goals fun_prop
+          exact computableInPolyTime_polySumList hN hQ (fun _ => by positivity) hprods)
   | _ => det encBits encBits (fun _ => []) (ComputableInPolyTime.const [])
 
 /-- The unreferenced opcodes use an empty response. -/
@@ -1001,7 +1025,9 @@ theorem opTable_spec (o : LatticeIR.Op) (n : ℕ) (x : (opcode o).Input)
 
 end
 
-/-- Compiled BGV implementation via `LatticeIR.compileWith`. -/
+/-- Stage 1 submission bridge returning the independently verified monolithic BGV TM family
+`bgvImpl`. Structural graph compilation lives in `LatticeIR.Compiler`; end-to-end
+whole-schedule refinement between `design` + `opTable` and `bgvImpl` is deferred to Stage 2. -/
 noncomputable def compiledImpl : ℕ → Impl PublicKeyFHE.sig 0 :=
   LatticeIR.compileWith design irCompiler opTable
 

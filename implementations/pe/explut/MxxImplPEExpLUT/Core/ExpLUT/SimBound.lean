@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.SimEval
-import MxxPrimitives.PECore.ExpLUT.Noise
+import MxxImplPEExpLUT.Core.ExpLUT.Noise
 import Mathlib.Data.Matrix.Basic
 
 /-!

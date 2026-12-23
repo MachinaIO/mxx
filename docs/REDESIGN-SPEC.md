@@ -115,7 +115,7 @@ mxx/
 │   └── MxxPrimitives/
 │       ├── PE.lean                      #   MxxPrimitives.PE (PredicateEncryption + sigaba problem)
 │       ├── FHE.lean                     #   MxxPrimitives.FHE (sigaba primitive FHE + sigaba problem)
-│       └── IO.lean                      #   MxxPrimitives.IO (IdealObfuscation + sigaba problem)
+│       └── IdealObf.lean                #   MxxPrimitives.IdealObf (re-exports SigabaNeoStd.Foundations.IdealObfuscation)
 │
 ├── irs/                                 # Reusable, AI-designed IRs (shared across primitives & impls)
 │   ├── lattice-ir/                      #   Pure-Lean Lake package `LatticeIR` (SigabaNeo + MxxStd only)

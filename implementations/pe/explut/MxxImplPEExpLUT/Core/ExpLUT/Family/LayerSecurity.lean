@@ -1,9 +1,9 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerSamplingLoss
-import MxxPrimitives.PECore.ExpLUT.Family.LayerRegistry
+import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerRegistry
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerReductionChallenge
 import MxxImplPEExpLUT.Core.ExpLUT.AH.CircBridge
 import MxxImplPEExpLUT.Core.Utils.Game.Assembly
-import MxxStd.Crypto.QuadLoss
+import SigabaNeoStd.Crypto.QuadLoss
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 open SigabaNeo

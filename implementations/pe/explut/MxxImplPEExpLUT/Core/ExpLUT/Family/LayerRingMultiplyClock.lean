@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerAccumulatorLower
-import MxxStd.Machines.Prog.XAbs
-import MxxStd.Lattices.ProgAlgo.ValPhysicalCost
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMCost
+import SigabaNeoStd.Machines.Prog.XAbs
+import SigabaNeoStd.Lattices.ProgAlgo.ValPhysicalCost
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMCost
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.Address
 open SigabaNeo SigabaNeo.Tape Tape.Prog Tape.RingVM Tape.Sym Tape.Prog.SpecT Tape.Prog.MersenneT

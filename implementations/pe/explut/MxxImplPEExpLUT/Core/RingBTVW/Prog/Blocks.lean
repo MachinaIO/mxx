@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.C0
-import MxxStd.Lattices.ProgAlgo.Hash
-import MxxStd.Lattices.ProgAlgo.SpecZ
+import SigabaNeoStd.Lattices.ProgAlgo.Hash
+import SigabaNeoStd.Lattices.ProgAlgo.SpecZ
 
 /-!
 # Word blocks with their templates

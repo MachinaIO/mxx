@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.Lift
-import MxxStd.Lattices.ProgAlgo.Spec
-import MxxStd.Machines.Prog.Split
+import SigabaNeoStd.Lattices.ProgAlgo.Spec
+import SigabaNeoStd.Machines.Prog.Split
 
 /-!
 # The trapdoor row `B₁ = toB₁ (a, b)` as a component block

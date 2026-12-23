@@ -1,4 +1,4 @@
-import MxxPrimitives.PECore.ExpLUT.Family.LayerParameters
+import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerParameters
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.Samplers
 
 /-! Setup of the indexed ExpLUT family, including its parameter input and public output. -/

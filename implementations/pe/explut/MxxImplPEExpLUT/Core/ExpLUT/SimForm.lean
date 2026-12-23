@@ -1,4 +1,4 @@
-import MxxPrimitives.PECore.ExpLUT.Scheme
+import MxxImplPEExpLUT.Core.ExpLUT.Scheme
 
 /-!
 # Simulation forms (Appendix A, Definition 3 and Lemma 10)

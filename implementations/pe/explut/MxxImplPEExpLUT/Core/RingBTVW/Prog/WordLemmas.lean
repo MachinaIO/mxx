@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.Blocks
-import MxxStd.Lattices.Algo.BoxWords
+import SigabaNeoStd.Lattices.Algo.BoxWords
 
 /-!
 # The word functions of the blocks on encodings

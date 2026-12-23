@@ -8,9 +8,13 @@ import MxxImplFHEBgv.Security
 # Leveled RNS-BGV Submission (`implementations/fhe/bgv/`)
 
 Closed `sigaba submission` of leveled RNS-BGV over `R_3 = ℤ_3[X]/(X^N + 1)` targeting
-`MxxPrimitives.BgvFHE`, built directly over the shared `LatticeIR` (`irs/lattice-ir/`) with
-**zero** implementation-specific IR opcodes, and independently verifiable against
-`approved/fhe-bgv.problem.json`.
+`MxxPrimitives.BgvFHE`, independently verifiable against `approved/fhe-bgv.problem.json`.
+
+Stage 1 pairs the independently verified monolithic BGV TM family (`bgvImpl`) with a shared
+`LatticeIR` stage design (`MxxImplFHEBgv.design`, zero BGV-specific opcodes), per-opcode TM
+contracts (`opTable_spec`), and a concrete PTX-bound native `bgv-54` GPU `ExecGraph`
+exporter (`nativeEvalExecGraphJson`). Whole-schedule refinement between `LatticeIR.Compiler`
+and `bgvImpl` is Stage 2 work.
 -/
 
 namespace MxxImplFHEBgv

@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncInitTime
-import MxxStd.Machines.Prog.FamilyCost
+import SigabaNeoStd.Machines.Prog.FamilyCost
 
 /-! The final ciphertext phase executes once per indexed attribute byte. -/
 namespace AdvancedEncryption.ExpLUT.Family

@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.ReductionMachine
 import MxxImplPEExpLUT.Core.Utils.Game.HandlersBP
-import MxxStd.Machines.Prog.Pass
+import SigabaNeoStd.Machines.Prog.Pass
 
 /-!
 # The post-processing machine of the reduction

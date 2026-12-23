@@ -1,5 +1,5 @@
 import MxxPrimitives.FHE
-import MxxStd.Lattices.Algo.RingWords
+import SigabaNeoStd.Lattices.Algo.RingWords
 import CslibFrontier.Foundations.Algebra.Negacyclic
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring

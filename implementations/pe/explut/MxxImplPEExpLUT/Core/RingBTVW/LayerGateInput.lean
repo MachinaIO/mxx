@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.RingBTVW.LayerGateStore
 import MxxImplPEExpLUT.Core.RingBTVW.Algo.KeyMatrix
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.KeyP
-import MxxStd.Machines.Prog.Moves
+import SigabaNeoStd.Machines.Prog.Moves
 
 namespace AdvancedEncryption.RingBTVW.LayerProgram
 

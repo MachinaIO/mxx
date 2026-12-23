@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncTimeConf
-import MxxStd.Machines.Prog.XAbs
+import SigabaNeoStd.Machines.Prog.XAbs
 /-!
 # Placed per-tape bounds at fixed variable values (tight encryption clock, part 1)
 

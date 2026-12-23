@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Algo.KeyTrySim
-import MxxStd.Lattices.ProgAlgo.BoxProgs
-import MxxStd.Lattices.ProgAlgo.Nand
+import SigabaNeoStd.Lattices.ProgAlgo.BoxProgs
+import SigabaNeoStd.Lattices.ProgAlgo.Nand
 
 /-!
 # One try of key generation with the simulated trapdoor, as a tape program

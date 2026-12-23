@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerAddressRound
-import MxxStd.Lattices.ProgAlgo.Mersenne.GadRow
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.GadRow
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.Address
 

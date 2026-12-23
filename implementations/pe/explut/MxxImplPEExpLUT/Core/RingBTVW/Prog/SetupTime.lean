@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.Chi
-import MxxStd.Machines.Prog.SampleTime
-import MxxStd.Machines.Inline.Regions
+import SigabaNeoStd.Machines.Prog.SampleTime
+import SigabaNeoStd.Machines.Inline.Regions
 
 /-!
 # Time bounds of the setup programs

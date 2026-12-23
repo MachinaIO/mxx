@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.SetupP
-import MxxStd.Lattices.ProgAlgo.BinMul
+import SigabaNeoStd.Lattices.ProgAlgo.BinMul
 import MxxImplPEExpLUT.Core.RingBTVW.Algo.KeyWords
 
 /-!

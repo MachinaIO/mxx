@@ -1,4 +1,4 @@
-import MxxPrimitives.PECore.ExpLUT.Scheme
+import MxxImplPEExpLUT.Core.ExpLUT.Scheme
 
 /-!
 # The decryption algorithm in the order of the machine (ring level)

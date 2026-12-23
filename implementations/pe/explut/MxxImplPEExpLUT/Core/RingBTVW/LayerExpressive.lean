@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.LayerRegisters
-import MxxStd.Machines.GatesSLPBound
-import MxxStd.Machines.Prog.FrameIO
+import SigabaNeoStd.Machines.GatesSLPBound
+import SigabaNeoStd.Machines.Prog.FrameIO
 
 namespace AdvancedEncryption.RingBTVW.LayerProgram
 

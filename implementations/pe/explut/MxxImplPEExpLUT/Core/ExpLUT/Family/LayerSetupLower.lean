@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeySize
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.SetupConf
-import MxxStd.Machines.Prog.FirstRoundLower
+import SigabaNeoStd.Machines.Prog.FirstRoundLower
 
 /-! Lower bounds on the Setup clock from the initialized tapes at the matrix product. -/
 namespace AdvancedEncryption.ExpLUT.LayerFamily

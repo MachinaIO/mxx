@@ -54,6 +54,8 @@ inductive Op where
   -- Decoding & control
   | thresholdDecode
   | select
+  | innerProduct
+  | rowDotProduct
   | bgvCtMul | bgvKsMul | tfheNandSetup | tfheExtractModswitch | tfheKeySwitch
   | rnsModUpWithTables | rnsModDownWithTables
   deriving Repr, DecidableEq
@@ -93,6 +95,8 @@ def Op.opId : Op → String
   | .preimageSample        => "mxx.preimage_sample"
   | .thresholdDecode       => "mxx.threshold_decode"
   | .select                => "mxx.select"
+  | .innerProduct          => "mxx.inner_product"
+  | .rowDotProduct         => "mxx.row_dot_product"
 
 theorem Op.opId_injective : Function.Injective Op.opId := by
   intro a b h
@@ -102,7 +106,7 @@ def Op.dom : Op → Ty
   | .bgvCtMul | .bgvKsMul | .tfheNandSetup | .tfheExtractModswitch | .tfheKeySwitch
   | .rnsModDownWithTables => .mat ⊠ .mat ⊠ .mat
   | .rnsModUpWithTables => .mat ⊠ .mat
-  | .matrixAdd | .matrixSub | .matrixMul | .concat => .mat ⊠ .mat
+  | .matrixAdd | .matrixSub | .matrixMul | .concat | .innerProduct | .rowDotProduct => .mat ⊠ .mat
   | .matrixNegate | .modulusSwitch | .modulusReduce | .rnsModUp | .rnsModDown
   | .blockModSwitch | .transpose | .slice | .gadgetDecompose => .mat
   | .matrixScale | .ringAutomorphism | .multiplyMonomial | .extractCoefficient => .scalar ⊠ .mat
@@ -115,7 +119,7 @@ def Op.dom : Op → Ty
 
 def Op.cod : Op → Ty
   | .tfheNandSetup => .mat ⊠ .mat ⊠ .mat
-  | .extractCoefficient => .scalar
+  | .extractCoefficient | .innerProduct => .scalar
   | .thresholdDecode => .bits
   | _ => .mat
 

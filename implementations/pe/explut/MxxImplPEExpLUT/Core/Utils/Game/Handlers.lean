@@ -1,8 +1,8 @@
 import MxxImplPEExpLUT.Core.Utils.Game.Generic
-import MxxStd.Machines.Inline.Regions
-import MxxStd.Machines.Inline.ProgRoutine
-import MxxStd.Machines.Inline.Oracle
-import MxxStd.Encode.Enum
+import SigabaNeoStd.Machines.Inline.Regions
+import SigabaNeoStd.Machines.Inline.ProgRoutine
+import SigabaNeoStd.Machines.Inline.Oracle
+import SigabaNeoStd.Encode.Enum
 
 /-!
 # Handlers for the generic attribute-hiding oracle

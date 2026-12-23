@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerAccumulatorLower
-import MxxStd.Machines.Prog.PackedDegree
+import SigabaNeoStd.Machines.Prog.PackedDegree
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.Address
 open SigabaNeo SigabaNeo.Tape Tape.Prog Tape.RingVM AdvancedEncryption.PE.TapeBanks

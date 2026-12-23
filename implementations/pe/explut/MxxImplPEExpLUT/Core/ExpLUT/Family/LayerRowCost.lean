@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerOutputCost
-import MxxStd.Machines.Prog.WeightedPolynomial
+import SigabaNeoStd.Machines.Prog.WeightedPolynomial
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 open SigabaNeo SigabaNeo.Tape Tape.Prog Tape.Sym Prog EncW

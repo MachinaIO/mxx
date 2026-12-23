@@ -1,5 +1,5 @@
 import MxxImplPEExpLUT.Core.RingBTVW.KeyGen
-import MxxStd.Lattices.Boxes
+import SigabaNeoStd.Lattices.Boxes
 
 /-!
 # The boxes of key generation

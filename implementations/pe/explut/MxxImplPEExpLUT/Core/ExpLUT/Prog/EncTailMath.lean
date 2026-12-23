@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncWordMath
-import MxxStd.Lattices.ProgAlgo.Mersenne.EncTail
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMDot
-import MxxStd.Lattices.ProgAlgo.Mersenne.VMRing
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.EncTail
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMDot
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.VMRing
 
 /-! # The message row of the encryption tail agrees with the scheme -/
 

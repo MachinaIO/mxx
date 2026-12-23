@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.EncRow
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.SetupP
-import MxxStd.Lattices.ProgAlgo.Mersenne.EncZRow
-import MxxStd.Lattices.Homomorphic.BinaryDigits
+import SigabaNeoStd.Lattices.ProgAlgo.Mersenne.EncZRow
+import SigabaNeoStd.Lattices.Homomorphic.BinaryDigits
 
 /-!
 # The words of the ciphertext of `Enc`: the ring identities behind the machine

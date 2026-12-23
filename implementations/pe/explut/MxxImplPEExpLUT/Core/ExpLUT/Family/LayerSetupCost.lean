@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.SetupConf
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeySize
-import MxxStd.Machines.Prog.FamilyCost
+import SigabaNeoStd.Machines.Prog.FamilyCost
 
 /-! A degree certificate for the clock and transition table of the compiled Setup. -/
 

@@ -6,9 +6,14 @@ import MxxImplPEExpLUT.Core.ExpLUT
 # ExpLUT Predicate Encryption submission (`implementations/pe/explut/`)
 
 Closed `sigaba submission` of the ExpLUT predicate encryption scheme for
-`MxxPrimitives.GrowingBranchingPE`, wired through the shared `LatticeIR` (`irs/lattice-ir/`)
-with **zero** implementation-specific IR opcodes and independently verifiable against
+`MxxPrimitives.GrowingBranchingPE`, independently verifiable against
 `approved/pe-explut.problem.json`.
+
+Stage 1 pairs the independently verified monolithic ExpLUT TM family (`LayerFamily.implementation`)
+with a single-layer schematic `LatticeIR` design (`MxxImplPEExpLUT.design`, zero ExpLUT-specific
+opcodes) and per-opcode `XProg` TM contracts (`opTable_spec`, `trapdoor_run`, `uniform_run`,
+`gaussian_run`, `preimage_run`, `ringProgram_run`). The full growing branching-program layer
+traversal lives in `MxxImplPEExpLUT.Core.ExpLUT`; whole-schedule refinement is Stage 2 work.
 -/
 
 namespace MxxImplPEExpLUT
@@ -43,7 +48,9 @@ private abbrev h3 {Γ a b c d} : Expr (d :: c :: b :: a :: Γ) a := .var (.prev 
 private abbrev h4 {Γ a b c d e} : Expr (e :: d :: c :: b :: a :: Γ) a :=
   .var (.prev (.prev (.prev (.prev .here))))
 
-/-- ExpLUT stage graphs expressed purely over shared `LatticeIR.opSpec` (zero custom opcodes). -/
+/-- Single-layer schematic ExpLUT stage graphs expressed purely over shared `LatticeIR.opSpec`
+(zero custom opcodes). Full growing branching-program layer traversal and address summation
+are implemented in `MxxImplPEExpLUT.Core.ExpLUT`; whole-schedule lowering is Stage 2 work. -/
 def design : Design opSpec stageIn stageOut
   | .setup =>
     .bind .trapdoorSample .unit <|
@@ -73,7 +80,8 @@ def design : Design opSpec stageIn stageOut
     .bind .thresholdDecode h0 <|
     .ret h0
 
-/-- Emit `sigaba-exec-graph-v1` JSON for an ExpLUT stage. -/
+/-- Emit a structural DAG preview (`sigaba-exec-graph-v1`, 1B/8B placeholder leaf widths,
+empty artifact maps) for a schematic ExpLUT stage. -/
 def stageExecGraphJson (s : Stage) : String :=
   let name := match s with
     | .setup  => "Setup"
@@ -82,7 +90,9 @@ def stageExecGraphJson (s : Stage) : String :=
     | .dec    => "Dec"
   LatticeIR.stageExecGraphJson "LatticeIR" ("ExpLUT." ++ name) (design s)
 
-/-- Stage compiler connecting the shared `LatticeIR` design to the ExpLUT Turing-machine family. -/
+/-- Stage 1 submission bridge returning the independently verified monolithic ExpLUT TM family.
+Whole-schedule refinement between `LatticeIR.Compiler` and `LayerFamily.implementation` is
+deferred to Stage 2. -/
 noncomputable def irCompiler :
     StageCompiler (spec := opSpec) (stageIn := stageIn) (stageOut := stageOut)
       AdvancedEncryption.PredicateEncryption.sig 0 where
@@ -255,7 +265,7 @@ theorem ringProgram_run (D : Dims) (c : MVM.Code) (hw : c.WFc) (header a b : Lis
 
 end
 
-/-- Compiled ExpLUT implementation via `LatticeIR.compileWith`. -/
+/-- Stage 1 submission entry point returning the verified monolithic ExpLUT TM family. -/
 noncomputable def compiledImpl : ℕ → Impl AdvancedEncryption.PredicateEncryption.sig 0 :=
   LatticeIR.compileWith design irCompiler opTable
 
@@ -264,6 +274,9 @@ private theorem growingBranchingStates_pos : 0 < MxxPrimitives.growingBranchingS
 private noncomputable def expLUTPreds :
     (n : ℕ) → FunctionClass (Growing.univ MxxPrimitives.growingBranchingStates growingBranchingStates_pos n).Attr Bool :=
   fun n => preds (linearUseParams n) (implementation MxxPrimitives.growingBranchingStates growingBranchingStates_pos n)
+
+private theorem growingBranchingLatticeParams_eq (S n : ℕ) :
+    MxxPrimitives.growingBranchingLatticeParams S n = latticeParameters S n := rfl
 
 /-- Complete, closed `sigaba submission` of ExpLUT predicate encryption (correctness,
 expressiveness, weak attribute hiding under circular Ring-LWE, and tight executed costs
@@ -294,7 +307,7 @@ sigaba submission ExpLUT : GrowingBranchingPE where
         have h := hdeps _ (List.Mem.head _)
         simpa [Premise.Holds, GrowingBranchingPE.registry, Registry.of,
           GrowingBranchingPE.assumptions, GrowingBranchingPE.premise.CircRLWE,
-          GrowingBranchingPE.strength.CircRLWE,
+          GrowingBranchingPE.strength.CircRLWE, growingBranchingLatticeParams_eq,
           DSL.register, Subst.eval_identity, premise, registry, assumptions,
           SigabaNeo.Lattices.CircularRingLWE.decision, premiseStrength] using h
       exact (submission_spec MxxPrimitives.growingBranchingStates growingBranchingStates_pos).1

@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerReductionTest
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerSecurity
-import MxxStd.Machines.Inline.InitStructCost
+import SigabaNeoStd.Machines.Inline.InitStructCost
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily.ReductionSetup
 open SigabaNeo SigabaNeo.Tape SigabaNeo.Inline PE.Generic PE.BranchingProgram AdvancedEncryption.ExpLUT.Prog

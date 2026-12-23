@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.GrowingBP
-import MxxStd.Lattices.Homomorphic.BoolBuild
-import MxxStd.Lattices.Homomorphic.Depth
+import SigabaNeoStd.Lattices.Homomorphic.BoolBuild
+import SigabaNeoStd.Lattices.Homomorphic.Depth
 
 /-! Compiling byte tables to shared NAND gates. At each layer one output wire is
 materialized per state and all predecessors read that bank of wires. -/

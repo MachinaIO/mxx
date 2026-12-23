@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.RingBTVW.LayerGateInput
-import MxxStd.Lattices.ProgAlgo.ValWF
-import MxxStd.Machines.Prog.Lookup
+import SigabaNeoStd.Lattices.ProgAlgo.ValWF
+import SigabaNeoStd.Machines.Prog.Lookup
 
 namespace AdvancedEncryption.RingBTVW.LayerProgram
 

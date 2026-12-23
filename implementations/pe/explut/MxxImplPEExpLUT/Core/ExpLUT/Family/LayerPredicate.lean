@@ -1,7 +1,7 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Family.LayerKeyTables
 import MxxImplPEExpLUT.Core.Utils.Gates.Eval
-import MxxStd.Encode.Enum
-import MxxStd.Machines.Prog.FrameIO
+import SigabaNeoStd.Encode.Enum
+import SigabaNeoStd.Machines.Prog.FrameIO
 
 namespace AdvancedEncryption.ExpLUT.LayerFamily
 

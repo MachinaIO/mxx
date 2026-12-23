@@ -2,9 +2,9 @@ import MxxImplPEExpLUT.Core.RingBTVW.ReductionMachine
 import MxxImplPEExpLUT.Core.RingBTVW.Prog.Post
 import MxxImplPEExpLUT.Core.Utils.Game.Assembly
 import MxxImplPEExpLUT.Core.Utils.Game.HandlersP
-import MxxStd.Machines.Inline.InitPerQuery
-import MxxStd.Machines.Compose.GuardCost
-import MxxStd.Machines.Compose.LinCost
+import SigabaNeoStd.Machines.Inline.InitPerQuery
+import SigabaNeoStd.Machines.Compose.GuardCost
+import SigabaNeoStd.Machines.Compose.LinCost
 
 namespace AdvancedEncryption.PE.Generic
 open SigabaNeo SigabaNeo.Tape SigabaNeo.Inline Cslib Cslib.Probability

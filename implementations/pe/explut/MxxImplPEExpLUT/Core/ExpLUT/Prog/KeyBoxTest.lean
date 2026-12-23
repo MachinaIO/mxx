@@ -1,6 +1,6 @@
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.KeyTryVM
 import MxxImplPEExpLUT.Core.ExpLUT.Prog.KeyBoxW
-import MxxStd.Lattices.BallTest
+import SigabaNeoStd.Lattices.BallTest
 /-! The VM's accumulated high-digit test is exactly small-box membership. -/
 namespace AdvancedEncryption.ExpLUT.Prog
 

@@ -25,6 +25,19 @@ execution.**
 See [`REDESIGN-SPEC.md`](REDESIGN-SPEC.md) and [`SIGABANEO-ADDITIONS-SPEC.md`](SIGABANEO-ADDITIONS-SPEC.md)
 for the full specification and `SigabaNeo` runtime/hardware-verification contract.
 
+### Verification Modes (Lightweight vs. Full Final Gate)
+
+Submission verification is split into two tiers via [`scripts/verify_submissions.py`](scripts/verify_submissions.py):
+
+- **Lightweight audit (`--mode fast`, default for development & PR CI):** runs incremental `lake build`, verifies exact byte-for-byte agreement with `approved/*.problem.json`, audits `primitives/`, `irs/lattice-ir/`, and the target implementation for forbidden constructs (`sorry`, `admit`, `axiom`, `unsafe`, `partial`, `implemented_by`, `extern`, metaprogramming escape hatches), and checks `SigabaNeo.Submission` goal binding + `#print axioms` (standard axioms only). Completes in seconds.
+  ```sh
+  python3 scripts/verify_submissions.py --mode fast --target all
+  ```
+- **Full replay audit (`--mode full`, final release & submission gate ONLY):** invokes `SigabaNeo`'s `sigaba_cli.py verify --against` for clean-room recompilation and full Lean kernel replay (`base.toKernelEnv.replay`).
+  ```sh
+  python3 scripts/verify_submissions.py --mode full --target bgv --sigaba-cli /path/to/SigabaNeo/python/sigaba_cli.py
+  ```
+
 ## Why mxx
 
 Lattice-based schemes spend most of their time on polynomial matrix arithmetic, gadget

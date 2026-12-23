@@ -250,17 +250,28 @@ Jain–Lin–Luo–Wichs Definitions 6–7):
      --module MxxPrimitives.<Mod> --problem <ProblemName> \
      --out /abs/path/to/mxx/approved/<name>.problem.json --json
    ```
-2. Verify any implementation's `sigaba submission` against the external snapshot:
-   ```sh
-   sigaba verify \
-     --project /abs/path/to/mxx/implementations/<prim>/<impl> \
-     --dependency MxxDSL=/abs/path/to/mxx/dsl \
-     --dependency MxxStd=/abs/path/to/mxx/std \
-     --dependency MxxPrimitives=/abs/path/to/mxx/primitives \
-     --dependency LatticeRnsIR=/abs/path/to/mxx/irs/lattice-rns \
-     --module Submission --theorem <SubmissionName> \
-     --against /abs/path/to/mxx/approved/<name>.problem.json --json
-   ```
+2. Verify any implementation's `sigaba submission` using the two-tier verification workflow
+   ([`scripts/verify_submissions.py`](scripts/verify_submissions.py)):
+   - **Lightweight audit (`--mode fast`, development & PR CI):** runs incremental `lake build`,
+     exact `approved/*.problem.json` source-match check, static source-policy audit (rejecting
+     `sorry`, `admit`, `axiom`, `unsafe`, `partial`, `implemented_by`, `extern`, and
+     metaprogramming escape hatches), and Lean `SigabaNeo.Submission` binding + `#print axioms`
+     check (standard axioms only). Completes in seconds without re-replaying shared dependencies.
+     ```sh
+     python3 scripts/verify_submissions.py --mode fast --target all
+     ```
+   - **Full replay audit (`--mode full`, final release & submission gate ONLY):** invokes
+     `SigabaNeo`'s `sigaba verify --against` for clean-room recompilation and full Lean kernel
+     replay (`base.toKernelEnv.replay`):
+     ```sh
+     sigaba verify \
+       --project /abs/path/to/mxx/implementations/<prim>/<impl> \
+       --dependency MxxStd=/abs/path/to/mxx/std \
+       --dependency MxxPrimitives=/abs/path/to/mxx/primitives \
+       --dependency LatticeIR=/abs/path/to/mxx/irs/lattice-ir \
+       --module <SubmissionModule> --theorem <SubmissionName> \
+       --against /abs/path/to/mxx/approved/<name>.problem.json --json
+     ```
 3. Verify opcode equivalence, designated compiler `isDefEq` submission binding, approved problem
    match, concrete `Fits` + `Nonempty` witnesses, and artifact digests from the separate `audit/`
    package, emitting an `audit-record.json` consumed once at load/plan time by

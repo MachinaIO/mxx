@@ -69,6 +69,14 @@ primitives designed and proved in Lean compile into verified, high-performance h
   verifier Docker image.
 - **Do NOT** add per-launch hashing, extra D2H synchronizations, or runtime hot-path verification
   checks that degrade GPU/CPU replay throughput.
+- **Two-tier Lean verification workflow:** During ordinary development and PR CI, callers use
+  lightweight incremental checks (`lake build` + approved-snapshot source match + static
+  source-policy audit + `SigabaNeo.Submission` binding and `#print axioms` check; implemented in
+  `mxx`'s `scripts/verify_submissions.py --mode fast`). Full clean-room `sigaba verify` /
+  `sigaba verify-opcodes` kernel replay (`--mode full`) is invoked **only** for final release /
+  submission gates. As a follow-up optimization on `SigabaNeo`, pre-verified shared libraries
+  (e.g., Mathlib / frozen approved bases) may be mounted as read-only pre-checked bases so full
+  replay checks only the implementation delta without weakening soundness.
 - **Do NOT** attempt Verification Stage 2 (whole-primitive host-glue + CUDA-launch-graph proofs)
   in PRs 1–4.
 

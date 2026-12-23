@@ -17,9 +17,6 @@ opcode set:
   `trapdoorSample`, `preimageSample`
 - **Decoding & control**: `thresholdDecode`, `select`
 
-BGV and ExpLUT PE require zero implementation-specific opcodes. TFHE adds only the single
-fused subgraph kernel `tfhe.blind_rotation` locally inside `implementations/fhe/tfhe/`
-(mirroring `BLIND_ROTATION_SUBGRAPH` in `crates/fhe/src/tfhe.rs`).
 -/
 
 namespace LatticeIR
@@ -57,21 +54,30 @@ inductive Op where
   -- Decoding & control
   | thresholdDecode
   | select
+  | bgvCtMul | bgvKsMul | tfheNandSetup | tfheExtractModswitch | tfheKeySwitch
+  | rnsModUpWithTables | rnsModDownWithTables
   deriving Repr, DecidableEq
 
 /-- Canonical runtime `op_id` strings (prefixed `mxx.`). -/
 def Op.opId : Op → String
+  | .bgvCtMul => "mxx.bgv_ct_mul"
+  | .bgvKsMul => "mxx.bgv_ks_mul"
+  | .tfheNandSetup => "mxx.tfhe_nand_setup"
+  | .tfheExtractModswitch => "mxx.tfhe_extract_modswitch"
+  | .tfheKeySwitch => "mxx.tfhe_key_switch"
+  | .rnsModUpWithTables => "mxx.rns_mod_up"
+  | .rnsModDownWithTables => "mxx.rns_mod_down"
   | .matrixAdd             => "mxx.matrix_add"
   | .matrixSub             => "mxx.matrix_sub"
   | .matrixMul             => "mxx.matrix_mul"
-  | .matrixNegate          => "mxx.matrix_negate"
+  | .matrixNegate          => "mxx.matrix_neg"
   | .matrixScale           => "mxx.matrix_scale"
   | .ringAutomorphism      => "mxx.ring_automorphism"
   | .multiplyMonomial      => "mxx.multiply_monomial"
   | .modulusSwitch         => "mxx.modulus_switch"
   | .modulusReduce         => "mxx.modulus_reduce"
-  | .rnsModUp              => "mxx.rns_mod_up"
-  | .rnsModDown            => "mxx.rns_mod_down"
+  | .rnsModUp              => "mxx.rns_mod_up_unary"
+  | .rnsModDown            => "mxx.rns_mod_down_unary"
   | .blockModSwitch        => "mxx.block_mod_switch"
   | .transpose             => "mxx.transpose"
   | .slice                 => "mxx.slice"
@@ -93,6 +99,9 @@ theorem Op.opId_injective : Function.Injective Op.opId := by
   cases a <;> cases b <;> first | rfl | (simp [Op.opId] at h)
 
 def Op.dom : Op → Ty
+  | .bgvCtMul | .bgvKsMul | .tfheNandSetup | .tfheExtractModswitch | .tfheKeySwitch
+  | .rnsModDownWithTables => .mat ⊠ .mat ⊠ .mat
+  | .rnsModUpWithTables => .mat ⊠ .mat
   | .matrixAdd | .matrixSub | .matrixMul | .concat => .mat ⊠ .mat
   | .matrixNegate | .modulusSwitch | .modulusReduce | .rnsModUp | .rnsModDown
   | .blockModSwitch | .transpose | .slice | .gadgetDecompose => .mat
@@ -105,6 +114,7 @@ def Op.dom : Op → Ty
   | .select => .scalar ⊠ .mat ⊠ .mat
 
 def Op.cod : Op → Ty
+  | .tfheNandSetup => .mat ⊠ .mat ⊠ .mat
   | .extractCoefficient => .scalar
   | .thresholdDecode => .bits
   | _ => .mat

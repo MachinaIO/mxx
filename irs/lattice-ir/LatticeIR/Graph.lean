@@ -10,11 +10,9 @@ set `Op` equipped with an `OpSpec`.
 - `Graph.congr`: per-opcode semantic equivalence lifts to the whole stage graph.
 - `StageCompiler`: parametric compiler interface (`compileWith`) mapping a design and a
   per-opcode TM family `(o : Op) → ℕ → Machine 0` to a `SigabaNeo.Impl`.
-- `stageExecGraphJson`: emits `sigaba-exec-graph-v1` JSON schedules for the shared runtime.
 - `OpSpec.extend`: cleanly composes the shared `LatticeIR.Op` with an optional minimal
   implementation-local extension (e.g., TFHE blind rotation), preserving `opId` injectivity.
 
-Pure Lean with zero `SigabaNeoHardware` imports and zero `partial` definitions.
 -/
 
 namespace LatticeIR
@@ -152,61 +150,50 @@ def compileWith {Stage Op Alg : Type} {spec : OpSpec Op}
     (κ : ℕ) → Impl sig ops :=
   c.compileDesign design opTM
 
-private def jsonStr (s : String) : String :=
-  "\"" ++ ((s.replace "\\" "\\\\").replace "\"" "\\\"") ++ "\""
+/-- Hardware-independent semantic projections consumed by the hardware audit. -/
+structure OpSemSpec (Op : Type) where
+  Param : Op → Type
+  tmFamily : (o : Op) → Param o → Machine 0
+  In : (o : Op) → Param o → Type
+  Out : (o : Op) → Param o → Type
+  fits : (o : Op) → Param o → Prop
+  encIn : (o : Op) → (p : Param o) → In o p → List Bool
+  encOutOpt : (o : Op) → (p : Param o) → Option (Out o p) → List Bool
+  opId : Op → String
+  opId_injective : Function.Injective opId
 
-private def jsonList (xs : List String) : String :=
-  "[" ++ String.intercalate ", " xs ++ "]"
+variable {O : Type} {spec : OpSpec O} {Γ : List Ty} {t : Ty} {m : Model}
 
-private def jsonObj (kvs : List (String × String)) : String :=
-  "{" ++ String.intercalate ", " (kvs.map fun (k, v) => jsonStr k ++ ": " ++ v) ++ "}"
+/-- A dependent spine with exactly one static parameter per bind, in program order. -/
+def Graph.Params (P : O → Type) : {Δ : List Ty} → {u : Ty} → Graph spec Δ u → Type
+  | _, _, .ret _ => Unit
+  | _, _, .bind o _ k => P o × k.Params P
 
-private def jsonSlice (bufId : ℕ) (byteLen : ℕ := 64) : String :=
-  jsonObj [
-    ("buffer", toString bufId),
-    ("byte_offset", jsonObj [("Const", "0")]),
-    ("byte_len", jsonObj [("Const", toString byteLen)]),
-    ("family_index", "null")
-  ]
+structure PGraph (s : OpSpec O) (P : O → Type) (Δ : List Ty) (u : Ty) where
+  graph : Graph s Δ u
+  params : graph.Params P
 
-private def jsonBuffer (bufId : ℕ) (byteLen : ℕ := 64) (align : ℕ := 64) : String :=
-  jsonObj [
-    ("id", toString bufId),
-    ("element_bytes", toString byteLen),
-    ("align", toString align),
-    ("family_count", "null")
-  ]
+abbrev RandInterpreter {O : Type} (s : OpSpec O) (model : Model) :=
+  (o : O) → model.Value (s.dom o) → PMF (Option (model.Value (s.cod o)))
 
-/-- Emit a canonical `SigabaNeo` `ExecGraph` (`format_version = 1`, `abi_version = 1`) JSON
-schedule for any stage graph over `Op`, directly consumable by `sigaba-exec-graph`. -/
-def stageExecGraphJson {Op : Type} {spec : OpSpec Op} {Γ : List Ty} {t : Ty}
-    (irName stageName : String) (g : Graph spec Γ t) : String :=
-  let ops := g.ops
-  let n := ops.length
-  let buffers := (List.range (n + 1)).map fun i => jsonBuffer i
-  let calls := (List.zipIdx ops).map fun (o, i) =>
-    jsonObj [
-      ("Call", jsonObj [
-        ("op_id", jsonStr (spec.opId o)),
-        ("artifacts", "{}"),
-        ("shape_key", "[]"),
-        ("scalar_params", "[]"),
-        ("inputs", jsonList [jsonSlice i]),
-        ("outputs", jsonList [jsonSlice (i + 1)]),
-        ("scratch_bytes", jsonObj [("Const", "0")]),
-        ("coin_bytes", jsonObj [("Const", "0")]),
-        ("in_place", "[]")
-      ])
-    ]
-  jsonObj [
-    ("format_version", "1"),
-    ("abi_version", "1"),
-    ("name", jsonStr (irName ++ "/" ++ stageName)),
-    ("buffers", jsonList buffers),
-    ("inputs", jsonList [jsonObj [("name", jsonStr "in"), ("buffer", "0")]]),
-    ("outputs", jsonList [jsonObj [("name", jsonStr "out"), ("buffer", toString n)]]),
-    ("artifacts", "[]"),
-    ("root", jsonObj [("Seq", jsonObj [("nodes", jsonList calls)])])
-  ]
+noncomputable def Graph.runPMF (exec : RandInterpreter spec m) :
+    {Δ : List Ty} → {u : Ty} → Graph spec Δ u → Env m.Value Δ → PMF (Option (m.Value u))
+  | _, _, .ret e, ρ => PMF.pure (some (e.eval ρ))
+  | _, _, .bind o e k, ρ => (exec o (e.eval ρ)).bind fun
+    | none => PMF.pure none
+    | some v => k.runPMF exec (Env.push ρ v)
+
+theorem Graph.congrPMF (a b : RandInterpreter spec m) (g : Graph spec Γ t)
+    (ρ : Env m.Value Γ) (agree : ∀ o ∈ g.ops, ∀ x, a o x = b o x) :
+    g.runPMF a ρ = g.runPMF b ρ := by
+  induction g with
+  | ret => rfl
+  | bind o e k ih =>
+    rw [Graph.runPMF, Graph.runPMF, agree o (by simp [Graph.ops])]
+    apply congrArg (PMF.bind _)
+    funext x
+    cases x with
+    | none => rfl
+    | some v => exact ih _ fun op h => agree op (by simp [Graph.ops, h])
 
 end LatticeIR

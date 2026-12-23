@@ -1876,6 +1876,51 @@ end Kernel
 
 open Kernel
 
+/-- Coefficient-major KSK row selection and modular accumulation consuming the digit-major
+`bitDecompPoly N W aExt` output of `opcode .gadgetDecompose`: row `r = j * W + k` is included iff
+digit `k = r % W` of coefficient `j = r / W` equals `1`. -/
+def rowSelectSumFn (n q N W : ℕ) (kskRows digits : List (List ℕ)) : List ℕ :=
+  polySumList n q
+    ((List.range (N * W)).map fun r =>
+      if (digits.getD (r % W) []).getD (r / W) 0 == 1 then kskRows.getD r [] else [])
+
+theorem rowSelectSumFn_bitDecompPoly (n q N W : ℕ) (kskRows : List (List ℕ)) (aExt : List ℕ) :
+    rowSelectSumFn n q N W kskRows (bitDecompPoly N W aExt) =
+      polySumList n q
+        ((List.range (N * W)).map fun idx =>
+          let j := idx / W
+          let k := idx % W
+          if (aExt.getD j 0 / 2 ^ k) % 2 = 1 then kskRows.getD idx [] else []) := by
+  unfold rowSelectSumFn bitDecompPoly
+  congr 1
+  apply List.map_congr_left
+  intro idx hidx
+  rw [List.mem_range] at hidx
+  have hW : 0 < W := by
+    by_contra h
+    have h0 : W = 0 := by omega
+    subst h0
+    simp at hidx
+  have hk : idx % W < W := Nat.mod_lt idx hW
+  have hj : idx / W < N := Nat.div_lt_of_lt_mul (by rwa [Nat.mul_comm])
+  have h1 : (((List.range W).map fun k =>
+      (List.range N).map fun j => (aExt.getD j 0 / 2 ^ k) % 2).getD (idx % W) []) =
+      (List.range N).map fun j => (aExt.getD j 0 / 2 ^ (idx % W)) % 2 := by
+    rw [List.getD_eq_getElem _ _ (by simp [hk])]
+    simp
+  have h2 : (((List.range N).map fun j => (aExt.getD j 0 / 2 ^ (idx % W)) % 2).getD (idx / W) 0) =
+      (aExt.getD (idx / W) 0 / 2 ^ (idx % W)) % 2 := by
+    rw [List.getD_eq_getElem _ _ (by simp [hj])]
+    simp
+  rw [h1, h2]
+  simp only [beq_iff_eq]
+
+/-- Regression check matching `lweKeySwitchList` coefficient-major row order (`idx = j * W + k`):
+for `N = W = 2`, `aExt = [2, 0]`, digit `k = 1` of coeff `j = 0` selects KSK row `0 * 2 + 1 = 1`. -/
+theorem rowSelectSumFn_bitDecompPoly_example :
+    rowSelectSumFn 2 16 2 2 [[1, 0], [2, 0], [4, 0], [8, 0]] (bitDecompPoly 2 2 [2, 0]) =
+      [2, 0] := by decide
+
 noncomputable section
 
 private abbrev vec := encList encNat
@@ -1944,23 +1989,27 @@ def opcode : TfheOp → Kernel
           · exact ComputableInPolyTime.snd encArg vec
           · fun_prop)
   | .rowSelectSum =>
-      let encArg := encPair dims (encPair (encList vec) encBits)
+      let encArg := encPair (encPair dims dims) (encPair (encList vec) (encList vec))
       det encArg vec
-        (fun x => polySumList x.1.1 (2 ^ x.1.2)
-          ((List.range x.2.2.length).map fun r =>
-            if x.2.2.getD r false then x.2.1.getD r [] else []))
+        (fun x => rowSelectSumFn x.1.1.1 (2 ^ x.1.1.2) x.1.2.1 x.1.2.2 x.2.1 x.2.2)
         (by
-          have hN : ComputableInPolyTime (fun x : (ℕ × ℕ) × (List (List ℕ) × List Bool) => x.1.1) encArg encUnary := by fun_prop
-          have hQ : ComputableInPolyTime (fun x : (ℕ × ℕ) × (List (List ℕ) × List Bool) => 2 ^ x.1.2) encArg encNat :=
+          unfold rowSelectSumFn
+          have hN : ComputableInPolyTime (fun x : ((ℕ × ℕ) × (ℕ × ℕ)) × (List (List ℕ) × List (List ℕ)) => x.1.1.1) encArg encUnary := by fun_prop
+          have hQ : ComputableInPolyTime (fun x : ((ℕ × ℕ) × (ℕ × ℕ)) × (List (List ℕ) × List (List ℕ)) => 2 ^ x.1.1.2) encArg encNat :=
             ComputableInPolyTime.binary_two_pow.comp (by fun_prop)
-          have hR : ComputableInPolyTime (fun x : (ℕ × ℕ) × (List (List ℕ) × List Bool) => List.range x.2.2.length) encArg (encList encUnary) := by fun_prop
+          have hNW : ComputableInPolyTime (fun x : ((ℕ × ℕ) × (ℕ × ℕ)) × (List (List ℕ) × List (List ℕ)) => x.1.2.1 * x.1.2.2) encArg encUnary := by fun_prop
+          have hR : ComputableInPolyTime (fun x : ((ℕ × ℕ) × (ℕ × ℕ)) × (List (List ℕ) × List (List ℕ)) => List.range (x.1.2.1 * x.1.2.2)) encArg (encList encUnary) := by fun_prop
           have hrows : ComputableInPolyTime
-              (fun x : (ℕ × ℕ) × (List (List ℕ) × List Bool) =>
-                (List.range x.2.2.length).map fun r =>
-                  if x.2.2.getD r false then x.2.1.getD r [] else [])
+              (fun x : ((ℕ × ℕ) × (ℕ × ℕ)) × (List (List ℕ) × List (List ℕ)) =>
+                (List.range (x.1.2.1 * x.1.2.2)).map fun r =>
+                  if (x.2.2.getD (r % x.1.2.2) []).getD (r / x.1.2.2) 0 == 1 then x.2.1.getD r [] else [])
               encArg (encList vec) := by
             refine ComputableInPolyTime.mapWithInput hR ?_
-            exact ComputableInPolyTime.ite' (by fun_prop) (by fun_prop) (ComputableInPolyTime.const [])
+            have hcond : ComputableInPolyTime
+                (fun p : (((ℕ × ℕ) × (ℕ × ℕ)) × (List (List ℕ) × List (List ℕ))) × ℕ =>
+                  ((p.1.2.2.getD (p.2 % p.1.1.2.2) []).getD (p.2 / p.1.1.2.2) 0 == 1))
+                (encPair encArg encUnary) encBool := by fun_prop
+            exact ComputableInPolyTime.ite' hcond (by fun_prop) (ComputableInPolyTime.const [])
           exact computableInPolyTime_polySumList hN hQ (fun _ => by positivity) hrows)
   | .multiplyMonomial => det (encPair (encPair encUnary encNat) (encPair encUnary vec)) vec
       (fun x => polyRotateList x.1.1 x.1.2 x.2.1 x.2.2) (by fun_prop)

@@ -370,7 +370,7 @@ Any IR package `irs/<ir-name>/` is a reusable module consisting of:
 | --- | --- | --- |
 | `crates/func-enc` | **Delete** | FE abolished |
 | `crates/we` | **Delete** | WE abolished |
-| `crates/io` | **Delete** | Replaced by Lean `primitives/MxxPrimitives/IO.lean` (Ideal Obfuscation) |
+| `crates/io` | **Delete** | Replaced by Lean `schemes/io/primitive/MxxIOPrimitive/IdealObf.lean` (Ideal Obfuscation; originally planned as `primitives/MxxPrimitives/IO.lean`) |
 | `crates/dsl` | **Delete** | Rust DSL replaced by Lean-first IRs |
 | `crates/ir-core` (incl. `crates/ir-core/lean`) | **Delete** | Replaced by `SigabaNeo` + `irs/` |
 | `crates/backends/src/gpu_{schedule,graph_memory,execution_plan,runtime_direct,physical_lowering,physical_control,subgraph_kernel,io_worker,runtime_io}.rs`, `artifact.rs`, `host_control.rs`, `executor.rs`, `gpu/include/{SubgraphKernel.h,GpuPlatform.h}`, `gpu/src/{Runtime.cu,Control.cu,HipGraphSchedule.cu}` | **Extract & generalize → `SigabaNeo/runtime/`** | Strip lattice types/NTT domain logic; generalize to `ExecGraph` + `TileParallel` + `SigabaKernel.h` (see `docs/SIGABANEO-ADDITIONS-SPEC.md` §4.3) |

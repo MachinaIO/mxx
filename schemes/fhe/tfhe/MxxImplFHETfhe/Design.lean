@@ -7,8 +7,8 @@ import MxxFHEPrimitive.FHE
 Expresses all four stages of bootstrapped CGGI TFHE (`KeyGen`, `Enc`, `Eval`, `Dec`) using
 the shared `LatticeIR.Op` opcode set plus **only one** TFHE-local opcode:
 
-- `tfhe.blind_rotation` (mirroring `BLIND_ROTATION_SUBGRAPH = "tfhe.blind_rotation"` in
-  `crates/fhe/src/tfhe.rs` and the compiled CUDA kernel `cuda/ptx/tfhe_blind_rotation_abi_v1.ptx`).
+- `tfhe.blind_rotation` (paired with the Lachesis-decodable ABI v1 CUDA kernel
+  `schemes/fhe/tfhe/cuda/ptx/tfhe_blind_rotation_abi_v1.ptx`).
 -/
 
 namespace MxxImplFHETfhe
@@ -44,7 +44,9 @@ inductive TfheOp where
   | thresholdDecode
   | select
   | innerProduct
+  | batchInnerProduct
   | rowDotProduct
+  | rowSelectSum
   | bgvCtMul
   | bgvKsMul
   | tfheNandSetup
@@ -83,7 +85,9 @@ def ofLattice : LatticeIR.Op → TfheOp
   | .thresholdDecode => .thresholdDecode
   | .select => .select
   | .innerProduct => .innerProduct
+  | .batchInnerProduct => .batchInnerProduct
   | .rowDotProduct => .rowDotProduct
+  | .rowSelectSum => .rowSelectSum
   | .bgvCtMul => .bgvCtMul
   | .bgvKsMul => .bgvKsMul
   | .tfheNandSetup => .tfheNandSetup
@@ -120,7 +124,9 @@ private def shared : TfheOp → Option LatticeIR.Op
   | .thresholdDecode => some .thresholdDecode
   | .select => some .select
   | .innerProduct => some .innerProduct
+  | .batchInnerProduct => some .batchInnerProduct
   | .rowDotProduct => some .rowDotProduct
+  | .rowSelectSum => some .rowSelectSum
   | .bgvCtMul => some .bgvCtMul
   | .bgvKsMul => some .bgvKsMul
   | .tfheNandSetup => some .tfheNandSetup
@@ -248,7 +254,7 @@ def keyGenGraph : Body .keyGen :=
   .bind .matrixAdd (.pair h4 h0) <| -- BK body
   .bind .uniformResidueSample .unit <| -- KSK mask
   .bind .gaussianSample .unit <|
-  .bind .matrixMul (.pair h1 h12) <|
+  .bind .batchInnerProduct (.pair h1 h12) <|
   .bind .matrixAdd (.pair h0 h1) <|
   .bind .matrixMul (.pair (.snd h15) h13) <|
   .bind .matrixAdd (.pair h1 h0) <|
@@ -287,9 +293,9 @@ def evalGraph : Body .eval :=
   .bind .slice h0 <| -- extracted mask
   .bind .extractCoefficient (.pair (.fst (.fst h15)) (.snd h2)) <|
   .bind .gadgetDecompose h1 <|
-  .bind .matrixMul (.pair (.fst (.snd (.fst (.snd h17)))) h0) <|
+  .bind .rowSelectSum (.pair (.fst (.snd (.fst (.snd h17)))) h0) <|
   .bind .matrixNegate h0 <|
-  .bind .matrixMul (.pair (.snd (.snd (.fst (.snd h19)))) h2) <|
+  .bind .rowSelectSum (.pair (.snd (.snd (.fst (.snd h19)))) h2) <|
   .bind .liftToConstPoly h4 <|
   .bind .matrixSub (.pair h0 h1) <|
   .bind .extractCoefficient (.pair (.fst (.fst h22)) h0) <|
@@ -339,17 +345,28 @@ def nativeNandGraph :
     (.pair (.var .here) (.snd (.var (.prev (.prev (.prev (.prev .here))))))) <|
   .ret (.var .here)
 
+/-- Native `TFHE_LIB_PARAMETERS` CRT primes (`q0 = 65537`, `q1 = 79873`). -/
+abbrev nativeQ0 : ℕ := 65537
+abbrev nativeQ1 : ℕ := 79873
+abbrev nativeTestPolyQ0 : ℕ := (nativeQ0 * nativeQ1 / 8) % nativeQ0
+abbrev nativeTestPolyQ1 : ℕ := (nativeQ0 * nativeQ1 / 8) % nativeQ1
+abbrev nativeInvQ0ModQ1 : ℕ := 11416
+
+theorem nativeTestPolyQ0_val : nativeTestPolyQ0 = 8192 := by decide
+theorem nativeTestPolyQ1_val : nativeTestPolyQ1 = 9984 := by decide
+theorem nativeInvQ0ModQ1_spec : (nativeQ0 * nativeInvQ0ModQ1) % nativeQ1 = 1 := by decide
+
 open AbiV1 in
 /-- Concrete PTX-bound `sigaba-exec-graph-v1` JSON for native `TFHE_LIB_PARAMETERS` NAND
 (`n = 630`, `N = 1024`, `Q = [65537, 79873]`) with checked `LatticeIR.AbiV1` buffer sizes,
-launch configurations, and `kernels.json` SHA-256 digests. -/
+derived CRT/test-polynomial parameters, launch configurations, and `kernels.json` SHA-256 digests. -/
 def nativeNandExecGraphJson : Except String String :=
   PGraph.stageExecGraphJsonWith "LatticeIR+tfhe.blind_rotation" "TFHE.NativeNand"
     (P := fun _ => OpExecAbi)
     ⟨nativeNandGraph,
-      tfheNandSetup 26564 32372,
+      tfheNandSetup nativeTestPolyQ0 nativeTestPolyQ1,
       tfheBlindRotation,
-      tfheExtractModswitch 57736,
+      tfheExtractModswitch nativeInvQ0ModQ1,
       tfheKeySwitch,
       ()⟩
     [2524, 2524, tfheTables,

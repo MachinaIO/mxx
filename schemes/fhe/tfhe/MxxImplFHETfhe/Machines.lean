@@ -1931,6 +1931,37 @@ def opcode : TfheOp → Kernel
           · exact ComputableInPolyTime.binary_two_pow.comp (by fun_prop)
           · intro; positivity
           all_goals fun_prop)
+  | .batchInnerProduct =>
+      let encArg := encPair dims (encPair (encList vec) encBits)
+      det encArg vec
+        (fun x => x.2.1.map (fun a => lweDotList x.1.1 (2 ^ x.1.2) a x.2.2))
+        (by
+          refine ComputableInPolyTime.mapWithInput (by fun_prop) ?_
+          apply computableInPolyTime_lweDotList
+          · fun_prop
+          · exact ComputableInPolyTime.binary_two_pow.comp (by fun_prop)
+          · intro; positivity
+          · exact ComputableInPolyTime.snd encArg vec
+          · fun_prop)
+  | .rowSelectSum =>
+      let encArg := encPair dims (encPair (encList vec) encBits)
+      det encArg vec
+        (fun x => polySumList x.1.1 (2 ^ x.1.2)
+          ((List.range x.2.2.length).map fun r =>
+            if x.2.2.getD r false then x.2.1.getD r [] else []))
+        (by
+          have hN : ComputableInPolyTime (fun x : (ℕ × ℕ) × (List (List ℕ) × List Bool) => x.1.1) encArg encUnary := by fun_prop
+          have hQ : ComputableInPolyTime (fun x : (ℕ × ℕ) × (List (List ℕ) × List Bool) => 2 ^ x.1.2) encArg encNat :=
+            ComputableInPolyTime.binary_two_pow.comp (by fun_prop)
+          have hR : ComputableInPolyTime (fun x : (ℕ × ℕ) × (List (List ℕ) × List Bool) => List.range x.2.2.length) encArg (encList encUnary) := by fun_prop
+          have hrows : ComputableInPolyTime
+              (fun x : (ℕ × ℕ) × (List (List ℕ) × List Bool) =>
+                (List.range x.2.2.length).map fun r =>
+                  if x.2.2.getD r false then x.2.1.getD r [] else [])
+              encArg (encList vec) := by
+            refine ComputableInPolyTime.mapWithInput hR ?_
+            exact ComputableInPolyTime.ite' (by fun_prop) (by fun_prop) (ComputableInPolyTime.const [])
+          exact computableInPolyTime_polySumList hN hQ (fun _ => by positivity) hrows)
   | .multiplyMonomial => det (encPair (encPair encUnary encNat) (encPair encUnary vec)) vec
       (fun x => polyRotateList x.1.1 x.1.2 x.2.1 x.2.2) (by fun_prop)
   | .extractCoefficient => det (encPair encUnary vec) encNat

@@ -32,10 +32,10 @@ and Stage 1 / Stage 2 verification boundary.
 
 - **Stage 1 (implemented in this repository):**
   - Closed `sigaba submission` proofs (`MxxImplFHEBgv.Bgv`, `MxxImplFHETfhe.Tfhe`, `MxxImplPEExpLUT.ExpLUT`) verify the monolithic protocol TM families against `approved/*.problem.json` using standard axioms only (`propext`, `Classical.choice`, `Quot.sound`).
-  - Each implementation is accompanied by a typed `LatticeIR` stage design (`design`), certified per-opcode TM contracts (`opTable_spec`), native arithmetic profile proofs (`NativeProfile.lean`), structural DAG preview exporters (`stageExecGraphJson`), and concrete PTX-bound native ABI v1 GPU exporters (`MxxImplFHEBgv.nativeEvalExecGraphJson`, `MxxImplFHETfhe.nativeNandExecGraphJson`).
+  - Each implementation is accompanied by a typed `LatticeIR` stage design (`design`), certified per-opcode TM contracts (`opTable_spec`), and structural DAG preview exporters (`stageExecGraphJson`); BGV and TFHE additionally provide native arithmetic profile proofs (`NativeProfile.lean`) and concrete PTX-bound ABI v1 GPU exporters (`MxxImplFHEBgv.nativeEvalExecGraphJson`, `MxxImplFHETfhe.nativeNandExecGraphJson`), while ExpLUT provides a single-layer schematic IR preview.
   - All 24 checked-in ABI v1 PTX kernels (25 `opId`s) decode cleanly under Lachesis `decodeKernelText` with 6 `.u64` ABI parameters, zero `.global` declarations, zero `%envreg`, zero `trap`, and zero `.cc.` carry instructions.
 - **Stage 2 (deferred):**
-  - End-to-end whole-schedule refinement proving that `LatticeIR.Compiler.compileGraph` on each full protocol design equals the monolithic submission TM family.
+  - End-to-end whole-schedule refinement proving that `LatticeIR.compileGraph` on each full protocol design equals the monolithic submission TM family.
   - Machine-checked Lachesis PTX / x86-64 hardware equivalence certificates (`audit/` packages) binding each native kernel to its Lean `opTable` TM.
 
 ## Verification & Build Commands

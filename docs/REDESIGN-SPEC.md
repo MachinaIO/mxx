@@ -2,6 +2,7 @@
 
 **Status:** Proposed specification (pre-implementation).  
 **Companion document:** [`docs/SIGABANEO-ADDITIONS-SPEC.md`](SIGABANEO-ADDITIONS-SPEC.md) (detailed specification for the `MachinaIO/SigabaNeo` additions, implemented first).
+**Implementation layout note:** This design document records the initial redesign plan. In the implemented repository, legacy `crates/` have been removed, `std/MxxStd` contains only scheme-agnostic extensions (`CircularQuadRLWE`, `CircularRGSW`) over upstream `SigabaNeoStd`, and primitives and sibling implementations are organized under `schemes/{fhe,pe,io}/` (see [`README.md`](../README.md) for the authoritative live layout and Stage 1 / Stage 2 boundary).
 
 This document specifies a clean-slate redesign of `mxx` on top of
 [`SigabaNeo`](https://github.com/MachinaIO/SigabaNeo) (baseline: `main` at commit `009efaab`,
@@ -214,7 +215,7 @@ sigaba primitive FHE where
 - Leveled FHE (BGV) vs. bootstrapped FHE (TFHE) are distinguished by the circuit class `Circ`
   fixed in each `sigaba problem`. Optional compactness is stated as a plain Lean `Prop`.
 
-### 3.3 Ideal Obfuscation (`primitives/MxxPrimitives/IO.lean`)
+### 3.3 Ideal Obfuscation (`schemes/io/primitive/MxxIOPrimitive/IdealObf.lean`)
 
 Reuses the oracle-agnostic `IdealObfuscation` from `SigabaNeo` `main` (`009efaab`, PR #62;
 Jain–Lin–Luo–Wichs Definitions 6–7):

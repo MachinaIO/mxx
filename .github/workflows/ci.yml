@@ -1,16 +1,6 @@
 name: CI runner
 on:
   workflow_dispatch:
-    inputs:
-      gpu_backend:
-        description: Native GPU backend (runner must already have its SDK and OpenFHE)
-        type: choice
-        options: [cuda, hip]
-        default: cuda
-      gpu_device_tests:
-        description: Run ignored GPU unit tests on the configured device runner
-        type: boolean
-        default: false
   push:
     branches:
       - main
@@ -18,152 +8,108 @@ on:
     branches:
       - main
 
-env:
-  CARGO_TERM_COLOR: always
-
 permissions:
   id-token: write
   contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Cap concurrent Lean worker processes so peak RSS stays within 16 GB runners.
+  LEAN_NUM_THREADS: "2"
+
 jobs:
-  fmt:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@nightly
-        with:
-          toolchain: nightly-2026-07-25
-          components: rustfmt
-      - run: cargo +nightly-2026-07-25 fmt --all --check
-
-  run:
-    # GCC 15 on ubuntu-26.04 rejects OpenFHE headers under -Werror
-    # (-Wuninitialized in shared_ptr_base.h); keep the last passing image.
+  checks:
+    name: Shared packages, primitives & verifier tests
     runs-on: ubuntu-24.04
-    strategy:
-        fail-fast: false
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@nightly
-        with:
-          toolchain: nightly-2026-07-25
-          components: clippy
-
-      - name: Cache Rust artifacts
-        uses: Swatinem/rust-cache@v2
-
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential cmake libgmp-dev libasound2-dev
-
-      - name: Checkout OpenFHE
-        uses: actions/checkout@v4
-        with:
-          repository: MachinaIO/openfhe-development
-          ref: main
-          path: openfhe
-
-
-      - name: Build OpenFHE
-        run: |
-          cd openfhe
-          mkdir -p build && cd build
-          cmake .. -DWITH_OPENMP=OFF
-          make -j"$(nproc)"
-          sudo make install
-
-      - name: Update dynamic linker cache
-        run: |
-          echo "/usr/local/lib" | sudo tee /etc/ld.so.conf.d/openfhe.conf
-          sudo ldconfig
-
-      - name: Verify OpenFHE installation
-        run: ls -lah /usr/local/lib | grep OpenFHE
-
-      - name: Test Lean freshness checker
-        run: python3 -m unittest discover -s scripts/tests -p 'test_check_lean_claims.py'
-
-      - name: Check generated Lean claim freshness (no GPU)
-        run: python3 scripts/check_lean_claims.py
-
-      - name: Run clippy memory
-        run: cargo +nightly-2026-07-25 clippy --workspace --all-targets
-        env:
-          RUSTFLAGS: -A unused
-
-      - name: Run test
-        run: RUST_TEST_NOCAPTURE=1 cargo test -r --workspace --lib -- --test-threads=1
-
-  gpu:
-    # Configure MXX_CUDA_RUNNER / MXX_HIP_RUNNER as JSON runner labels only
-    # after provisioning SDK, OpenFHE, Rust, and (for device tests) a GPU.
-    if: >-
-      github.event_name == 'workflow_dispatch' &&
-      ((inputs.gpu_backend == 'cuda' && vars.MXX_CUDA_RUNNER != '') ||
-       (inputs.gpu_backend == 'hip' && vars.MXX_HIP_RUNNER != ''))
-    runs-on: ${{ fromJSON(inputs.gpu_backend == 'cuda' && vars.MXX_CUDA_RUNNER || vars.MXX_HIP_RUNNER) }}
-    timeout-minutes: 120
-    env:
-      MXX_GPU_BACKEND: ${{ inputs.gpu_backend }}
-      HIP_ARCH: ${{ vars.MXX_HIP_ARCH }}
-      CUDA_ARCH: ${{ vars.MXX_CUDA_ARCH || '89' }}
-      CARGO_TARGET_DIR: target/gpu-${{ inputs.gpu_backend }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: GPU lib compile gate
-        run: scripts/run_tests.sh --gpu-compile
-      - name: GPU device unit gate (no integration tests)
-        if: inputs.gpu_device_tests
-        env:
-          PYTHONPATH: scripts/lib
-        run: python3 -m repo_validation maybe-run-gpu-repeat --force
-
-  lean:
-    name: Lean proofs (4.28.0)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install Lean 4.28.0
+      - name: Install Lean 4.36.0-rc2
         run: |
           curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
-          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.28.0
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.36.0-rc2
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - name: Verify proof toolchains
+      - name: Share pinned dependencies and fetch mathlib cache
         run: |
-          for package in crates/ir-core/lean crates/fhe/lean/tfhe crates/fhe/lean/bgv crates/dsl/examples/rlwe; do
-            test "$(cat "$package/lean-toolchain")" = "leanprover/lean4:v4.28.0"
+          mkdir -p "$RUNNER_TEMP/lean-packages"
+          for package in std irs/lattice-ir schemes/fhe schemes/pe schemes/io; do
+            test "$(cat "$package/lean-toolchain")" = "leanprover/lean4:v4.36.0-rc2"
+            mkdir -p "$package/.lake"
+            ln -s "$RUNNER_TEMP/lean-packages" "$package/.lake/packages"
           done
-          lean --version
-      - name: Fetch mathlib and its compiled cache
-        working-directory: crates/ir-core/lean
-        run: lake exe cache get
-      - name: Build shared IR and runtime proofs
-        working-directory: crates/ir-core/lean
-        run: lake build
-      - name: Build TFHE certificate
-        working-directory: crates/fhe/lean/tfhe
-        run: lake build
-      - name: Build BGV certificate
-        working-directory: crates/fhe/lean/bgv
-        run: lake build
-      - name: Build RLWE certificate
-        working-directory: crates/dsl/examples/rlwe
-        run: lake build
+          cd std
+          lake exe cache get
+      - name: Test submission verifier and PTX manifest
+        run: python3 -m unittest discover -s scripts/tests -p 'test_verify_submissions.py'
+      - name: Build shared Lean packages and primitives
+        run: |
+          for package in std irs/lattice-ir schemes/fhe schemes/pe schemes/io; do
+            (cd "$package" && lake build)
+          done
+
+  verify-fhe:
+    name: Verify FHE (${{ matrix.target }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [bgv, tfhe]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean 4.36.0-rc2
+        run: |
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.36.0-rc2
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Share pinned dependencies and fetch mathlib cache
+        run: |
+          mkdir -p "$RUNNER_TEMP/lean-packages"
+          for package in std irs/lattice-ir schemes/fhe schemes/fhe/${{ matrix.target }}; do
+            test "$(cat "$package/lean-toolchain")" = "leanprover/lean4:v4.36.0-rc2"
+            mkdir -p "$package/.lake"
+            ln -s "$RUNNER_TEMP/lean-packages" "$package/.lake/packages"
+          done
+          cd std
+          lake exe cache get
+      - name: Build and audit ${{ matrix.target }}
+        run: python3 scripts/verify_submissions.py --mode fast --stream-build --target ${{ matrix.target }}
+
+  verify-explut:
+    name: Verify PE (explut)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean 4.36.0-rc2
+        run: |
+          curl --fail --silent --show-error --location https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o "$RUNNER_TEMP/elan-init.sh"
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain leanprover/lean4:v4.36.0-rc2
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Share pinned dependencies and fetch mathlib cache
+        run: |
+          mkdir -p "$RUNNER_TEMP/lean-packages"
+          for package in std irs/lattice-ir schemes/pe schemes/pe/ring-btvw schemes/pe/explut; do
+            test "$(cat "$package/lean-toolchain")" = "leanprover/lean4:v4.36.0-rc2"
+            mkdir -p "$package/.lake"
+            ln -s "$RUNNER_TEMP/lean-packages" "$package/.lake/packages"
+          done
+          cd std
+          lake exe cache get
+      - name: Build and audit explut
+        run: python3 scripts/verify_submissions.py --mode fast --stream-build --target explut
 
   ci-success:
     name: ci success
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     if: always()
     needs:
-      - run
-      - fmt
-      - lean
+      - checks
+      - verify-fhe
+      - verify-explut
     steps:
       - name: Decide whether the needed jobs succeeded or failed
         uses: re-actors/alls-green@release/v1

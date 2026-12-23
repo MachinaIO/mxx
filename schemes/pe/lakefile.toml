@@ -1,0 +1,17 @@
+name = "PE"
+version = "0.1.0"
+defaultTargets = ["PE"]
+
+[[require]]
+name = "SigabaNeo"
+git = "https://github.com/MachinaIO/SigabaNeo.git"
+rev = "94d88e0c970ef99ee9281e15d1ac607f841deac3"
+
+[[require]]
+name = "Lattices"
+path = "../../std"
+
+[[lean_lib]]
+name = "PE"
+roots = ["PE"]
+globs = ["PE", "PE.+"]

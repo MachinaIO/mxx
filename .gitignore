@@ -17,6 +17,11 @@
 /tmp_*.sh
 /bench
 /docs/benchmarks/
-/crates/we/target
-/crates/we/Cargo.lock
+/std/.lake/
+/irs/*/.lake/
+/irs/*/equiv/.lake/
+/irs/*/rust/target/
+/schemes/*/.lake/
+/schemes/*/*/.lake/
+/schemes/*/*/audit/.lake/
 /docs/plans

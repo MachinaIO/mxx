@@ -1,0 +1,25 @@
+name = "RingBTVW"
+version = "0.1.0"
+defaultTargets = ["RingBTVW"]
+
+[[require]]
+name = "SigabaNeo"
+git = "https://github.com/MachinaIO/SigabaNeo.git"
+rev = "94d88e0c970ef99ee9281e15d1ac607f841deac3"
+
+[[require]]
+name = "Lattices"
+path = "../../../std"
+
+[[require]]
+name = "PE"
+path = ".."
+
+[[require]]
+name = "LatticeIR"
+path = "../../../irs/lattice-ir"
+
+[[lean_lib]]
+name = "RingBTVW"
+roots = ["RingBTVW"]
+globs = ["RingBTVW", "RingBTVW.+"]

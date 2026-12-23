@@ -1,0 +1,25 @@
+name = "Bgv"
+version = "0.1.0"
+defaultTargets = ["Bgv"]
+
+[[require]]
+name = "SigabaNeo"
+git = "https://github.com/MachinaIO/SigabaNeo.git"
+rev = "94d88e0c970ef99ee9281e15d1ac607f841deac3"
+
+[[require]]
+name = "Lattices"
+path = "../../../std"
+
+[[require]]
+name = "FHE"
+path = ".."
+
+[[require]]
+name = "LatticeIR"
+path = "../../../irs/lattice-ir"
+
+[[lean_lib]]
+name = "Bgv"
+roots = ["Bgv"]
+globs = ["Bgv", "Bgv.+"]

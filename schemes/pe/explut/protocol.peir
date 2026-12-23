@@ -1,0 +1,38 @@
+ExpLUT 1
+Setup
+trap unit
+left unit
+lift ref 0 ref 1 pair
+message unit
+initial unit
+helpers unit
+top unit
+compact unit
+publicKey ref 5 ref 4 ref 3 ref 2 ref 1 ref 0 pair pair pair pair pair
+return ref 0 ref 8 pair
+KeyGen
+admission ref 0 fst snd
+evalPK ref 1 fst fst ref 1 snd pair
+extension unit
+targets ref 3 fst ref 1 ref 0 pair pair
+samplePre ref 0
+cutoff ref 2 ref 0 pair
+return ref 0
+Enc
+ternary unit
+errA unit
+errMsg unit
+errInit unit
+errH unit
+errTop unit
+errCompact unit
+encrypt ref 7 ref 6 ref 5 ref 4 ref 3 ref 2 ref 1 ref 0 pair pair pair pair pair pair pair
+companion ref 8 fst ref 7 ref 0 pair pair
+return ref 0
+Dec
+evalPK ref 0 fst fst ref 0 snd pair
+evalCT ref 1 fst fst ref 1 fst snd snd ref 1 snd pair pair
+extendCT ref 2 fst fst ref 2 fst snd snd ref 1 ref 0 pair pair pair
+inner ref 3 fst fst ref 3 fst snd snd ref 3 fst snd fst ref 0 pair pair pair
+decode ref 0
+return ref 0

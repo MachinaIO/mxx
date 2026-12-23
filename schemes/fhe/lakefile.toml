@@ -1,0 +1,12 @@
+name = "FHE"
+version = "0.1.0"
+defaultTargets = ["FHE"]
+
+[[require]]
+name = "SigabaNeo"
+git = "https://github.com/MachinaIO/SigabaNeo.git"
+rev = "94d88e0c970ef99ee9281e15d1ac607f841deac3"
+
+[[lean_lib]]
+name = "FHE"
+roots = ["FHE"]

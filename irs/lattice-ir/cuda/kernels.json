@@ -1,0 +1,179 @@
+{
+  "opcodes": [
+    {
+      "opId": "mxx.bgv_ct_mul",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_bgv_ct_mul_rns64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.bgv_decrypt_phase",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_bgv_decrypt_phase_rns64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.bgv_ks_mul",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_bgv_ks_mul_rns64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.block_mod_switch",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_rns_mod_down_64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.matrix_add_rns64",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_matrix_add_rns64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.matrix_neg_rns64",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_matrix_neg_rns64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.matrix_sub_rns64",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_matrix_sub_rns64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.rns_mod_down",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_rns_mod_down_64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.rns_mod_down_p1",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_rns_mod_down_p1_64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.rns_mod_down_p2",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_rns_mod_down_p2_64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.rns_mod_down_p3",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_rns_mod_down_p3_64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.rns_mod_down_p4",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_rns_mod_down_p4_64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.rns_mod_up",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_rns_mod_up_64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.rns_mod_up_p1",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_rns_mod_up_p1_64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.rns_mod_up_p2",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_rns_mod_up_p2_64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.rns_mod_up_p3",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_rns_mod_up_p3_64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.rns_mod_up_p4",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_rns_mod_up_p4_64",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.tfhe_br_finish",
+      "backend": "ptx",
+      "path": "../../../implementations/fhe/tfhe/cuda/ptx/tfhe_blind_rotation_abi_v1.ptx",
+      "symbol": "mxx_tfhe_br_finish_abi_v1",
+      "sha256": "cc1ac36e2bce716410b16fde8f1a65526da7790394402297a52c4630597126ed"
+    },
+    {
+      "opId": "mxx.tfhe_br_phase1",
+      "backend": "ptx",
+      "path": "../../../implementations/fhe/tfhe/cuda/ptx/tfhe_blind_rotation_abi_v1.ptx",
+      "symbol": "mxx_tfhe_br_phase1_abi_v1",
+      "sha256": "cc1ac36e2bce716410b16fde8f1a65526da7790394402297a52c4630597126ed"
+    },
+    {
+      "opId": "mxx.tfhe_br_phase2",
+      "backend": "ptx",
+      "path": "../../../implementations/fhe/tfhe/cuda/ptx/tfhe_blind_rotation_abi_v1.ptx",
+      "symbol": "mxx_tfhe_br_phase2_abi_v1",
+      "sha256": "cc1ac36e2bce716410b16fde8f1a65526da7790394402297a52c4630597126ed"
+    },
+    {
+      "opId": "mxx.tfhe_decrypt_lwe",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_tfhe_decrypt_lwe",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.tfhe_extract_modswitch",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_tfhe_extract_modswitch",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.tfhe_key_switch",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_tfhe_key_switch",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "mxx.tfhe_nand_setup",
+      "backend": "ptx",
+      "path": "ptx/lattice_ir_abi_v1.ptx",
+      "symbol": "mxx_tfhe_nand_setup",
+      "sha256": "f2aaad2156881b09fb91af2a277812cc8e9d7a68c262597cd88d245042ec8c53"
+    },
+    {
+      "opId": "tfhe.blind_rotation",
+      "backend": "ptx",
+      "path": "../../../implementations/fhe/tfhe/cuda/ptx/tfhe_blind_rotation_abi_v1.ptx",
+      "symbol": "mxx_tfhe_blind_rotation_abi_v1",
+      "sha256": "cc1ac36e2bce716410b16fde8f1a65526da7790394402297a52c4630597126ed"
+    }
+  ]
+}

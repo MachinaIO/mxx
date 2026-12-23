@@ -10,10 +10,8 @@
 //    uint32_t* status)
 // and stays within the 48 KiB dynamic shared-memory cap.
 
-#include <cooperative_groups.h>
 #include <cstdint>
 
-namespace cg = cooperative_groups;
 
 struct SigabaRawView {
     uint64_t ptr;
@@ -21,6 +19,29 @@ struct SigabaRawView {
 };
 
 namespace {
+
+// Cooperative launches only. ABI v1 initializes status to zero. Each CTA
+// contributes one arrival, with CTA zero adding the bias that flips bit 31
+// exactly on the last arrival. The acquire/release chain publishes all CTA
+// writes. An even number of barriers restores status to zero without racing
+// waiters. All CTAs must be concurrently resident (cuLaunchCooperativeKernel).
+__device__ __forceinline__ void grid_barrier(uint32_t* status) {
+    __syncthreads();
+    if (threadIdx.x == 0) {
+        constexpr uint32_t sense = 1u << 31;
+        const uint32_t delta = blockIdx.x == 0 ? sense - (gridDim.x - 1) : 1;
+        const uint32_t old = __nv_atomic_fetch_add(status, delta, __NV_ATOMIC_ACQ_REL,
+                                                    __NV_THREAD_SCOPE_DEVICE);
+        while (((__nv_atomic_load_n(status, __NV_ATOMIC_ACQUIRE, __NV_THREAD_SCOPE_DEVICE)
+                 ^ old) & sense) == 0) {}
+    }
+    __syncthreads();
+}
+
+#define ABI_ARGS const uint64_t* params, const SigabaRawView* inputs, \
+                 const SigabaRawView* outputs, uint8_t* scratch_raw, \
+                 const uint8_t* coins, uint32_t* status
+#define ABI_PASS params, inputs, outputs, scratch_raw, coins, status
 
 // ---------------------------------------------------------------------------
 // 64-bit modular arithmetic for 54..56-bit NTT primes (2^51 <= q < 2^57).
@@ -128,8 +149,18 @@ __device__ __forceinline__ void dit_local7_64(
             const uint32_t j = c0 & len_mask;
             const uint32_t t = j << shift;
             uint64_t* row = smem + (chunk << 7);
-            const uint64_t u = row[c0];
-            const uint64_t v = mul_shoup64(row[c1], tw[t], tws[t], q);
+            // Stage one always reads an aligned adjacent pair. Make the
+            // vector load explicit to avoid NVVM's unstable SLP choice.
+            uint64_t u, rhs;
+            if (s == 1) {
+                const auto pair = *reinterpret_cast<const ulonglong2*>(row + c0);
+                u = pair.x;
+                rhs = pair.y;
+            } else {
+                u = row[c0];
+                rhs = row[c1];
+            }
+            const uint64_t v = mul_shoup64(rhs, tw[t], tws[t], q);
             row[c0] = add_mod64(u, v, q);
             row[c1] = sub_mod64(u, v, q);
         }
@@ -382,27 +413,27 @@ extern "C" __global__ void mxx_bgv_ct_mul_rns64(
 //    scratch: L * 8192 * 8 bytes
 //    launch:  grid=(4*L*E, 1, 1), block=(256, 1, 1), shared=16896, cooperative=true
 // ===========================================================================
-extern "C" __global__ void mxx_rns_mod_up_64(
-    const uint64_t* params,
-    const SigabaRawView* inputs,
-    const SigabaRawView* outputs,
-    uint8_t* scratch_raw,
-    const uint8_t* /*coins*/,
-    uint32_t* status
-) {
-    extern __shared__ uint64_t smem[];
+// For non-cooperative p1..p4 use the same grid, parameters and original
+// inputs. Append the previous output as inputs[2] from p2 onward. Use fresh
+// output[0] of scratch size for p1/p2 and result size for p3/p4. No scratch.
+template <int Phase>
+__device__ __forceinline__ void mod_up(ABI_ARGS) {
+    extern __shared__ __align__(16) uint64_t smem[];
     const uint32_t L = static_cast<uint32_t>(params[0]);
     const uint32_t E = static_cast<uint32_t>(params[1]);
     const uint64_t* d0 = reinterpret_cast<const uint64_t*>(inputs[0].ptr);
     const uint64_t* tables = reinterpret_cast<const uint64_t*>(inputs[1].ptr);
     uint64_t* digits = reinterpret_cast<uint64_t*>(outputs[0].ptr);
-    uint64_t* scratch = reinterpret_cast<uint64_t*>(scratch_raw);
+    uint64_t* scratch = Phase == 0 ? reinterpret_cast<uint64_t*>(scratch_raw)
+        : Phase <= 2 ? reinterpret_cast<uint64_t*>(outputs[0].ptr)
+        : Phase == 3 ? reinterpret_cast<uint64_t*>(inputs[2].ptr) : nullptr;
 
-    cg::grid_group grid = cg::this_grid();
+    const uint64_t* previous = Phase >= 2
+        ? reinterpret_cast<const uint64_t*>(inputs[2].ptr) : nullptr;
     const uint32_t b = blockIdx.x;
 
     // Phase 1A: iNTT local 7 stages on d0[j] * Q_hat_j^{-1} mod q_j.
-    if (b < 4 * L) {
+    if ((Phase == 0 || Phase == 1) && (b < 4 * L)) {
         const uint32_t j = b >> 2;
         const uint32_t tile = b & 3;
         const BgvLimbTable tbl{tables + static_cast<size_t>(j) * kBgvTableStride};
@@ -423,10 +454,10 @@ extern "C" __global__ void mxx_rns_mod_up_64(
             dst[off] = smem[off];
         }
     }
-    grid.sync();
+    if constexpr (Phase == 0) grid_barrier(status);
 
     // Phase 1B: iNTT outer 6 stages + untwist + center into int64_t scratch[j].
-    if (b < 4 * L) {
+    if ((Phase == 0 || Phase == 2) && (b < 4 * L)) {
         const uint32_t j = b >> 2;
         const uint32_t tile = b & 3;
         const uint32_t col_base = tile * 32;
@@ -441,7 +472,7 @@ extern "C" __global__ void mxx_rns_mod_up_64(
             const uint32_t idx = threadIdx.x + k * 256;
             const uint32_t col = idx & 31;
             const uint32_t r = idx >> 5;
-            smem[r * 33 + col] = buf[(r << 7) + col_base + col];
+            smem[r * 33 + col] = (Phase == 2 ? previous + (buf - scratch) : buf)[(r << 7) + col_base + col];
         }
         dit_outer6_64(smem, col_base, tbl);
 #pragma unroll
@@ -457,14 +488,19 @@ extern "C" __global__ void mxx_rns_mod_up_64(
             reinterpret_cast<int64_t*>(buf)[pos] = centered;
         }
     }
-    grid.sync();
+    if constexpr (Phase == 0) grid_barrier(status);
 
     // Phase 2A: Lift centered digit -> limb, twist, and DIF outer 6 stages.
     const uint32_t pair = b >> 2;
     const uint32_t digit = pair / E;
     const uint32_t limb = pair % E;
     const uint32_t tile = b & 3;
-    if (digit < L && limb != digit) {
+    if (Phase == 3 && digit < L && limb == digit) {
+        // Phase 4 computes diagonal entries directly. Define the entire view.
+        for (uint32_t i = threadIdx.x; i < 2048; i += 256)
+            digits[static_cast<size_t>(b) * 2048 + i] = 0;
+    }
+    if ((Phase == 0 || Phase == 3) && (digit < L && limb != digit)) {
         const uint32_t col_base = tile * 32;
         const BgvLimbTable tbl{tables + static_cast<size_t>(limb) * kBgvTableStride};
         const uint64_t q = tbl.q();
@@ -493,10 +529,10 @@ extern "C" __global__ void mxx_rns_mod_up_64(
             dst[(r << 7) + col_base + col] = smem[r * 33 + col];
         }
     }
-    grid.sync();
+    if constexpr (Phase == 0) grid_barrier(status);
 
     // Phase 2B: DIF local 7 stages (or direct copy for limb == digit).
-    if (digit < L) {
+    if ((Phase == 0 || Phase == 4) && (digit < L)) {
         const BgvLimbTable tbl{tables + static_cast<size_t>(limb) * kBgvTableStride};
         uint64_t* dst = digits + static_cast<size_t>(pair) * kBgvN + static_cast<size_t>(tile) * 2048;
         if (limb == digit) {
@@ -513,7 +549,7 @@ extern "C" __global__ void mxx_rns_mod_up_64(
 #pragma unroll
             for (uint32_t k = 0; k < 8; ++k) {
                 const uint32_t off = threadIdx.x + k * 256;
-                smem[off] = dst[off];
+                smem[off] = Phase == 4 ? previous[(dst - digits) + off] : dst[off];
             }
             dif_local7_64(smem, tbl);
 #pragma unroll
@@ -523,8 +559,30 @@ extern "C" __global__ void mxx_rns_mod_up_64(
             }
         }
     }
-    if (b == 0 && threadIdx.x == 0) *status = 0;
+    if constexpr (Phase == 0) grid_barrier(status);
+    else if (b == 0 && threadIdx.x == 0) *status = 0;
 }
+
+extern "C" __global__ void mxx_rns_mod_up_64(ABI_ARGS) {
+    mod_up<0>(ABI_PASS);
+}
+
+extern "C" __global__ void mxx_rns_mod_up_p1_64(ABI_ARGS) {
+    mod_up<1>(ABI_PASS);
+}
+
+extern "C" __global__ void mxx_rns_mod_up_p2_64(ABI_ARGS) {
+    mod_up<2>(ABI_PASS);
+}
+
+extern "C" __global__ void mxx_rns_mod_up_p3_64(ABI_ARGS) {
+    mod_up<3>(ABI_PASS);
+}
+
+extern "C" __global__ void mxx_rns_mod_up_p4_64(ABI_ARGS) {
+    mod_up<4>(ABI_PASS);
+}
+
 
 // ===========================================================================
 // 3. BGV Key-Switch Matrix Multiply: sum_d digits[d, l] * rk[row, d, l]
@@ -583,15 +641,12 @@ extern "C" __global__ void mxx_bgv_ks_mul_rns64(
 //    scratch: 2 * 8192 * 8 bytes
 //    launch:  grid=(4*2*L_out, 1, 1), block=(256, 1, 1), shared=16896, cooperative=true
 // ===========================================================================
-extern "C" __global__ void mxx_rns_mod_down_64(
-    const uint64_t* params,
-    const SigabaRawView* inputs,
-    const SigabaRawView* outputs,
-    uint8_t* scratch_raw,
-    const uint8_t* /*coins*/,
-    uint32_t* status
-) {
-    extern __shared__ uint64_t smem[];
+// For non-cooperative p1..p4 use the same grid, parameters and original
+// inputs. Append the previous output as inputs[3] from p2 onward. Use fresh
+// output[0] of scratch size for p1/p2 and result size for p3/p4. No scratch.
+template <int Phase>
+__device__ __forceinline__ void mod_down(ABI_ARGS) {
+    extern __shared__ __align__(16) uint64_t smem[];
     const uint32_t L_out = static_cast<uint32_t>(params[0]);
     const uint32_t add_flag = static_cast<uint32_t>(params[1]);
     const uint32_t L_in = L_out + 1;
@@ -599,13 +654,16 @@ extern "C" __global__ void mxx_rns_mod_down_64(
     const uint64_t* tables = reinterpret_cast<const uint64_t*>(inputs[1].ptr);
     const uint64_t* base_quad = reinterpret_cast<const uint64_t*>(inputs[2].ptr);
     uint64_t* out = reinterpret_cast<uint64_t*>(outputs[0].ptr);
-    uint64_t* scratch = reinterpret_cast<uint64_t*>(scratch_raw);
+    uint64_t* scratch = Phase == 0 ? reinterpret_cast<uint64_t*>(scratch_raw)
+        : Phase <= 2 ? reinterpret_cast<uint64_t*>(outputs[0].ptr)
+        : Phase == 3 ? reinterpret_cast<uint64_t*>(inputs[3].ptr) : nullptr;
 
-    cg::grid_group grid = cg::this_grid();
+    const uint64_t* previous = Phase >= 2
+        ? reinterpret_cast<const uint64_t*>(inputs[3].ptr) : nullptr;
     const uint32_t b = blockIdx.x;
 
     // Phase 1A: iNTT local 7 stages on dropped limb (limb == L_out) for row 0 and row 1.
-    if (b < 8) {
+    if ((Phase == 0 || Phase == 1) && (b < 8)) {
         const uint32_t row = b >> 2;
         const uint32_t tile = b & 3;
         const BgvLimbTable tbl{tables + static_cast<size_t>(L_out) * kBgvTableStride};
@@ -625,10 +683,10 @@ extern "C" __global__ void mxx_rns_mod_down_64(
             row_dst[off] = smem[off];
         }
     }
-    grid.sync();
+    if constexpr (Phase == 0) grid_barrier(status);
 
     // Phase 1B: iNTT outer 6 stages + untwist + compute centered U = centered(-t^{-1} * w mod q_drop).
-    if (b < 8) {
+    if ((Phase == 0 || Phase == 2) && (b < 8)) {
         const uint32_t row = b >> 2;
         const uint32_t tile = b & 3;
         const uint32_t col_base = tile * 32;
@@ -645,7 +703,7 @@ extern "C" __global__ void mxx_rns_mod_down_64(
             const uint32_t idx = threadIdx.x + k * 256;
             const uint32_t col = idx & 31;
             const uint32_t r = idx >> 5;
-            smem[r * 33 + col] = buf[(r << 7) + col_base + col];
+            smem[r * 33 + col] = (Phase == 2 ? previous + (buf - scratch) : buf)[(r << 7) + col_base + col];
         }
         dit_outer6_64(smem, col_base, tbl);
 #pragma unroll
@@ -662,14 +720,14 @@ extern "C" __global__ void mxx_rns_mod_down_64(
             reinterpret_cast<int64_t*>(buf)[pos] = centered;
         }
     }
-    grid.sync();
+    if constexpr (Phase == 0) grid_barrier(status);
 
     // Phase 2A: Lift U into target limb l, twist, and DIF outer 6 stages.
     const uint32_t pair = b >> 2;
     const uint32_t row = pair / L_out;
     const uint32_t limb = pair % L_out;
     const uint32_t tile = b & 3;
-    if (row < 2) {
+    if ((Phase == 0 || Phase == 3) && (row < 2)) {
         const uint32_t col_base = tile * 32;
         const BgvLimbTable tbl{tables + static_cast<size_t>(limb) * kBgvTableStride};
         const uint64_t q = tbl.q();
@@ -698,10 +756,10 @@ extern "C" __global__ void mxx_rns_mod_down_64(
             dst[(r << 7) + col_base + col] = smem[r * 33 + col];
         }
     }
-    grid.sync();
+    if constexpr (Phase == 0) grid_barrier(status);
 
     // Phase 2B: DIF local 7 stages -> (src[row, limb] + t * U_hat) * q_drop^{-1} (+ base_quad).
-    if (row < 2) {
+    if ((Phase == 0 || Phase == 4) && (row < 2)) {
         const BgvLimbTable tbl{tables + static_cast<size_t>(limb) * kBgvTableStride};
         const uint64_t q = tbl.q();
         const uint64_t t_q = tbl.t_mod_q();
@@ -718,7 +776,7 @@ extern "C" __global__ void mxx_rns_mod_down_64(
 #pragma unroll
         for (uint32_t k = 0; k < 8; ++k) {
             const uint32_t off = threadIdx.x + k * 256;
-            smem[off] = dst[off];
+            smem[off] = Phase == 4 ? previous[(dst - out) + off] : dst[off];
         }
         dif_local7_64(smem, tbl);
 #pragma unroll
@@ -733,11 +791,33 @@ extern "C" __global__ void mxx_rns_mod_down_64(
             dst[off] = res;
         }
     }
-    if (b == 0 && threadIdx.x == 0) *status = 0;
+    if constexpr (Phase == 0) grid_barrier(status);
+    else if (b == 0 && threadIdx.x == 0) *status = 0;
 }
 
+extern "C" __global__ void mxx_rns_mod_down_64(ABI_ARGS) {
+    mod_down<0>(ABI_PASS);
+}
+
+extern "C" __global__ void mxx_rns_mod_down_p1_64(ABI_ARGS) {
+    mod_down<1>(ABI_PASS);
+}
+
+extern "C" __global__ void mxx_rns_mod_down_p2_64(ABI_ARGS) {
+    mod_down<2>(ABI_PASS);
+}
+
+extern "C" __global__ void mxx_rns_mod_down_p3_64(ABI_ARGS) {
+    mod_down<3>(ABI_PASS);
+}
+
+extern "C" __global__ void mxx_rns_mod_down_p4_64(ABI_ARGS) {
+    mod_down<4>(ABI_PASS);
+}
+
+
 // ===========================================================================
-// 5. TFHE NAND Pre-Blind-Rotation Setup (mxx.matrix_sub, N=1024, L=2)
+// 5. TFHE NAND Pre-Blind-Rotation Setup (mxx.tfhe_nand_setup, N=1024, L=2)
 //    Computes mask = -a_L - a_R mod 2^32, b = DELTA - b_L - b_R mod 2^32,
 //    init_a = 0, init_b = NTT(X^{-e_b} * V(X)) where V_i = floor(Q/8).
 //    params:  [lwe_dim, limbs, test_poly_coeff_q0, test_poly_coeff_q1]
@@ -808,7 +888,7 @@ extern "C" __global__ void mxx_tfhe_nand_setup(
 }
 
 // ===========================================================================
-// 6. TFHE Sample Extract + CRT Modulus Switch (mxx.block_mod_switch, N=1024, L=2)
+// 6. TFHE Sample Extract + CRT Modulus Switch (mxx.tfhe_extract_modswitch, N=1024, L=2)
 //    params:  [inv_q0_mod_q1]
 //    inputs:  [0]=out_a (2*1024 u32), [1]=out_b (2*1024 u32), [2]=ntt_tables (2*kTfheTableStride u32)
 //    outputs: [0]=extracted (1025 u32: a[0..1023], b)
@@ -916,7 +996,7 @@ extern "C" __global__ void mxx_tfhe_extract_modswitch(
 }
 
 // ===========================================================================
-// 7. TFHE LWE Key Switch (mxx.matrix_mul, N=1024 -> n=630, base_bits=2, digits=8)
+// 7. TFHE LWE Key Switch (mxx.tfhe_key_switch, N=1024 -> n=630, base_bits=2, digits=8)
 //    params:  [ring_dim=1024, lwe_dim=630, base_bits=2, digits=8]
 //    inputs:  [0]=extracted (1025 u32),
 //             [1]=ksk_a (1024*8*630 u32, layout [k][col]),
@@ -983,4 +1063,110 @@ extern "C" __global__ void mxx_tfhe_key_switch(
         out_lwe[n] = extracted[N] - b_acc;
     }
     if (col == 0) *status = 0;
+}
+
+// params = [L, degree, polynomial_count]. Layout [poly][limb][coefficient].
+// Inputs are lhs, optional rhs, and the usual per-limb BGV tables.
+// Launch ceil(total/256) blocks of 256 threads, no scratch or shared memory.
+enum class MatrixOp { Add, Sub, Neg };
+
+template <MatrixOp Op>
+__device__ __forceinline__ void matrix_op(ABI_ARGS) {
+    const size_t i = size_t(blockIdx.x) * blockDim.x + threadIdx.x;
+    if (i == 0) *status = 0;
+    if (i >= params[0] * params[1] * params[2]) return;
+    const auto tables = reinterpret_cast<const uint64_t*>(inputs[Op == MatrixOp::Neg ? 1 : 2].ptr);
+    const uint64_t q = tables[(i / params[1] % params[0]) * kBgvTableStride];
+    const uint64_t a = reinterpret_cast<const uint64_t*>(inputs[0].ptr)[i];
+    auto out = reinterpret_cast<uint64_t*>(outputs[0].ptr);
+    if constexpr (Op == MatrixOp::Neg) {
+        out[i] = sub_mod64(0, a, q);
+    } else {
+        const uint64_t b = reinterpret_cast<const uint64_t*>(inputs[1].ptr)[i];
+        out[i] = Op == MatrixOp::Add ? add_mod64(a, b, q) : sub_mod64(a, b, q);
+    }
+}
+
+extern "C" __global__ void mxx_matrix_add_rns64(ABI_ARGS) {
+    matrix_op<MatrixOp::Add>(ABI_PASS);
+}
+
+extern "C" __global__ void mxx_matrix_sub_rns64(ABI_ARGS) {
+    matrix_op<MatrixOp::Sub>(ABI_PASS);
+}
+
+extern "C" __global__ void mxx_matrix_neg_rns64(ABI_ARGS) {
+    matrix_op<MatrixOp::Neg>(ABI_PASS);
+}
+
+// params = [t, f_inv mod t, q0^{-1} mod q1]. Inputs: packed (c0,c1),
+// secret (both evaluation form, two limbs), BGV tables. Output: 8192 u64
+// plaintext coefficients. One CTA of 256, shared 16896, scratch 131072.
+// Process four tiles per limb within one CTA so the transpose needs no grid sync.
+extern "C" __global__ void mxx_bgv_decrypt_phase_rns64(ABI_ARGS) {
+    extern __shared__ __align__(16) uint64_t decrypt_smem[];
+    const auto ct = reinterpret_cast<const uint64_t*>(inputs[0].ptr);
+    const auto sk = reinterpret_cast<const uint64_t*>(inputs[1].ptr);
+    const auto tables = reinterpret_cast<const uint64_t*>(inputs[2].ptr);
+    auto phase = reinterpret_cast<uint64_t*>(scratch_raw);
+    auto out = reinterpret_cast<uint64_t*>(outputs[0].ptr);
+    for (unsigned l = 0; l < 2; ++l) {
+        const BgvLimbTable tbl{tables + l * kBgvTableStride};
+        const uint64_t q = tbl.q();
+        for (unsigned tile = 0; tile < 4; ++tile) {
+            const unsigned base = l * kBgvN + tile * 2048;
+            for (unsigned i = threadIdx.x; i < 2048; i += 256) {
+                const unsigned j = base + i;
+                const uint64_t prod = mul_barrett64(sk[j], ct[j], q, tbl.base[1]);
+                decrypt_smem[i] = sub_mod64(ct[2 * kBgvN + j], prod, q);
+            }
+            dit_local7_64(decrypt_smem, tbl);
+            for (unsigned i = threadIdx.x; i < 2048; i += 256)
+                phase[base + i] = decrypt_smem[i];
+            __syncthreads();
+        }
+        for (unsigned col = 0; col < 128; col += 32) {
+            auto buf = phase + l * kBgvN;
+            for (unsigned i = threadIdx.x; i < 2048; i += 256)
+                decrypt_smem[i + i / 32] = buf[128 * (i / 32) + col + i % 32];
+            dit_outer6_64(decrypt_smem, col, tbl);
+            for (unsigned i = threadIdx.x; i < 2048; i += 256) {
+                const unsigned j = 128 * (i / 32) + col + i % 32;
+                buf[j] = mul_shoup64(decrypt_smem[i + i / 32], tbl.inv_pw()[j], tbl.inv_pw_s()[j], q);
+            }
+            __syncthreads();
+        }
+    }
+    using Wide = unsigned __int128;
+    const uint64_t q0 = tables[0], q1 = tables[kBgvTableStride], t = params[0];
+    const Wide Q = Wide(q0) * q1;
+    for (unsigned i = threadIdx.x; i < kBgvN; i += 256) {
+        const uint64_t diff = sub_mod64(phase[kBgvN + i], phase[i] % q1, q1);
+        const uint64_t k = mul_barrett64(diff, params[2], q1, tables[kBgvTableStride + 1]);
+        const Wide x = Wide(k) * q0 + phase[i];
+        const uint64_t centered = x > Q / 2 ? sub_mod64(0, (Q - x) % t, t) : x % t;
+        out[i] = (Wide(centered) * params[1]) % t;
+    }
+    if (threadIdx.x == 0) *status = 0;
+}
+
+// params = [n], inputs = [packed a||b, secret] in u32. One CTA of 256,
+// 1024 static shared bytes. Nonnegative signed phases encode one.
+extern "C" __global__ void mxx_tfhe_decrypt_lwe(ABI_ARGS) {
+    __shared__ uint32_t partial[256];
+    const auto ct = reinterpret_cast<const uint32_t*>(inputs[0].ptr);
+    const auto sk = reinterpret_cast<const uint32_t*>(inputs[1].ptr);
+    const unsigned tid = threadIdx.x;
+    uint32_t sum = 0;
+    for (size_t i = tid; i < params[0]; i += 256) sum += ct[i] * sk[i];
+    partial[tid] = sum;
+    for (unsigned step = 128; step; step >>= 1) {
+        __syncthreads();
+        if (tid < step) partial[tid] += partial[tid + step];
+    }
+    if (tid == 0) {
+        const uint32_t phase = ct[params[0]] - partial[0];
+        *reinterpret_cast<uint32_t*>(outputs[0].ptr) = 1u ^ (phase >> 31);
+        *status = 0;
+    }
 }

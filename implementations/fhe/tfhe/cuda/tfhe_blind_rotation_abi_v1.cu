@@ -6,10 +6,8 @@
 // with flat contiguous [iter][limb][digit_row][coeff] key layout and 36 KiB
 // dynamic shared memory (<= 48 KiB limit).
 
-#include <cooperative_groups.h>
 #include <cstdint>
 
-namespace cg = cooperative_groups;
 
 struct SigabaRawView {
     uint64_t ptr;
@@ -17,6 +15,29 @@ struct SigabaRawView {
 };
 
 namespace {
+
+// Cooperative launches only. ABI v1 initializes status to zero. Each CTA
+// contributes one arrival, with CTA zero adding the bias that flips bit 31
+// exactly on the last arrival. The acquire/release chain publishes all CTA
+// writes. An even number of barriers restores status to zero without racing
+// waiters. All CTAs must be concurrently resident (cuLaunchCooperativeKernel).
+__device__ __forceinline__ void grid_barrier(uint32_t* status) {
+    __syncthreads();
+    if (threadIdx.x == 0) {
+        constexpr uint32_t sense = 1u << 31;
+        const uint32_t delta = blockIdx.x == 0 ? sense - (gridDim.x - 1) : 1;
+        const uint32_t old = __nv_atomic_fetch_add(status, delta, __NV_ATOMIC_ACQ_REL,
+                                                    __NV_THREAD_SCOPE_DEVICE);
+        while (((__nv_atomic_load_n(status, __NV_ATOMIC_ACQUIRE, __NV_THREAD_SCOPE_DEVICE)
+                 ^ old) & sense) == 0) {}
+    }
+    __syncthreads();
+}
+
+#define ABI_ARGS const uint64_t* params, const SigabaRawView* inputs, \
+                 const SigabaRawView* outputs, uint8_t* scratch_raw, \
+                 const uint8_t* coins, uint32_t* status
+#define ABI_PASS params, inputs, outputs, scratch_raw, coins, status
 
 constexpr uint32_t kDegree = 1024;
 constexpr uint32_t kLogDegree = 10;
@@ -111,14 +132,16 @@ __device__ __forceinline__ void ntt1024_radix4(
 //   scratch: 2*limbs*1024*4 + 2*limbs*1024*8 = 49152 bytes (for L=2, N=1024)
 //   launch:  grid=(limbs*rows=24, 1, 1), block=(256, 1, 1), shared=36864, cooperative=true
 // ===========================================================================
-extern "C" __global__ void __launch_bounds__(256) mxx_tfhe_blind_rotation_abi_v1(
-    const uint64_t* params,
-    const SigabaRawView* inputs,
-    const SigabaRawView* outputs,
-    uint8_t* scratch_raw,
-    const uint8_t* /*coins*/,
-    uint32_t* status
-) {
+// Phased calls retain inputs 0..5 and append iteration at params[6]
+// (zero based). Phase 1 takes initial or previous accumulator at 0,1
+// and, after iteration zero, pending products at 6. Outputs are updated
+// accumulator a,b and coefficients [limb][row][1024] u32. Phase 2 takes
+// coefficients at 6 and writes products [row][limb][1024] u64 at output 0.
+// Finish takes the last accumulator at 0,1 and products at 6, yielding a,b.
+// Use fresh outputs, no scratch, same block/shared, grids 2*limbs, limbs,
+// 2*limbs respectively. Only the cooperative entry requires grid barriers.
+template <int Phase>
+__device__ __forceinline__ void blind_rotation(ABI_ARGS) {
     extern __shared__ uint32_t shared[];
     const uint32_t lwe_dim = static_cast<uint32_t>(params[0]);
     const uint32_t log_q = static_cast<uint32_t>(params[1]);
@@ -141,7 +164,7 @@ extern "C" __global__ void __launch_bounds__(256) mxx_tfhe_blind_rotation_abi_v1
     const uint32_t* ntt_tables = reinterpret_cast<const uint32_t*>(inputs[5].ptr);
     uint32_t* out_ptrs[2] = {
         reinterpret_cast<uint32_t*>(outputs[0].ptr),
-        reinterpret_cast<uint32_t*>(outputs[1].ptr),
+        Phase == 2 ? nullptr : reinterpret_cast<uint32_t*>(outputs[1].ptr),
     };
 
     // Shared memory layout: 9 * 1024 * 4 = 36,864 bytes (<= 48 KiB).
@@ -157,15 +180,18 @@ extern "C" __global__ void __launch_bounds__(256) mxx_tfhe_blind_rotation_abi_v1
     uint32_t* digit_powers = inverse_power_shoup + kDegree;
     uint32_t* digit_power_shoup = digit_powers + kDegree;
 
-    uint32_t* coefficients = reinterpret_cast<uint32_t*>(scratch_raw);
-    auto* products = reinterpret_cast<unsigned long long*>(
-        coefficients + ((2 * limbs * kDegree + 1) & ~1U)
-    );
+    uint32_t* coefficients = Phase == 1 ? reinterpret_cast<uint32_t*>(outputs[2].ptr)
+        : Phase == 2 ? reinterpret_cast<uint32_t*>(inputs[6].ptr)
+        : reinterpret_cast<uint32_t*>(scratch_raw);
+    auto* products = Phase == 2 ? reinterpret_cast<unsigned long long*>(outputs[0].ptr)
+        : Phase == 1 && params[6] == 0 ? nullptr
+        : Phase != 0 ? reinterpret_cast<unsigned long long*>(inputs[6].ptr)
+        : reinterpret_cast<unsigned long long*>(
+            coefficients + ((2 * limbs * kDegree + 1) & ~1U));
 
-    cg::grid_group grid = cg::this_grid();
     const uint32_t block = blockIdx.x;
     const uint32_t difference_limb = block < 2 * limbs ? block / 2 : 0;
-    const uint32_t digit_limb = block < limbs * rows ? block / rows : 0;
+    const uint32_t digit_limb = Phase == 2 ? block : (block < limbs * rows ? block / rows : 0);
 
     const uint32_t* diff_tbl = ntt_tables + static_cast<size_t>(difference_limb) * kTableStride;
     const uint32_t* dig_tbl = ntt_tables + static_cast<size_t>(digit_limb) * kTableStride;
@@ -185,144 +211,162 @@ extern "C" __global__ void __launch_bounds__(256) mxx_tfhe_blind_rotation_abi_v1
         digit_power_shoup[i] = dig_tbl[8 + kDegree + i];
     }
 
-    // Initialize accumulator outputs from initial_a/b and zero product accumulators.
-    for (uint32_t k = block * blockDim.x + threadIdx.x; k < 2 * limbs * kDegree;
-         k += gridDim.x * blockDim.x) {
-        const uint32_t row = k / (limbs * kDegree);
-        const uint32_t limb = (k / kDegree) % limbs;
-        const uint32_t j = k % kDegree;
-        out_ptrs[row][limb * kDegree + j] = init_ptrs[row][limb * kDegree + j];
-        products[k] = 0;
+    __syncthreads();
+    if constexpr (Phase == 0) {
+        // Initialize accumulator outputs from initial_a/b and zero product accumulators.
+        for (uint32_t k = block * blockDim.x + threadIdx.x; k < 2 * limbs * kDegree;
+             k += gridDim.x * blockDim.x) {
+            const uint32_t row = k / (limbs * kDegree);
+            const uint32_t limb = (k / kDegree) % limbs;
+            const uint32_t j = k % kDegree;
+            out_ptrs[row][limb * kDegree + j] = init_ptrs[row][limb * kDegree + j];
+            products[k] = 0;
+        }
+        grid_barrier(status);
     }
-    grid.sync();
 
     const size_t iter_stride = static_cast<size_t>(limbs) * rows * kDegree;
     const size_t limb_stride = static_cast<size_t>(rows) * kDegree;
 
-    for (uint32_t iteration = 0; iteration < lwe_dim; ++iteration) {
-        const uint64_t residue = static_cast<uint64_t>(mask[iteration]);
-        const uint32_t exponent = static_cast<uint32_t>(
-            ((residue * (2ULL * kDegree) + (1ULL << (log_q - 1))) >> log_q) & (2 * kDegree - 1)
-        );
+    if constexpr (Phase != 3) {
+        const uint32_t first = Phase == 0 ? 0 : params[6];
+        for (uint32_t iteration = first; iteration < (Phase == 0 ? lwe_dim : first + 1); ++iteration) {
+            if constexpr (Phase == 0 || Phase == 1) {
+                const uint64_t residue = static_cast<uint64_t>(mask[iteration]);
+                const uint32_t exponent = static_cast<uint32_t>(
+                    ((residue * (2ULL * kDegree) + (1ULL << (log_q - 1))) >> log_q) & (2 * kDegree - 1)
+                );
 
-        // Phase 1: 2*limbs blocks finish previous iteration + inverse NTT of (X^e - 1) * acc;
-        // remaining blocks prefetch this iteration's key rows into L2.
-        if (block >= 2 * limbs) {
-            const uint32_t lines_per_row = (kDegree * 4 + 127) / 128;
-            const uint32_t lines = 2 * limbs * rows * lines_per_row;
-            for (uint32_t line = (block - 2 * limbs) * blockDim.x + threadIdx.x; line < lines;
-                 line += (gridDim.x - 2 * limbs) * blockDim.x) {
-                const uint32_t row = line / (limbs * rows * lines_per_row);
-                const uint32_t limb = (line / (rows * lines_per_row)) % limbs;
-                const uint32_t digit_row = (line / lines_per_row) % rows;
-                const uint32_t byte_off = min((line % lines_per_row) * 128, (kDegree - 1) * 4);
-                const uint8_t* addr = reinterpret_cast<const uint8_t*>(
-                    key_ptrs[row] + iteration * iter_stride + limb * limb_stride
-                    + static_cast<size_t>(digit_row) * kDegree
-                ) + byte_off;
-                asm volatile("prefetch.global.L2 [%0];" ::"l"(addr));
+                // Only the first two CTAs per limb handle the inverse transform.
+                // Lachesis models tensor-map prefetch only, so omit the L2 hint.
+                if (block < 2 * limbs) {
+                    const uint32_t row = block & 1;
+                    const uint32_t limb = block >> 1;
+                    const uint32_t* tbl = ntt_tables + static_cast<size_t>(limb) * kTableStride;
+                    const uint32_t q = tbl[0];
+                    const uint32_t inv_n = tbl[1];
+                    const uint32_t inv_n_shoup = tbl[2];
+                    const uint64_t barrett = *reinterpret_cast<const uint64_t*>(tbl + 4);
+                    uint32_t* acc = out_ptrs[row] + limb * kDegree;
+                    unsigned long long* pending = iteration == 0 ? nullptr : products + (static_cast<size_t>(row) * limbs + limb) * kDegree;
+
+                    for (uint32_t s = threadIdx.x; s < kDegree; s += blockDim.x) {
+                        uint32_t value = Phase == 1 ? init_ptrs[row][limb * kDegree + s] : acc[s];
+                        if (iteration != 0) {
+                            value = add_mod(
+                                value,
+                                static_cast<uint32_t>(barrett_reduce(pending[s], barrett, q)),
+                                q
+                            );
+                            if constexpr (Phase == 0) acc[s] = value;
+                            if constexpr (Phase == 0) pending[s] = 0;
+                        }
+                        if constexpr (Phase == 1) acc[s] = value;
+                        const uint32_t reversed = __brev(s) >> (32 - kLogDegree);
+                        const uint32_t power = (exponent * (2 * reversed + 1)) & (2 * kDegree - 1);
+                        const uint32_t index = power < kDegree ? power : power - kDegree;
+                        uint32_t rotated = mul_shoup(
+                            value, difference_powers[index], difference_power_shoup[index], q
+                        );
+                        if (power >= kDegree && rotated != 0) rotated = q - rotated;
+                        values[s] = sub_mod(rotated, value, q);
+                    }
+                    ntt1024_radix4<false>(values, inverse_twiddles, inverse_shoup, q);
+                    for (uint32_t i = threadIdx.x; i < kDegree; i += blockDim.x) {
+                        const uint32_t scaled = mul_shoup(values[i], inv_n, inv_n_shoup, q);
+                        coefficients[(limb * 2 + row) * kDegree + i] =
+                            mul_shoup(scaled, inverse_powers[i], inverse_power_shoup[i], q);
+                    }
+                }
             }
-        } else {
-            const uint32_t row = block & 1;
-            const uint32_t limb = block >> 1;
+            if constexpr (Phase == 0) grid_barrier(status);
+
+            // Phase 2: limbs * rows blocks decompose, forward-NTT, and accumulate key products.
+            // One CTA per limb in phase 2 avoids atomic writes to fresh outputs.
+            if constexpr (Phase == 0 || Phase == 2) {
+                for (uint32_t digit_row = Phase == 2 ? 0 : block % rows;
+                     digit_row < rows && block < limbs * rows; digit_row += Phase == 2 ? 1 : rows) {
+                    const uint32_t limb = digit_limb;
+                    const uint32_t source_row = digit_row / digits;
+                    const uint32_t tower = (digit_row % digits) / digits_per_tower;
+                    const uint32_t position = digit_row % digits_per_tower;
+                    const uint32_t* tower_tbl = ntt_tables + static_cast<size_t>(tower) * kTableStride;
+                    const uint32_t* limb_tbl = ntt_tables + static_cast<size_t>(limb) * kTableStride;
+                    const int32_t tower_modulus = static_cast<int32_t>(tower_tbl[0]);
+                    const uint32_t q = limb_tbl[0];
+                    const uint64_t barrett = *reinterpret_cast<const uint64_t*>(limb_tbl + 4);
+                    const int32_t base = 1 << base_bits;
+                    const int32_t half = base >> 1;
+
+                    for (uint32_t j = threadIdx.x; j < kDegree; j += blockDim.x) {
+                        int32_t value = static_cast<int32_t>(
+                            coefficients[(tower * 2 + source_row) * kDegree + j]
+                        );
+                        if (2 * static_cast<int64_t>(value) > tower_modulus) value -= tower_modulus;
+                        int32_t digit = 0;
+                        for (uint32_t step = 0; step <= position; ++step) {
+                            const int32_t quotient = value >> base_bits;
+                            const int32_t remainder = value & (base - 1);
+                            if (remainder < half) { digit = remainder; value = quotient; }
+                            else if (remainder > half) { digit = remainder - base; value = quotient + 1; }
+                            else if ((quotient & 1) == 0) { digit = half; value = quotient; }
+                            else { digit = -half; value = quotient + 1; }
+                        }
+                        const uint32_t residue_digit = digit < 0
+                            ? q - static_cast<uint32_t>(-digit)
+                            : static_cast<uint32_t>(digit);
+                        values[j] = mul_shoup(residue_digit, digit_powers[j], digit_power_shoup[j], q);
+                    }
+                    ntt1024_radix4<true>(values, forward_twiddles, forward_shoup, q);
+                    for (uint32_t row = 0; row < 2; ++row) {
+                        const uint32_t* key_col = key_ptrs[row] + iteration * iter_stride
+                            + limb * limb_stride + static_cast<size_t>(digit_row) * kDegree;
+                        unsigned long long* target =
+                            products + (static_cast<size_t>(row) * limbs + limb) * kDegree;
+                        for (uint32_t j = threadIdx.x; j < kDegree; j += blockDim.x) {
+                            const uint64_t entry = static_cast<uint64_t>(key_col[j]);
+                            const auto term = barrett_reduce(entry * values[j], barrett, q);
+                            if constexpr (Phase == 0) atomicAdd(target + j, term);
+                            else target[j] = digit_row == 0 ? term : target[j] + term;
+                        }
+                    }
+                }
+            }
+            if constexpr (Phase == 0) grid_barrier(status);
+        }
+
+    }
+    if constexpr (Phase == 0 || Phase == 3) {
+        // Finalize the last iteration's products into outputs.
+        for (uint32_t k = block * blockDim.x + threadIdx.x; k < 2 * limbs * kDegree;
+             k += gridDim.x * blockDim.x) {
+            const uint32_t row = k / (limbs * kDegree);
+            const uint32_t limb = (k / kDegree) % limbs;
+            const uint32_t j = k % kDegree;
             const uint32_t* tbl = ntt_tables + static_cast<size_t>(limb) * kTableStride;
             const uint32_t q = tbl[0];
-            const uint32_t inv_n = tbl[1];
-            const uint32_t inv_n_shoup = tbl[2];
             const uint64_t barrett = *reinterpret_cast<const uint64_t*>(tbl + 4);
             uint32_t* acc = out_ptrs[row] + limb * kDegree;
-            unsigned long long* pending = products + (static_cast<size_t>(row) * limbs + limb) * kDegree;
-
-            for (uint32_t s = threadIdx.x; s < kDegree; s += blockDim.x) {
-                uint32_t value = acc[s];
-                if (iteration != 0) {
-                    value = add_mod(
-                        value,
-                        static_cast<uint32_t>(barrett_reduce(pending[s], barrett, q)),
-                        q
-                    );
-                    acc[s] = value;
-                    pending[s] = 0;
-                }
-                const uint32_t reversed = __brev(s) >> (32 - kLogDegree);
-                const uint32_t power = (exponent * (2 * reversed + 1)) & (2 * kDegree - 1);
-                const uint32_t index = power < kDegree ? power : power - kDegree;
-                uint32_t rotated = mul_shoup(
-                    value, difference_powers[index], difference_power_shoup[index], q
-                );
-                if (power >= kDegree && rotated != 0) rotated = q - rotated;
-                values[s] = sub_mod(rotated, value, q);
-            }
-            ntt1024_radix4<false>(values, inverse_twiddles, inverse_shoup, q);
-            for (uint32_t i = threadIdx.x; i < kDegree; i += blockDim.x) {
-                const uint32_t scaled = mul_shoup(values[i], inv_n, inv_n_shoup, q);
-                coefficients[(limb * 2 + row) * kDegree + i] =
-                    mul_shoup(scaled, inverse_powers[i], inverse_power_shoup[i], q);
-            }
+            const uint32_t sum = static_cast<uint32_t>(barrett_reduce(products[k], barrett, q));
+            acc[j] = add_mod(Phase == 3 ? init_ptrs[row][limb * kDegree + j] : acc[j], sum, q);
         }
-        grid.sync();
-
-        // Phase 2: limbs * rows blocks decompose, forward-NTT, and accumulate key products.
-        if (block < limbs * rows) {
-            const uint32_t limb = block / rows;
-            const uint32_t digit_row = block % rows;
-            const uint32_t source_row = digit_row / digits;
-            const uint32_t tower = (digit_row % digits) / digits_per_tower;
-            const uint32_t position = digit_row % digits_per_tower;
-            const uint32_t* tower_tbl = ntt_tables + static_cast<size_t>(tower) * kTableStride;
-            const uint32_t* limb_tbl = ntt_tables + static_cast<size_t>(limb) * kTableStride;
-            const int32_t tower_modulus = static_cast<int32_t>(tower_tbl[0]);
-            const uint32_t q = limb_tbl[0];
-            const uint64_t barrett = *reinterpret_cast<const uint64_t*>(limb_tbl + 4);
-            const int32_t base = 1 << base_bits;
-            const int32_t half = base >> 1;
-
-            for (uint32_t j = threadIdx.x; j < kDegree; j += blockDim.x) {
-                int32_t value = static_cast<int32_t>(
-                    coefficients[(tower * 2 + source_row) * kDegree + j]
-                );
-                if (2 * static_cast<int64_t>(value) > tower_modulus) value -= tower_modulus;
-                int32_t digit = 0;
-                for (uint32_t step = 0; step <= position; ++step) {
-                    const int32_t quotient = value >> base_bits;
-                    const int32_t remainder = value & (base - 1);
-                    if (remainder < half) { digit = remainder; value = quotient; }
-                    else if (remainder > half) { digit = remainder - base; value = quotient + 1; }
-                    else if ((quotient & 1) == 0) { digit = half; value = quotient; }
-                    else { digit = -half; value = quotient + 1; }
-                }
-                const uint32_t residue_digit = digit < 0
-                    ? q - static_cast<uint32_t>(-digit)
-                    : static_cast<uint32_t>(digit);
-                values[j] = mul_shoup(residue_digit, digit_powers[j], digit_power_shoup[j], q);
-            }
-            ntt1024_radix4<true>(values, forward_twiddles, forward_shoup, q);
-            for (uint32_t row = 0; row < 2; ++row) {
-                const uint32_t* key_col = key_ptrs[row] + iteration * iter_stride
-                    + limb * limb_stride + static_cast<size_t>(digit_row) * kDegree;
-                unsigned long long* target =
-                    products + (static_cast<size_t>(row) * limbs + limb) * kDegree;
-                for (uint32_t j = threadIdx.x; j < kDegree; j += blockDim.x) {
-                    const uint64_t entry = static_cast<uint64_t>(key_col[j]);
-                    atomicAdd(target + j, barrett_reduce(entry * values[j], barrett, q));
-                }
-            }
-        }
-        grid.sync();
     }
+    if constexpr (Phase == 0) grid_barrier(status);
+    else if (block == 0 && threadIdx.x == 0) *status = 0;
+}
 
-    // Finalize the last iteration's products into outputs.
-    for (uint32_t k = block * blockDim.x + threadIdx.x; k < 2 * limbs * kDegree;
-         k += gridDim.x * blockDim.x) {
-        const uint32_t row = k / (limbs * kDegree);
-        const uint32_t limb = (k / kDegree) % limbs;
-        const uint32_t j = k % kDegree;
-        const uint32_t* tbl = ntt_tables + static_cast<size_t>(limb) * kTableStride;
-        const uint32_t q = tbl[0];
-        const uint64_t barrett = *reinterpret_cast<const uint64_t*>(tbl + 4);
-        uint32_t* acc = out_ptrs[row] + limb * kDegree;
-        const uint32_t sum = static_cast<uint32_t>(barrett_reduce(products[k], barrett, q));
-        acc[j] = add_mod(acc[j], sum, q);
-    }
-    if (block == 0 && threadIdx.x == 0) *status = 0;
+extern "C" __global__ void __launch_bounds__(256) mxx_tfhe_blind_rotation_abi_v1(ABI_ARGS) {
+    blind_rotation<0>(ABI_PASS);
+}
+
+extern "C" __global__ void __launch_bounds__(256) mxx_tfhe_br_phase1_abi_v1(ABI_ARGS) {
+    blind_rotation<1>(ABI_PASS);
+}
+
+extern "C" __global__ void __launch_bounds__(256) mxx_tfhe_br_phase2_abi_v1(ABI_ARGS) {
+    blind_rotation<2>(ABI_PASS);
+}
+
+extern "C" __global__ void __launch_bounds__(256) mxx_tfhe_br_finish_abi_v1(ABI_ARGS) {
+    blind_rotation<3>(ABI_PASS);
 }

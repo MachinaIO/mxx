@@ -801,7 +801,7 @@ theorem encFn_spec (κ : ℕ) (sk : TfheSK κ) (μ : Bool) (r : List Bool) :
 inside `(0, N)` when `μ₁ && μ₂ = true` and strictly inside `(N, 2N)` when `μ₁ && μ₂ = false`. -/
 private theorem nand_modSwitch_phase (κ : ℕ) (sk : TfheSK κ) (μ1 μ2 : Bool)
     (ct1 ct2 : TfheCT κ) (e1 e2 : ℤ)
-    (he1 : e1.natAbs ≤ tfheEta κ) (he2 : e2.natAbs ≤ tfheEta κ)
+    (he1 : e1.natAbs ≤ tfheBootNoiseBound κ) (he2 : e2.natAbs ≤ tfheBootNoiseBound κ)
     (h1 : ct1.b - Finset.univ.sum (fun i : Fin (tfheN κ) => ct1.a i * (if sk.s i then 1 else 0)) =
       encodeBitQ κ μ1 + (e1 : ZMod (tfheQ κ)))
     (h2 : ct2.b - Finset.univ.sum (fun i : Fin (tfheN κ) => ct2.a i * (if sk.s i then 1 else 0)) =
@@ -867,19 +867,22 @@ private theorem nand_modSwitch_phase (κ : ℕ) (sk : TfheSK κ) (μ1 μ2 : Bool
         _ = 2 * (4 * (N / 4)) * step := by rw [← h4]
         _ = 8 * ((N / 4) * step) := by ring
     omega
-  have hstep_gt : 2 * tfheEta κ < step := by
+  have hstep_gt : 2 * tfheBootNoiseBound κ < step := by
     have hQge : 2 ^ 16 * (κ + 1) ^ 6 ≤ Q := by
       unfold Q tfheQ tfheW
       rw [pow_add, mul_comm 6, pow_mul]
       exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (Nat.lt_size_self (κ + 1)).le 6)
     have h2Nle : 2 * N ≤ 32 * (κ + 1) := by omega
-    have hmul : 2 * N * (2 * tfheEta κ) < Q := by
-      unfold tfheEta
-      have hsq : (κ + 1) ^ 2 ≤ (κ + 1) ^ 6 := Nat.pow_le_pow_right (Nat.succ_pos κ) (by decide)
-      calc 2 * N * (2 * (κ + 1)) ≤ 32 * (κ + 1) * (2 * (κ + 1)) := Nat.mul_le_mul_right _ h2Nle
-        _ = 64 * (κ + 1) ^ 2 := by ring
-        _ ≤ 64 * (κ + 1) ^ 6 := Nat.mul_le_mul_left 64 hsq
-        _ < 2 ^ 16 * (κ + 1) ^ 6 := by have : 1 ≤ (κ + 1) ^ 6 := Nat.one_le_pow 6 _ (Nat.succ_pos κ); omega
+    have hmul : 2 * N * (2 * tfheBootNoiseBound κ) < Q := by
+      by_cases h : κ = 0
+      · subst κ; decide +kernel
+      have hpow : 2 * (κ + 1) ^ 5 ≤ (κ + 1) ^ 6 := by
+        rw [pow_succ (κ + 1) 5, mul_comm 2]
+        exact Nat.mul_le_mul_left _ (by omega)
+      calc
+        _ ≤ 32 * (κ + 1) * (2 * tfheBootNoiseBound κ) := Nat.mul_le_mul_right _ h2Nle
+        _ = 67584 * (κ + 1) ^ 5 := by unfold tfheBootNoiseBound; ring
+        _ < 2 ^ 16 * (κ + 1) ^ 6 := by have := Nat.one_le_pow 6 (κ + 1) (Nat.succ_pos κ); omega
         _ ≤ Q := hQge
     rw [hQ_eq] at hmul
     exact Nat.lt_of_mul_lt_mul_left hmul
@@ -1335,14 +1338,14 @@ theorem evalFn_spec (κ : ℕ) (sk : TfheSK κ) (S : Fin (tfheRingN κ) → Bool
       evk.kskB idx - Finset.univ.sum (fun i : Fin (tfheN κ) => evk.kskA idx i * (if sk.s i then 1 else 0)) =
         (eKsk idx : ZMod (tfheQ κ)) + if S j then ((2 ^ k.val : ℕ) : ZMod (tfheQ κ)) else 0)
     (μ1 μ2 : Bool) (ct1 ct2 : TfheCT κ) (e1 e2 : ℤ)
-    (he1 : e1.natAbs ≤ tfheEta κ) (he2 : e2.natAbs ≤ tfheEta κ)
+    (he1 : e1.natAbs ≤ tfheBootNoiseBound κ) (he2 : e2.natAbs ≤ tfheBootNoiseBound κ)
     (hct1 : ct1.b - Finset.univ.sum (fun i : Fin (tfheN κ) => ct1.a i * (if sk.s i then 1 else 0)) =
       encodeBitQ κ μ1 + (e1 : ZMod (tfheQ κ)))
     (hct2 : ct2.b - Finset.univ.sum (fun i : Fin (tfheN κ) => ct2.a i * (if sk.s i then 1 else 0)) =
       encodeBitQ κ μ2 + (e2 : ZMod (tfheQ κ))) :
     ∃ (ctOut : TfheCT κ) (eOut : ℤ),
       evalFn [bits (unary κ), bits evk, bits (), bits ct1, bits ct2] = [bits ctOut] ∧
-      eOut.natAbs < tfheDelta κ ∧
+      eOut.natAbs ≤ tfheBootNoiseBound κ ∧
       ctOut.b - Finset.univ.sum (fun i : Fin (tfheN κ) => ctOut.a i * (if sk.s i then 1 else 0)) =
         encodeBitQ κ (!(μ1 && μ2)) + (eOut : ZMod (tfheQ κ)) := by
   have hQpos : 0 < tfheQ κ := by unfold tfheQ; positivity
@@ -1680,7 +1683,7 @@ theorem evalFn_spec (κ : ℕ) (sk : TfheSK κ) (S : Fin (tfheRingN κ) → Bool
   let eKsInt : ℤ := Finset.univ.sum fun idx : Fin kskRows =>
     if (ext.1.getD (idx.val / W) 0 / 2 ^ (idx.val % W)) % 2 = 1 then eKsk idx else 0
   let eOut : ℤ := errN.coeffs ⟨0, hNpos⟩ - eKsInt
-  have heOut_lt : eOut.natAbs < Δ := by
+  have heOut_lt : eOut.natAbs ≤ tfheBootNoiseBound κ := by
     have h1 : (errN.coeffs ⟨0, hNpos⟩).natAbs ≤ n * (2 * W * N * tfheEta κ) := herrN_le ⟨0, hNpos⟩
     have h2 : eKsInt.natAbs ≤ N * W * tfheEta κ := by
       have hsum : eKsInt.natAbs ≤ ∑ idx : Fin kskRows,
@@ -1699,7 +1702,7 @@ theorem evalFn_spec (κ : ℕ) (sk : TfheSK κ) (S : Fin (tfheRingN κ) → Bool
             · exact heKsk idx
             · simp
         _ = N * W * tfheEta κ := by simp [kskRows]
-    have hmargin := tfhe_noise_margin κ
+    have hmargin := refresh_le_boot κ
     have heq1 : n * (2 * W * N * tfheEta κ) = 2 * tfheN κ * tfheW κ * tfheRingN κ * tfheEta κ := by ring
     have hsub_le : eOut.natAbs ≤ (errN.coeffs ⟨0, hNpos⟩).natAbs + eKsInt.natAbs := Int.natAbs_sub_le _ _
     dsimp only [Δ, n, N, W] at h1 h2 heq1 ⊢
@@ -2099,6 +2102,44 @@ theorem decFn_spec (κ : ℕ) (sk : TfheSK κ) (ct : TfheCT κ) (μ : Bool) (e :
   rw [hphase_val, hhalf]
   exact decodeBit_correct hWge μ he
 
+/-- Finite NAND trees carry arbitrary encryption tapes at leaves. Shared subcircuits
+can be unfolded because evaluation is deterministic. -/
+inductive NandTree where
+  | input (μ : Bool) (coins : List Bool)
+  | nand (left right : NandTree)
+
+def NandTree.value : NandTree → Bool
+  | .input μ _ => μ
+  | .nand x y => !(x.value && y.value)
+
+def NandTree.run {κ : ℕ} (sk : TfheSK κ) (evk : TfheEvk κ) : NandTree → List Bits
+  | .input μ r => encFn [bits (unary κ), bits sk, bits μ] r
+  | .nand x y => evalFn ([bits (unary κ), bits evk, bits ()] ++ x.run sk evk ++ y.run sk evk)
+
+/-- Pointwise correctness for every key tape and every finite NAND computation. -/
+theorem tfhe_chained_nand_correct (κ : ℕ) (r : List Bool) (hr : r.length = keyGenCoins κ) :
+    ∃ (sk : TfheSK κ) (evk : TfheEvk κ),
+      keyGenFn [bits (unary κ)] r = [bits sk, bits evk] ∧
+      ∀ c : NandTree, decFn ([bits (unary κ), bits sk] ++ c.run sk evk) = [bits c.value] := by
+  obtain ⟨sk, S, evk, eBk, eKsk, hkg, hB, hK, hb, hk⟩ := keyGenFn_spec κ r hr
+  refine ⟨sk, evk, hkg, fun c => ?_⟩
+  have inv : ∃ (ct : TfheCT κ) (e : ℤ), c.run sk evk = [bits ct] ∧
+      e.natAbs ≤ tfheBootNoiseBound κ ∧
+      ct.b - Finset.univ.sum (fun i : Fin (tfheN κ) => ct.a i * (if sk.s i then 1 else 0)) =
+        encodeBitQ κ c.value + (e : ZMod (tfheQ κ)) := by
+    induction c with
+    | input μ coins =>
+      obtain ⟨ct, e, h, he, hp⟩ := encFn_spec κ sk μ coins
+      exact ⟨ct, e, h, he.trans (fresh_le_boot κ), hp⟩
+    | nand x y ix iy =>
+      obtain ⟨a, ea, ha, hna, hpa⟩ := ix
+      obtain ⟨b, eb, hbb, hnb, hpb⟩ := iy
+      rw [NandTree.run, ha, hbb]
+      exact evalFn_spec κ sk S evk eBk eKsk hB hK hb hk x.value y.value a b ea eb hna hnb hpa hpb
+  obtain ⟨ct, e, h, he, hp⟩ := inv
+  rw [h]
+  exact decFn_spec κ sk ct c.value e (lt_of_le_of_lt he (boot_lt_delta κ)) hp
+
 /-! ## 4. Proof of `TfheFHE.Correct` (`Pr[EvalError] = 0 ≤ 1 / 2^κ`) -/
 
 /-- Exact worst-case correctness of bootstrapped CGGI TFHE for `MxxPrimitives.TfheFHE`. -/
@@ -2174,10 +2215,11 @@ theorem tfhe_correct (I : ℕ → OracleImpl (Oracle.join []).ops) :
     simp only [Function.comp_apply, henc2_eq, Prog.decodeOuts_single, HasBits.fromBits_bits,
       Prog.drain_drawable_call, AlgCall.ofImpl, tfheImpl_run_eval, PMF.pure_bind] at he
     obtain ⟨ctOut, eOut, heval_eq, heOut, hctOut⟩ :=
-      evalFn_spec κ sk S evk eBk eKsk heBk heKsk hbk hksk μ1 μ2 ct1 ct2 e1 e2 he1 he2 hct1 hct2
+      evalFn_spec κ sk S evk eBk eKsk heBk heKsk hbk hksk μ1 μ2 ct1 ct2 e1 e2
+        (he1.trans (fresh_le_boot κ)) (he2.trans (fresh_le_boot κ)) hct1 hct2
     simp only [heval_eq, Prog.decodeOuts_single, HasBits.fromBits_bits,
       Prog.drain_drawable_call, AlgCall.ofImpl, tfheImpl_run_dec, PMF.pure_bind] at he
-    have hdec_eq := decFn_spec κ sk ctOut (!(μ1 && μ2)) eOut heOut hctOut
+    have hdec_eq := decFn_spec κ sk ctOut (!(μ1 && μ2)) eOut (lt_of_le_of_lt heOut (boot_lt_delta κ)) hctOut
     simp only [hdec_eq, Prog.decodeOuts_single, HasBits.fromBits_bits, Prog.drain_ret,
       PMF.mem_support_pure_iff, tfheNandCirc, ne_eq, not_true_eq_false, decide_false] at he
     subst he

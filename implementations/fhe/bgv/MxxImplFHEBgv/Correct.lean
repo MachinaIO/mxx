@@ -2,6 +2,11 @@ import MxxImplFHEBgv.Machines
 import SigabaNeoDSL.Vocab.Lemmas
 
 /-!
+`BgvFHE.Correct` covers one gate on two fresh high-level inputs (`isLow = false`).
+All gates, including addition and subtraction, switch both outputs to the low level
+(`isLow = true`). Multiplication depth is one. The evaluator reads high-width limbs
+unconditionally after skipping the tag, so low or mixed inputs are outside its contract.
+
 # Exact Homomorphic Correctness of Leveled RNS-BGV (`MxxImplFHEBgv.Correct`)
 
 Proves `Pr[PublicKeyFHE.EvalError] = 0 ≤ 0` for all `κ : ℕ` and all binary gates

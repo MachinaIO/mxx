@@ -8,114 +8,269 @@ Expresses all four stages of bootstrapped CGGI TFHE (`KeyGen`, `Enc`, `Eval`, `D
 the shared `LatticeIR.Op` opcode set plus **only one** TFHE-local opcode:
 
 - `tfhe.blind_rotation` (mirroring `BLIND_ROTATION_SUBGRAPH = "tfhe.blind_rotation"` in
-  `crates/fhe/src/tfhe.rs` and the compiled CUDA kernel `cuda/ptx/tfhe_blind_rotation.ptx`).
+  `crates/fhe/src/tfhe.rs` and the compiled CUDA kernel `cuda/ptx/tfhe_blind_rotation_abi_v1.ptx`).
 -/
 
 namespace MxxImplFHETfhe
 
 open LatticeIR MxxPrimitives
 
-/-- Minimal TFHE-specific opcode extension: ONLY the fused CMux blind-rotation subgraph. -/
-inductive BlindRotateOp where
+/-- Closed opcode enumeration for hardware reflection. -/
+inductive TfheOp where
+  | matrixAdd
+  | matrixSub
+  | matrixMul
+  | matrixNegate
+  | matrixScale
+  | ringAutomorphism
+  | multiplyMonomial
+  | modulusSwitch
+  | modulusReduce
+  | rnsModUp
+  | rnsModDown
+  | blockModSwitch
+  | transpose
+  | slice
+  | concat
+  | gadgetDecompose
+  | extractCoefficient
+  | liftToConstPoly
+  | packPolyCoeffs
+  | uniformResidueSample
+  | uniformIntervalSample
+  | gaussianSample
+  | trapdoorSample
+  | preimageSample
+  | thresholdDecode
+  | select
   | blindRotation
   deriving Repr, DecidableEq
 
-def BlindRotateOp.opId : BlindRotateOp → String
-  | .blindRotation => "tfhe.blind_rotation"
+def ofLattice : LatticeIR.Op → TfheOp
+  | .matrixAdd => .matrixAdd
+  | .matrixSub => .matrixSub
+  | .matrixMul => .matrixMul
+  | .matrixNegate => .matrixNegate
+  | .matrixScale => .matrixScale
+  | .ringAutomorphism => .ringAutomorphism
+  | .multiplyMonomial => .multiplyMonomial
+  | .modulusSwitch => .modulusSwitch
+  | .modulusReduce => .modulusReduce
+  | .rnsModUp => .rnsModUp
+  | .rnsModDown => .rnsModDown
+  | .blockModSwitch => .blockModSwitch
+  | .transpose => .transpose
+  | .slice => .slice
+  | .concat => .concat
+  | .gadgetDecompose => .gadgetDecompose
+  | .extractCoefficient => .extractCoefficient
+  | .liftToConstPoly => .liftToConstPoly
+  | .packPolyCoeffs => .packPolyCoeffs
+  | .uniformResidueSample => .uniformResidueSample
+  | .uniformIntervalSample => .uniformIntervalSample
+  | .gaussianSample => .gaussianSample
+  | .trapdoorSample => .trapdoorSample
+  | .preimageSample => .preimageSample
+  | .thresholdDecode => .thresholdDecode
+  | .select => .select
 
-def blindRotateSpec : OpSpec BlindRotateOp where
-  opId := BlindRotateOp.opId
-  dom | .blindRotation => .mat ⊠ .mat ⊠ .mat
-  cod | .blindRotation => .mat
-  opId_injective := by intro a b _; cases a; cases b; rfl
+private def shared : TfheOp → Option LatticeIR.Op
+  | .matrixAdd => some .matrixAdd
+  | .matrixSub => some .matrixSub
+  | .matrixMul => some .matrixMul
+  | .matrixNegate => some .matrixNegate
+  | .matrixScale => some .matrixScale
+  | .ringAutomorphism => some .ringAutomorphism
+  | .multiplyMonomial => some .multiplyMonomial
+  | .modulusSwitch => some .modulusSwitch
+  | .modulusReduce => some .modulusReduce
+  | .rnsModUp => some .rnsModUp
+  | .rnsModDown => some .rnsModDown
+  | .blockModSwitch => some .blockModSwitch
+  | .transpose => some .transpose
+  | .slice => some .slice
+  | .concat => some .concat
+  | .gadgetDecompose => some .gadgetDecompose
+  | .extractCoefficient => some .extractCoefficient
+  | .liftToConstPoly => some .liftToConstPoly
+  | .packPolyCoeffs => some .packPolyCoeffs
+  | .uniformResidueSample => some .uniformResidueSample
+  | .uniformIntervalSample => some .uniformIntervalSample
+  | .gaussianSample => some .gaussianSample
+  | .trapdoorSample => some .trapdoorSample
+  | .preimageSample => some .preimageSample
+  | .thresholdDecode => some .thresholdDecode
+  | .select => some .select
+  | .blindRotation => none
 
-/-- Composed opcode family for TFHE: shared `LatticeIR.Op` + `tfhe.blind_rotation`. -/
-abbrev TfheOp := LatticeIR.Op ⊕ BlindRotateOp
+theorem ofLattice_injective : Function.Injective ofLattice :=
+  Function.LeftInverse.injective (g := fun x => (shared x).getD .matrixAdd)
+    (by intro x; cases x <;> rfl)
 
-def tfheOpSpec : OpSpec TfheOp :=
-  LatticeIR.opSpec.extend blindRotateSpec (by
-    intro x y h
-    cases y
-    cases x <;> simp [LatticeIR.opSpec, LatticeIR.Op.opId, blindRotateSpec, BlindRotateOp.opId] at h)
+def TfheOp.opId (o : TfheOp) : String :=
+  (shared o).elim "tfhe.blind_rotation" LatticeIR.Op.opId
+
+theorem TfheOp.opId_injective : Function.Injective TfheOp.opId := by
+  have inv : ∀ o, shared o = none → o = .blindRotation := by
+    intro o; cases o <;> simp [shared]
+  have back : ∀ o x, shared o = some x → o = ofLattice x := by
+    intro o x; cases o <;> simp [shared] <;> rintro rfl <;> rfl
+  have disj : ∀ x : LatticeIR.Op, x.opId ≠ "tfhe.blind_rotation" := by
+    intro x; cases x <;> decide
+  intro a b h
+  unfold TfheOp.opId at h
+  cases ha : shared a <;> cases hb : shared b <;> rw [ha, hb] at h
+  · exact (inv a ha).trans (inv b hb).symm
+  · exact False.elim (disj _ h.symm)
+  · exact False.elim (disj _ h)
+  · exact (back a _ ha).trans ((congrArg ofLattice (Op.opId_injective h)).trans (back b _ hb).symm)
+
+abbrev keyPair : Ty := .mat ⊠ .mat
+abbrev lwe : Ty := .mat ⊠ .scalar
+
+def tfheOpSpec : OpSpec TfheOp where
+  opId := TfheOp.opId
+  dom o := (shared o).elim (keyPair ⊠ .mat ⊠ keyPair) Op.dom
+  cod o := (shared o).elim keyPair Op.cod
+  opId_injective := TfheOp.opId_injective
+
+theorem ofLattice_spec (o : Op) :
+    tfheOpSpec.opId (ofLattice o) = o.opId ∧ tfheOpSpec.dom (ofLattice o) = o.dom ∧
+    tfheOpSpec.cod (ofLattice o) = o.cod := by cases o <;> exact ⟨rfl, rfl, rfl⟩
 
 /-- Protocol stages of bootstrapped TFHE. -/
 inductive Stage where
   | keyGen | enc | eval | dec
   deriving Repr, DecidableEq
 
+/-- Public profile operands are supplied explicitly. KeyGen receives gadget columns for
+both BK sides and KSK. Enc receives coefficient index zero. Eval receives index
+zero, 5Δ and the constant test polynomial, followed by the keys and ciphertexts. -/
 def stageIn : Stage → Ty
-  | .keyGen => .unit
-  | .enc    => (.mat ⊠ .mat) ⊠ .bits
-  | .eval   => (.mat ⊠ .mat) ⊠ .scalar ⊠ .mat ⊠ .mat
-  | .dec    => (.mat ⊠ .mat) ⊠ .mat
+  | .keyGen => keyPair ⊠ .mat
+  | .enc => .scalar ⊠ .mat ⊠ .bits
+  | .eval => (.scalar ⊠ .mat ⊠ .mat) ⊠ (keyPair ⊠ keyPair) ⊠ lwe ⊠ lwe
+  | .dec => .mat ⊠ lwe
 
 def stageOut : Stage → Ty
-  | .keyGen => (.mat ⊠ .mat) ⊠ (.mat ⊠ .mat)
-  | .enc    => .mat
-  | .eval   => .mat
-  | .dec    => .bits
+  | .keyGen => .mat ⊠ keyPair ⊠ keyPair
+  | .enc | .eval => lwe
+  | .dec => .bits
 
+local notation "v0" => Handle.here
+local notation "v1" => Handle.prev v0
+local notation "v2" => Handle.prev v1
+local notation "v3" => Handle.prev v2
+local notation "v4" => Handle.prev v3
+local notation "v5" => Handle.prev v4
+local notation "v6" => Handle.prev v5
+local notation "v7" => Handle.prev v6
+local notation "v8" => Handle.prev v7
+local notation "v9" => Handle.prev v8
+local notation "v10" => Handle.prev v9
+local notation "v11" => Handle.prev v10
+local notation "v12" => Handle.prev v11
+local notation "v13" => Handle.prev v12
+local notation "v14" => Handle.prev v13
+local notation "v15" => Handle.prev v14
+local notation "v16" => Handle.prev v15
+local notation "v17" => Handle.prev v16
+local notation "v18" => Handle.prev v17
+local notation "v19" => Handle.prev v18
+local notation "v20" => Handle.prev v19
+local notation "v21" => Handle.prev v20
+local notation "v22" => Handle.prev v21
+local notation "h0" => Expr.var v0
+local notation "h1" => Expr.var v1
+local notation "h2" => Expr.var v2
+local notation "h3" => Expr.var v3
+local notation "h4" => Expr.var v4
+local notation "h5" => Expr.var v5
+local notation "h6" => Expr.var v6
+local notation "h7" => Expr.var v7
+local notation "h8" => Expr.var v8
+local notation "h9" => Expr.var v9
+local notation "h10" => Expr.var v10
+local notation "h11" => Expr.var v11
+local notation "h12" => Expr.var v12
+local notation "h14" => Expr.var v14
+local notation "h15" => Expr.var v15
+local notation "h17" => Expr.var v17
+local notation "h19" => Expr.var v19
+local notation "h22" => Expr.var v22
+
+local notation "h13" => Expr.var v13
+local notation "h16" => Expr.var v16
 abbrev Body (s : Stage) := Graph tfheOpSpec [stageIn s] (stageOut s)
 
-private abbrev h0 {Γ a} : Expr (a :: Γ) a := .var .here
-private abbrev h1 {Γ a b} : Expr (b :: a :: Γ) a := .var (.prev .here)
-private abbrev h2 {Γ a b c} : Expr (c :: b :: a :: Γ) a := .var (.prev (.prev .here))
-private abbrev h3 {Γ a b c d} : Expr (d :: c :: b :: a :: Γ) a := .var (.prev (.prev (.prev .here)))
-private abbrev h4 {Γ a b c d e} : Expr (e :: d :: c :: b :: a :: Γ) a :=
-  .var (.prev (.prev (.prev (.prev .here))))
-private abbrev h5 {Γ a b c d e f} : Expr (f :: e :: d :: c :: b :: a :: Γ) a :=
-  .var (.prev (.prev (.prev (.prev (.prev .here)))))
-private abbrev h6 {Γ a b c d e f g} : Expr (g :: f :: e :: d :: c :: b :: a :: Γ) a :=
-  .var (.prev (.prev (.prev (.prev (.prev (.prev .here))))))
-private abbrev h7 {Γ a b c d e f g i} : Expr (i :: g :: f :: e :: d :: c :: b :: a :: Γ) a :=
-  .var (.prev (.prev (.prev (.prev (.prev (.prev (.prev .here)))))))
 
-/-- TFHE `KeyGen`: binary LWE secret `s`, binary RLWE secret `S`, RGSW bootstrapping key `BK`,
-and LWE key-switching key `KSK` — all from shared `LatticeIR.Op`. -/
+/-- The two BK columns select the constant and secret sides of the gadget. -/
 def keyGenGraph : Body .keyGen :=
-  .bind (.inl .uniformIntervalSample) .unit <|  -- s ∈ {0,1}^n
-  .bind (.inl .uniformIntervalSample) .unit <|  -- S ∈ {0,1}^N
-  .bind (.inl .uniformResidueSample) .unit <|   -- A_bk
-  .bind (.inl .gaussianSample) .unit <|         -- e_bk
-  .bind (.inl .matrixMul) (.pair h1 h2) <|      -- BK = RGSW_S(s_i)
-  .bind (.inl .uniformResidueSample) .unit <|   -- A_ksk
-  .bind (.inl .gaussianSample) .unit <|         -- e_ksk
-  .bind (.inl .matrixMul) (.pair h1 h6) <|      -- KSK = LWE_s(2^k S_j)
-  .ret (.pair (.pair h7 h6) (.pair h3 h0))
+  .bind .uniformIntervalSample .unit <| -- s
+  .bind .uniformIntervalSample .unit <| -- S
+  .bind .uniformResidueSample .unit <| -- A
+  .bind .gaussianSample .unit <|
+  .bind .matrixMul (.pair h1 h2) <|
+  .bind .matrixAdd (.pair h0 h1) <|
+  .bind .matrixMul (.pair (.fst (.fst h6)) h5) <|
+  .bind .matrixMul (.pair h0 h5) <| -- s_i 2^k S on the secret side
+  .bind .matrixMul (.pair (.snd (.fst h8)) h7) <| -- s_i 2^k on the constant side
+  .bind .matrixSub (.pair h0 h1) <|
+  .bind .matrixAdd (.pair h4 h0) <| -- BK body
+  .bind .uniformResidueSample .unit <| -- KSK mask
+  .bind .gaussianSample .unit <|
+  .bind .matrixMul (.pair h1 h12) <|
+  .bind .matrixAdd (.pair h0 h1) <|
+  .bind .matrixMul (.pair (.snd h15) h13) <|
+  .bind .matrixAdd (.pair h1 h0) <|
+  .ret (.pair h16 (.pair (.pair h14 h6) (.pair h5 h0)))
 
-/-- TFHE `Enc`: LWE encryption `(a, ⟨a, s⟩ + e + (2μ-1)Δ)` — all from shared `LatticeIR.Op`. -/
 def encGraph : Body .enc :=
-  .bind (.inl .uniformResidueSample) .unit <|            -- a
-  .bind (.inl .gaussianSample) .unit <|                  -- e
-  .bind (.inl .packPolyCoeffs) (.snd h2) <|              -- (2μ - 1)Δ
-  .bind (.inl .matrixMul) (.pair h2 (.fst (.fst h3))) <| -- ⟨a, s⟩
-  .bind (.inl .matrixAdd) (.pair h0 h2) <|               -- ⟨a, s⟩ + e
-  .bind (.inl .matrixAdd) (.pair h0 h2) <|               -- b = ⟨a, s⟩ + e + (2μ-1)Δ
-  .bind (.inl .concat) (.pair h5 h0) <|                  -- (a, b)
-  .ret h0
+  .bind .uniformResidueSample .unit <|
+  .bind .gaussianSample .unit <|
+  .bind .packPolyCoeffs (.snd (.snd h2)) <|
+  .bind .matrixMul (.pair h2 (.fst (.snd h3))) <|
+  .bind .matrixAdd (.pair h0 h2) <|
+  .bind .matrixAdd (.pair h0 h2) <|
+  .bind .extractCoefficient (.pair (.fst h6) h0) <|
+  .ret (.pair h6 h0)
 
-/-- TFHE `Eval` (bootstrapped NAND): uses shared `LatticeIR.Op` for NAND linear combination,
-accumulator init, gadget decomposition, and key switching, plus the single local
-`tfhe.blind_rotation` opcode for the CMux blind-rotation loop. -/
+/-- The accumulator exponent is the switched negative body. Transposition of the
+negacyclic multiplication matrix followed by the first column gives the extracted mask. -/
 def evalGraph : Body .eval :=
-  -- c_in = (0, 5Δ) - c1 - c2
-  .bind (.inl .matrixAdd) (.pair (.fst (.snd (.snd h0))) (.snd (.snd (.snd h0)))) <|
-  .bind (.inl .matrixNegate) h0 <|
-  -- Blind rotation using BK (the sole TFHE-specific opcode)
-  .bind (.inr .blindRotation) (.pair (.fst (.fst h2)) (.pair h0 h0)) <|
-  -- Key switch extracted LWE ciphertext back to s via KSK
-  .bind (.inl .gadgetDecompose) h0 <|
-  .bind (.inl .matrixMul) (.pair (.snd (.fst h4)) h0) <|
-  .ret h0
+  .bind .matrixAdd (.pair (.fst (.fst (.snd (.snd h0)))) (.fst (.snd (.snd (.snd h0))))) <|
+  .bind .matrixNegate h0 <|
+  .bind .modulusSwitch h0 <| -- switched mask
+  .bind .liftToConstPoly (.snd (.fst (.snd (.snd h3)))) <|
+  .bind .liftToConstPoly (.snd (.snd (.snd (.snd h4)))) <|
+  .bind .matrixSub (.pair (.fst (.snd (.fst h5))) h1) <|
+  .bind .matrixSub (.pair h0 h1) <|
+  .bind .modulusSwitch h0 <|
+  .bind .matrixNegate h0 <|
+  .bind .extractCoefficient (.pair (.fst (.fst h9)) h0) <|
+  .bind .multiplyMonomial (.pair h0 (.snd (.snd (.fst h10)))) <|
+  .bind .matrixSub (.pair h0 h0) <|
+  .bind .blindRotation (.pair (.fst (.fst (.snd h12))) (.pair h9 (.pair h0 h1))) <|
+  .bind .transpose (.fst h0) <|
+  .bind .slice h0 <| -- extracted mask
+  .bind .extractCoefficient (.pair (.fst (.fst h15)) (.snd h2)) <|
+  .bind .gadgetDecompose h1 <|
+  .bind .matrixMul (.pair (.fst (.snd (.fst (.snd h17)))) h0) <|
+  .bind .matrixNegate h0 <|
+  .bind .matrixMul (.pair (.snd (.snd (.fst (.snd h19)))) h2) <|
+  .bind .liftToConstPoly h4 <|
+  .bind .matrixSub (.pair h0 h1) <|
+  .bind .extractCoefficient (.pair (.fst (.fst h22)) h0) <|
+  .ret (.pair h4 h0)
 
-/-- TFHE `Dec`: LWE phase `b - ⟨a, s⟩` and sign threshold decode — all from shared `LatticeIR.Op`. -/
 def decGraph : Body .dec :=
-  .bind (.inl .matrixMul) (.pair (.fst (.fst h0)) (.snd h0)) <|
-  .bind (.inl .matrixSub) (.pair (.snd h1) h0) <|
-  .bind (.inl .thresholdDecode) h0 <|
+  .bind .matrixMul (.pair (.fst (.snd h0)) (.fst h0)) <|
+  .bind .liftToConstPoly (.snd (.snd h1)) <|
+  .bind .matrixSub (.pair h0 h1) <|
+  .bind .thresholdDecode h0 <|
   .ret h0
 
-/-- Complete TFHE design over `LatticeIR.Op ⊕ BlindRotateOp`. -/
+/-- Complete TFHE design over `TfheOp`. -/
 def design : Design tfheOpSpec stageIn stageOut
   | .keyGen => keyGenGraph
   | .enc    => encGraph

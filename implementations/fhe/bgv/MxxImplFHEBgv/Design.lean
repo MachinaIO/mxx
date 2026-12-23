@@ -19,54 +19,81 @@ inductive Stage where
   deriving Repr, DecidableEq
 
 def stageIn : Stage → Ty
-  | .keyGen => .unit
+  | .keyGen => .mat  -- public column of P · 2^j
   | .enc    => (.mat ⊠ .mat) ⊠ .bits
-  | .eval   => .mat ⊠ .scalar ⊠ (.mat ⊠ .mat) ⊠ (.mat ⊠ .mat)
+  | .eval   => (.mat ⊠ .mat) ⊠ (.scalar ⊠ .scalar) ⊠ (.mat ⊠ .mat) ⊠ (.mat ⊠ .mat)
   | .dec    => .mat ⊠ (.mat ⊠ .mat)
 
 def stageOut : Stage → Ty
-  | .keyGen => (.mat ⊠ .mat) ⊠ .mat ⊠ .mat
+  | .keyGen => (.mat ⊠ .mat) ⊠ .mat ⊠ (.mat ⊠ .mat)
   | .enc    => .mat ⊠ .mat
-  | .eval   => .mat
+  | .eval   => .mat ⊠ .mat
   | .dec    => .bits
+
+local notation "v0" => Handle.here
+local notation "v1" => Handle.prev v0
+local notation "v2" => Handle.prev v1
+local notation "v3" => Handle.prev v2
+local notation "v4" => Handle.prev v3
+local notation "v5" => Handle.prev v4
+local notation "v6" => Handle.prev v5
+local notation "v7" => Handle.prev v6
+local notation "v8" => Handle.prev v7
+local notation "v9" => Handle.prev v8
+local notation "v10" => Handle.prev v9
+local notation "v11" => Handle.prev v10
+local notation "v12" => Handle.prev v11
+local notation "v13" => Handle.prev v12
+local notation "v14" => Handle.prev v13
+local notation "v15" => Handle.prev v14
+local notation "v16" => Handle.prev v15
+local notation "v17" => Handle.prev v16
+local notation "v18" => Handle.prev v17
+local notation "v19" => Handle.prev v18
+local notation "v20" => Handle.prev v19
+local notation "v21" => Handle.prev v20
+local notation "v22" => Handle.prev v21
+local notation "h0" => Expr.var v0
+local notation "h1" => Expr.var v1
+local notation "h2" => Expr.var v2
+local notation "h3" => Expr.var v3
+local notation "h4" => Expr.var v4
+local notation "h5" => Expr.var v5
+local notation "h6" => Expr.var v6
+local notation "h7" => Expr.var v7
+local notation "h8" => Expr.var v8
+local notation "h9" => Expr.var v9
+local notation "h10" => Expr.var v10
+local notation "h14" => Expr.var v14
+local notation "h15" => Expr.var v15
+local notation "h16" => Expr.var v16
+local notation "h17" => Expr.var v17
+local notation "h18" => Expr.var v18
+local notation "h20" => Expr.var v20
+local notation "h21" => Expr.var v21
 
 abbrev Body (s : Stage) := Graph opSpec [stageIn s] (stageOut s)
 
-private abbrev h0 {Γ a} : Expr (a :: Γ) a := .var .here
-private abbrev h1 {Γ a b} : Expr (b :: a :: Γ) a := .var (.prev .here)
-private abbrev h2 {Γ a b c} : Expr (c :: b :: a :: Γ) a := .var (.prev (.prev .here))
-private abbrev h3 {Γ a b c d} : Expr (d :: c :: b :: a :: Γ) a := .var (.prev (.prev (.prev .here)))
-private abbrev h4 {Γ a b c d e} : Expr (e :: d :: c :: b :: a :: Γ) a :=
-  .var (.prev (.prev (.prev (.prev .here))))
-private abbrev h5 {Γ a b c d e f} : Expr (f :: e :: d :: c :: b :: a :: Γ) a :=
-  .var (.prev (.prev (.prev (.prev (.prev .here)))))
-private abbrev h6 {Γ a b c d e f g} : Expr (g :: f :: e :: d :: c :: b :: a :: Γ) a :=
-  .var (.prev (.prev (.prev (.prev (.prev (.prev .here))))))
-private abbrev h7 {Γ a b c d e f g i} : Expr (i :: g :: f :: e :: d :: c :: b :: a :: Γ) a :=
-  .var (.prev (.prev (.prev (.prev (.prev (.prev (.prev .here)))))))
-private abbrev h8 {Γ a b c d e f g i j} : Expr (j :: i :: g :: f :: e :: d :: c :: b :: a :: Γ) a :=
-  .var (.prev (.prev (.prev (.prev (.prev (.prev (.prev (.prev .here))))))))
-private abbrev h9 {Γ a b c d e f g i j k} : Expr (k :: j :: i :: g :: f :: e :: d :: c :: b :: a :: Γ) a :=
-  .var (.prev (.prev (.prev (.prev (.prev (.prev (.prev (.prev (.prev .here)))))))))
-private abbrev h10 {Γ a b c d e f g i j k l} :
-    Expr (l :: k :: j :: i :: g :: f :: e :: d :: c :: b :: a :: Γ) a :=
-  .var (.prev (.prev (.prev (.prev (.prev (.prev (.prev (.prev (.prev (.prev .here))))))))))
 
-/-- BGV `KeyGen`: sample ternary secret `s`, uniform `a`, CBD error `e`, form
-`pk = (a, s*a + t*e)` mod `Q` and hybrid relinearization key `rk` over `R_{QP}`. -/
+/-- Key generation with batched relinearization rows. -/
 def keyGenGraph : Body .keyGen :=
-  .bind .gaussianSample .unit <|        -- s (ternary CBD)
-  .bind .uniformResidueSample .unit <|  -- a_pk
-  .bind .gaussianSample .unit <|        -- e_pk
-  .bind .matrixMul (.pair h2 h1) <|     -- s * a_pk
-  .bind .matrixAdd (.pair h1 h1) <|     -- 2 * e_pk
-  .bind .matrixAdd (.pair h0 h2) <|     -- 3 * e_pk
-  .bind .matrixAdd (.pair h2 h0) <|     -- b_pk = s * a_pk + 3 * e_pk
-  .bind .uniformResidueSample .unit <|  -- a_rk
-  .bind .gaussianSample .unit <|        -- e_rk
-  .bind .matrixMul (.pair h8 h8) <|     -- s^2
-  .bind .matrixMul (.pair h2 h1) <|     -- rk rows over R_{QP}
-  .ret (.pair (.pair h9 h4) (.pair h10 h0))
+  .bind .gaussianSample .unit <| -- s
+  .bind .uniformResidueSample .unit <| -- a
+  .bind .gaussianSample .unit <| -- e
+  .bind .matrixMul (.pair h2 h1) <|
+  .bind .matrixAdd (.pair h1 h1) <|
+  .bind .matrixAdd (.pair h0 h2) <|
+  .bind .matrixAdd (.pair h2 h0) <| -- b
+  .bind .uniformResidueSample .unit <| -- A
+  .bind .gaussianSample .unit <| -- E
+  .bind .matrixMul (.pair h8 h8) <| -- s²
+  .bind .matrixMul (.pair h10 h0) <| -- P · 2^j · s²
+  .bind .matrixMul (.pair h10 h3) <| -- sA
+  .bind .matrixAdd (.pair h3 h3) <|
+  .bind .matrixAdd (.pair h0 h4) <|
+  .bind .matrixAdd (.pair h2 h0) <|
+  .bind .matrixAdd (.pair h0 h4) <|
+  .ret (.pair (.pair h14 h9) (.pair h15 (.pair h8 h0)))
 
 /-- BGV `Enc`: sample ephemeral `u`, errors `e₁, e₂`, pack plaintext `m`, output
 `(a*u + 3*e₁, b*u + 3*e₂ + m)` mod `Q`. -/
@@ -86,26 +113,32 @@ def encGraph : Body .enc :=
   .bind .matrixAdd (.pair h0 h8) <|                    -- c1 = b * u + 3 * e2 + m
   .ret (.pair h5 h0)
 
-/-- BGV `Eval`: homomorphic `add`, `sub`, and `mul` (tensor → `gadgetDecompose` → `rnsModUp` →
-`matrixMul` with `rk` → `rnsModDown` → `blockModSwitch`), selected by gate `C`. -/
+/-- Gate predicates are (isAdd, isSub), with multiplication as the default. -/
 def evalGraph : Body .eval :=
-  -- Branch 1: add + blockModSwitch
   .bind .matrixAdd (.pair (.fst (.fst (.snd (.snd h0)))) (.fst (.snd (.snd (.snd h0))))) <|
-  .bind .blockModSwitch h0 <|
-  -- Branch 2: sub + blockModSwitch
-  .bind .matrixSub (.pair (.fst (.fst (.snd (.snd h2)))) (.fst (.snd (.snd (.snd h2))))) <|
-  .bind .blockModSwitch h0 <|
-  -- Branch 3: mul + hybrid relinearization + blockModSwitch
-  .bind .matrixMul (.pair (.fst (.fst (.snd (.snd h4)))) (.fst (.snd (.snd (.snd h4))))) <|
+  .bind .matrixSub (.pair (.fst (.fst (.snd (.snd h1)))) (.fst (.snd (.snd (.snd h1))))) <|
+  .bind .matrixAdd (.pair (.snd (.fst (.snd (.snd h2)))) (.snd (.snd (.snd (.snd h2))))) <|
+  .bind .matrixSub (.pair (.snd (.fst (.snd (.snd h3)))) (.snd (.snd (.snd (.snd h3))))) <|
+  .bind .matrixMul (.pair (.snd (.fst (.snd (.snd h4)))) (.fst (.snd (.snd (.snd h4))))) <|
+  .bind .matrixMul (.pair (.fst (.fst (.snd (.snd h5)))) (.snd (.snd (.snd (.snd h5))))) <|
+  .bind .matrixMul (.pair (.snd (.fst (.snd (.snd h6)))) (.snd (.snd (.snd (.snd h6))))) <|
+  .bind .matrixMul (.pair (.fst (.fst (.snd (.snd h7)))) (.fst (.snd (.snd (.snd h7))))) <|
   .bind .gadgetDecompose h0 <|
   .bind .rnsModUp h0 <|
-  .bind .matrixMul (.pair (.fst h7) h0) <|
+  .bind .matrixMul (.pair (.fst (.fst h10)) h0) <|
   .bind .rnsModDown h0 <|
+  .bind .matrixAdd (.pair h7 h6) <| -- t0
+  .bind .matrixAdd (.pair h0 h1) <| -- mul0
+  .bind .matrixMul (.pair (.snd (.fst h14)) h4) <|
+  .bind .rnsModDown h0 <|
+  .bind .matrixAdd (.pair h9 h0) <| -- mul1
+  .bind .select (.pair (.snd (.fst (.snd h17))) (.pair h15 h3)) <|
+  .bind .select (.pair (.fst (.fst (.snd h18))) (.pair h17 h0)) <|
   .bind .blockModSwitch h0 <|
-  -- Gate selection
-  .bind .select (.pair (.fst (.snd h10)) (.pair h8 h6)) <|
-  .bind .select (.pair (.fst (.snd (.var (.prev (.prev (.prev (.prev (.prev (.prev (.prev (.prev (.prev (.prev (.prev .here)))))))))))))) (.pair h0 h1)) <|
-  .ret h0
+  .bind .select (.pair (.snd (.fst (.snd h20))) (.pair h16 h3)) <|
+  .bind .select (.pair (.fst (.fst (.snd h21))) (.pair h18 h0)) <|
+  .bind .blockModSwitch h0 <|
+  .ret (.pair h3 h0)
 
 /-- BGV `Dec`: phase `c₁ - s*c₀` mod `Q_low` followed by centered mod-3 `thresholdDecode`. -/
 def decGraph : Body .dec :=

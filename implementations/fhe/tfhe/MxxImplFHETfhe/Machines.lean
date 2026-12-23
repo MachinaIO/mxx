@@ -8,7 +8,7 @@ import MxxImplFHETfhe.Encoding
 Compiles the four stages of bootstrapped CGGI TFHE (`KeyGen`, `Enc`, `Eval`, `Dec`) into single
 constant-state `padClock` multi-tape Turing machines via `LatticeIR.exists_polyRandMachine`
 and `LatticeIR.exists_polyDetMachine`, and wires them through `LatticeIR.compileWith` over
-`tfheOpSpec = LatticeIR.opSpec.extend blindRotateSpec` (shared `LatticeIR.Op` plus ONLY the
+`tfheOpSpec` (shared `LatticeIR.Op` plus ONLY the
 TFHE-local `tfhe.blind_rotation` opcode).
 -/
 
@@ -1007,108 +1007,28 @@ theorem computableInPolyTime_decFn :
   exact polySingleton hbits
 
 set_option maxHeartbeats 800000 in
-/-- Polynomial-time certificate for `evalFn` (including `blindRotateList` via `ComputableInPolyTime.foldl`). -/
-theorem computableInPolyTime_evalFn :
-    ComputableInPolyTime evalFn (encList encBits) (encList encBits) := by
+/-- Polynomial-time blind rotation for independent operands. The fold invariant only
+requires a normalized initial accumulator, with no constraint on its provenance. -/
+private theorem polyBlindRotate {rowsA rowsB : List Bits → List (List ℕ)}
+    {masks : List Bits → List ℕ} {initial : List Bits → List ℕ × List ℕ}
+    (hbkA : ComputableInPolyTime rowsA (encList encBits) (encList (encList encNat)))
+    (hbkB : ComputableInPolyTime rowsB (encList encBits) (encList (encList encNat)))
+    (haTildes : ComputableInPolyTime masks (encList encBits) (encList encUnary))
+    (hinitAcc : ComputableInPolyTime initial (encList encBits)
+      (encPair (encList encNat) (encList encNat)))
+    (valid : ∀ args : List Bits, let κ := (args.getD 0 []).length;
+                     (initial args).1.length = tfheRingN κ ∧
+                     (initial args).2.length = tfheRingN κ ∧
+                     (∀ x ∈ (initial args).1, x < tfheQ κ) ∧
+                     (∀ x ∈ (initial args).2, x < tfheQ κ)) :
+    ComputableInPolyTime (fun args : List Bits =>
+      let κ := (args.getD 0 []).length
+      blindRotateList (tfheN κ) (tfheRingN κ) (tfheQ κ) (tfheW κ)
+        (rowsA args) (rowsB args) (masks args) (initial args))
+      (encList encBits) (encPair (encList encNat) (encList encNat)) := by
   let encIn := encList encBits
   have hκ := polyBitsLen (by fun_prop : ComputableInPolyTime (fun args : List Bits => args.getD 0 []) encIn encBits)
-  have hn : ComputableInPolyTime (fun args : List Bits => tfheN (args.getD 0 []).length) encIn encUnary := by fun_prop
-  have hn1 : ComputableInPolyTime (fun args : List Bits => tfheN (args.getD 0 []).length + 1) encIn encUnary := by fun_prop
-  have hN : ComputableInPolyTime (fun args : List Bits => tfheRingN (args.getD 0 []).length) encIn encUnary := by fun_prop
-  have hW : ComputableInPolyTime (fun args : List Bits => tfheW (args.getD 0 []).length) encIn encUnary := by fun_prop
-  have hQ : ComputableInPolyTime (fun args : List Bits => tfheQ (args.getD 0 []).length) encIn encNat := by fun_prop
-  have hΔ : ComputableInPolyTime (fun args : List Bits => tfheDelta (args.getD 0 []).length) encIn encNat := by fun_prop
-  have hQ_pos : ∀ args : List Bits, 0 < tfheQ (args.getD 0 []).length := fun _ => by unfold tfheQ; positivity
-  have hevkBits : ComputableInPolyTime (fun args : List Bits => args.getD 1 []) encIn encBits := by fun_prop
-  have hct1Bits : ComputableInPolyTime (fun args : List Bits => args.getD 3 []) encIn encBits := by fun_prop
-  have hct2Bits : ComputableInPolyTime (fun args : List Bits => args.getD 4 []) encIn encBits := by fun_prop
-  have hct1 := computableInPolyTime_decodeFixedNatList hn1 hW hct1Bits
-  have hct2 := computableInPolyTime_decodeFixedNatList hn1 hW hct2Bits
-  have haIn : ComputableInPolyTime (fun args : List Bits =>
-      let κ := (args.getD 0 []).length
-      let Q := tfheQ κ
-      let ct1 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 3 [])
-      let ct2 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 4 [])
-      (List.range (tfheN κ)).map fun i => (2 * Q - ct1.getD i 0 % Q - ct2.getD i 0 % Q) % Q)
-      encIn (encList encNat) := by
-    have hRn : ComputableInPolyTime (fun args : List Bits => List.range (tfheN (args.getD 0 []).length)) encIn (encList encUnary) := by fun_prop
-    refine ComputableInPolyTime.mapWithInput hRn ?_
-    let encR := encPair encIn encUnary
-    have hQ1 := hQ.comp (ComputableInPolyTime.fst encIn encUnary)
-    have hc1 := hct1.comp (ComputableInPolyTime.fst encIn encUnary)
-    have hc2 := hct2.comp (ComputableInPolyTime.fst encIn encUnary)
-    have hv1 : ComputableInPolyTime (fun p : List Bits × ℕ => (decodeFixedNatList (tfheN (p.1.getD 0 []).length + 1) (tfheW (p.1.getD 0 []).length) (p.1.getD 3 [])).getD p.2 0) encR encNat := by fun_prop
-    have hv2 : ComputableInPolyTime (fun p : List Bits × ℕ => (decodeFixedNatList (tfheN (p.1.getD 0 []).length + 1) (tfheW (p.1.getD 0 []).length) (p.1.getD 4 [])).getD p.2 0) encR encNat := by fun_prop
-    have hm1 : ComputableInPolyTime _ encR encNat := .of_tidy (ComputableTidilyInPolyTime.binary_mod' hv1.tidy hQ1.tidy)
-    have hm2 : ComputableInPolyTime _ encR encNat := .of_tidy (ComputableTidilyInPolyTime.binary_mod' hv2.tidy hQ1.tidy)
-    have h2Q := ComputableInPolyTime.binary_mul' (ComputableInPolyTime.const 2) hQ1
-    exact .of_tidy (ComputableTidilyInPolyTime.binary_mod'
-      (ComputableInPolyTime.binary_sub' (ComputableInPolyTime.binary_sub' h2Q hm1) hm2).tidy hQ1.tidy)
-  have hbIn : ComputableInPolyTime (fun args : List Bits =>
-      let κ := (args.getD 0 []).length
-      let Q := tfheQ κ
-      let ct1 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 3 [])
-      let ct2 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 4 [])
-      (5 * tfheDelta κ + 2 * Q - ct1.getD (tfheN κ) 0 % Q - ct2.getD (tfheN κ) 0 % Q) % Q)
-      encIn encNat := by
-    have hv1 : ComputableInPolyTime (fun args : List Bits => (decodeFixedNatList (tfheN (args.getD 0 []).length + 1) (tfheW (args.getD 0 []).length) (args.getD 3 [])).getD (tfheN (args.getD 0 []).length) 0) encIn encNat := by fun_prop
-    have hv2 : ComputableInPolyTime (fun args : List Bits => (decodeFixedNatList (tfheN (args.getD 0 []).length + 1) (tfheW (args.getD 0 []).length) (args.getD 4 [])).getD (tfheN (args.getD 0 []).length) 0) encIn encNat := by fun_prop
-    have hm1 : ComputableInPolyTime _ encIn encNat := .of_tidy (ComputableTidilyInPolyTime.binary_mod' hv1.tidy hQ.tidy)
-    have hm2 : ComputableInPolyTime _ encIn encNat := .of_tidy (ComputableTidilyInPolyTime.binary_mod' hv2.tidy hQ.tidy)
-    have hbase := ComputableInPolyTime.binary_add'
-      (ComputableInPolyTime.binary_mul' (ComputableInPolyTime.const 5) hΔ)
-      (ComputableInPolyTime.binary_mul' (ComputableInPolyTime.const 2) hQ)
-    exact .of_tidy (ComputableTidilyInPolyTime.binary_mod'
-      (ComputableInPolyTime.binary_sub' (ComputableInPolyTime.binary_sub' hbase hm1) hm2).tidy hQ.tidy)
-  have haTildes : ComputableInPolyTime (fun args : List Bits =>
-      let κ := (args.getD 0 []).length
-      let Q := tfheQ κ
-      let ct1 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 3 [])
-      let ct2 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 4 [])
-      ((List.range (tfheN κ)).map fun i => (2 * Q - ct1.getD i 0 % Q - ct2.getD i 0 % Q) % Q).map
-        (modSwitchNat Q (tfheRingN κ))) encIn (encList encUnary) := by
-    refine ComputableInPolyTime.mapWithInput haIn ?_
-    exact computableInPolyTime_modSwitchNat (hQ.comp (ComputableInPolyTime.fst encIn encNat))
-      (hN.comp (ComputableInPolyTime.fst encIn encNat)) (ComputableInPolyTime.snd encIn encNat)
-  have hbTilde := computableInPolyTime_modSwitchNat hQ hN hbIn
-  have hnegD : ComputableInPolyTime (fun args : List Bits => (tfheQ (args.getD 0 []).length - tfheDelta (args.getD 0 []).length) % tfheQ (args.getD 0 []).length) encIn encNat :=
-    .of_tidy (ComputableTidilyInPolyTime.binary_mod' (ComputableInPolyTime.binary_sub' hQ hΔ).tidy hQ.tidy)
-  have hrepNat : ComputableInPolyTime (fun p : ℕ × ℕ => List.replicate p.1 p.2) (encPair encUnary encNat) (encList encNat) := by fun_prop
-  have htestPoly := hrepNat.comp (hN.prod hnegD)
-  have hzeroN := hrepNat.comp (hN.prod (ComputableInPolyTime.const 0))
-  have hrotExp : ComputableInPolyTime (fun args : List Bits =>
-      2 * tfheRingN (args.getD 0 []).length -
-        modSwitchNat (tfheQ (args.getD 0 []).length) (tfheRingN (args.getD 0 []).length)
-          ((5 * tfheDelta (args.getD 0 []).length + 2 * tfheQ (args.getD 0 []).length -
-            (decodeFixedNatList (tfheN (args.getD 0 []).length + 1) (tfheW (args.getD 0 []).length) (args.getD 3 [])).getD (tfheN (args.getD 0 []).length) 0 % tfheQ (args.getD 0 []).length -
-            (decodeFixedNatList (tfheN (args.getD 0 []).length + 1) (tfheW (args.getD 0 []).length) (args.getD 4 [])).getD (tfheN (args.getD 0 []).length) 0 % tfheQ (args.getD 0 []).length) % tfheQ (args.getD 0 []).length))
-      encIn encUnary :=
-    (by fun_prop : ComputableInPolyTime (fun q : ℕ × ℕ => 2 * q.1 - q.2) (encPair encUnary encUnary) encUnary).comp
-      (hN.prod hbTilde)
-  have hinitAcc : ComputableInPolyTime (fun args : List Bits =>
-      let κ := (args.getD 0 []).length
-      let Q := tfheQ κ
-      let N := tfheRingN κ
-      let ct1 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 3 [])
-      let ct2 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 4 [])
-      let bTilde := modSwitchNat Q N ((5 * tfheDelta κ + 2 * Q - ct1.getD (tfheN κ) 0 % Q - ct2.getD (tfheN κ) 0 % Q) % Q)
-      (List.replicate N 0, polyRotateList N Q (2 * N - bTilde) (List.replicate N ((Q - tfheDelta κ) % Q))))
-      encIn (encPair (encList encNat) (encList encNat)) :=
-    hzeroN.prod (computableInPolyTime_polyRotateList hN hQ hrotExp htestPoly)
-  have hbkRows : ComputableInPolyTime (fun args : List Bits => tfheN (args.getD 0 []).length * (2 * tfheW (args.getD 0 []).length)) encIn encUnary := by fun_prop
-  have hkskRows : ComputableInPolyTime (fun args : List Bits => tfheRingN (args.getD 0 []).length * tfheW (args.getD 0 []).length) encIn encUnary := by fun_prop
-  have htotEvk : ComputableInPolyTime (fun args : List Bits =>
-      2 * (tfheN (args.getD 0 []).length * (2 * tfheW (args.getD 0 []).length)) * tfheRingN (args.getD 0 []).length +
-      tfheRingN (args.getD 0 []).length * tfheW (args.getD 0 []).length * (tfheN (args.getD 0 []).length + 1)) encIn encUnary := by fun_prop
-  have hevkFlat := computableInPolyTime_decodeFixedNatList htotEvk hW hevkBits
-  have hbkSize : ComputableInPolyTime (fun args : List Bits => tfheN (args.getD 0 []).length * (2 * tfheW (args.getD 0 []).length) * tfheRingN (args.getD 0 []).length) encIn encUnary := by fun_prop
-  have hkskASize : ComputableInPolyTime (fun args : List Bits => tfheRingN (args.getD 0 []).length * tfheW (args.getD 0 []).length * tfheN (args.getD 0 []).length) encIn encUnary := by fun_prop
-  have hbkA := polyChunkRows hbkRows hN (polyListTake hevkFlat hbkSize)
-  have hrest1 := polyListDrop hevkFlat hbkSize
-  have hbkB := polyChunkRows hbkRows hN (polyListTake hrest1 hbkSize)
-  have hrest2 := polyListDrop hrest1 hbkSize
-  have hkskA := polyChunkRows hkskRows hn (polyListTake hrest2 hkskASize)
-  have hkskB := polyListTake (polyListDrop hrest2 hkskASize) hkskRows
+  have hW := computableInPolyTime_tfheW hκ
   -- Compile `blindRotateList` via `ComputableInPolyTime.foldl` over `List (ℕ × (ℕ × (List (List ℕ) × List (List ℕ))))`
   -- carrying `(κ, aTilde_i, bkA_i, bkB_i)` per step!
   let StepElem := (ℕ × ℕ) × (List (List ℕ) × List (List ℕ))
@@ -1121,18 +1041,10 @@ theorem computableInPolyTime_evalFn :
   let stepList (args : List Bits) : List StepElem :=
     let κ := (args.getD 0 []).length
     let n := tfheN κ
-    let N := tfheRingN κ
     let W := tfheW κ
-    let Q := tfheQ κ
-    let bkRows := n * (2 * W)
-    let kskRows := N * W
-    let ct1 := decodeFixedNatList (n + 1) W (args.getD 3 [])
-    let ct2 := decodeFixedNatList (n + 1) W (args.getD 4 [])
-    let aTildes := ((List.range n).map fun i => (2 * Q - ct1.getD i 0 % Q - ct2.getD i 0 % Q) % Q).map
-      (modSwitchNat Q N)
-    let evkFlat := decodeFixedNatList (2 * bkRows * N + kskRows * (n + 1)) W (args.getD 1 [])
-    let bkA := chunkRows bkRows N (evkFlat.take (bkRows * N))
-    let bkB := chunkRows bkRows N ((evkFlat.drop (bkRows * N)).take (bkRows * N))
+    let aTildes := masks args
+    let bkA := rowsA args
+    let bkB := rowsB args
     (List.range n).map fun i =>
       let off := i * (2 * W)
       ((κ, aTildes.getD i 0), ((bkA.drop off).take (2 * W), (bkB.drop off).take (2 * W)))
@@ -1290,28 +1202,13 @@ theorem computableInPolyTime_evalFn :
       let κ := (args.getD 0 []).length
       let Q := tfheQ κ
       let N := tfheRingN κ
-      let ct1 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 3 [])
-      let ct2 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 4 [])
-      let bTilde := modSwitchNat Q N ((5 * tfheDelta κ + 2 * Q - ct1.getD (tfheN κ) 0 % Q - ct2.getD (tfheN κ) 0 % Q) % Q)
-      let init := (List.replicate N 0, polyRotateList N Q (2 * N - bTilde) (List.replicate N ((Q - tfheDelta κ) % Q)))
+      let init := initial args
       let acc := ((stepList args).take i).foldl stepFn init
       acc.1.length = N ∧ acc.2.length = N ∧ (∀ x ∈ acc.1, x < Q) ∧ (∀ x ∈ acc.2, x < Q) := by
     intro args i
     have hQpos : 0 < tfheQ (args.getD 0 []).length := by unfold tfheQ; positivity
-    set init := (List.replicate (tfheRingN (args.getD 0 []).length) 0,
-      polyRotateList (tfheRingN (args.getD 0 []).length) (tfheQ (args.getD 0 []).length)
-        (2 * tfheRingN (args.getD 0 []).length - modSwitchNat (tfheQ (args.getD 0 []).length) (tfheRingN (args.getD 0 []).length)
-          ((5 * tfheDelta (args.getD 0 []).length + 2 * tfheQ (args.getD 0 []).length -
-            (decodeFixedNatList (tfheN (args.getD 0 []).length + 1) (tfheW (args.getD 0 []).length) (args.getD 3 [])).getD (tfheN (args.getD 0 []).length) 0 % tfheQ (args.getD 0 []).length -
-            (decodeFixedNatList (tfheN (args.getD 0 []).length + 1) (tfheW (args.getD 0 []).length) (args.getD 4 [])).getD (tfheN (args.getD 0 []).length) 0 % tfheQ (args.getD 0 []).length) % tfheQ (args.getD 0 []).length))
-        (List.replicate (tfheRingN (args.getD 0 []).length) ((tfheQ (args.getD 0 []).length - tfheDelta (args.getD 0 []).length) % tfheQ (args.getD 0 []).length)))
-    have hinit : init.1.length = tfheRingN (args.getD 0 []).length ∧
-        init.2.length = tfheRingN (args.getD 0 []).length ∧
-        (∀ x ∈ init.1, x < tfheQ (args.getD 0 []).length) ∧
-        (∀ x ∈ init.2, x < tfheQ (args.getD 0 []).length) :=
-      ⟨by simp [init], by simp [init],
-       fun x hx => by rw [List.mem_replicate] at hx; omega,
-       fun x hx => mem_polyRotateList_lt hQpos _ hx⟩
+    let init := initial args
+    have hinit := valid args
     have hpres : ∀ (l : List StepElem),
         (∀ e ∈ l, e.1.1 = (args.getD 0 []).length) →
         ∀ (a : AccTy),
@@ -1379,12 +1276,7 @@ theorem computableInPolyTime_evalFn :
   have hbr_fold : ComputableInPolyTime
       (fun args : List Bits =>
         let κ := (args.getD 0 []).length
-        let Q := tfheQ κ
-        let N := tfheRingN κ
-        let ct1 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 3 [])
-        let ct2 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 4 [])
-        let bTilde := modSwitchNat Q N ((5 * tfheDelta κ + 2 * Q - ct1.getD (tfheN κ) 0 % Q - ct2.getD (tfheN κ) 0 % Q) % Q)
-        let init := (List.replicate N 0, polyRotateList N Q (2 * N - bTilde) (List.replicate N ((Q - tfheDelta κ) % Q)))
+        let init := initial args
         (stepList args).foldl stepFn init) encIn encAcc := by
     refine ComputableInPolyTime.foldl
       (encA := encElem) (encB := encAcc) (encL := encList encElem)
@@ -1431,29 +1323,160 @@ theorem computableInPolyTime_evalFn :
       have h2' : 2 * (cL * ((encIn args).length + 1) ^ eL) ≤ 4 * cL * ((encIn args).length + 1) ^ eL := by
         nlinarith
       omega
-  have hbr : ComputableInPolyTime (fun args : List Bits =>
+  convert hbr_fold using 1
+  funext args
+  unfold blindRotateList
+  dsimp only [stepList]
+  rw [List.foldl_map]
+
+/-- Unary index, packed BK masks and bodies, two packed accumulator polynomials,
+then one unary rotation exponent per LWE coordinate. -/
+def rotationFn (args : List Bits) :=
+  let κ := (args.getD 0 []).length
+  let N := tfheRingN κ
+  let W := tfheW κ
+  let R := tfheN κ * (2 * W)
+  let rows := fun i => chunkRows R N (decodeFixedNatList (R * N) W (args.getD i []))
+  let acc := fun i => decodeFixedNatList N W (args.getD i [])
+  blindRotateList (tfheN κ) N (tfheQ κ) W (rows 1) (rows 2)
+    ((args.drop 5).map List.length) (acc 3, acc 4)
+
+private theorem polyRotationFn : ComputableInPolyTime rotationFn (encList encBits)
+    (encPair (encList encNat) (encList encNat)) := by
+  let encIn := encList encBits
+  have hκ := polyBitsLen (by fun_prop : ComputableInPolyTime (fun args : List Bits => args.getD 0 []) encIn encBits)
+  have hN := computableInPolyTime_tfheRingN hκ
+  have hW := computableInPolyTime_tfheW hκ
+  have hR : ComputableInPolyTime (fun args : List Bits =>
+      tfheN (args.getD 0 []).length * (2 * tfheW (args.getD 0 []).length)) encIn encUnary := by fun_prop
+  have hRN : ComputableInPolyTime (fun args : List Bits =>
+      tfheN (args.getD 0 []).length * (2 * tfheW (args.getD 0 []).length) *
+      tfheRingN (args.getD 0 []).length) encIn encUnary := by fun_prop
+  have hget (i : ℕ) : ComputableInPolyTime (fun args : List Bits => args.getD i []) encIn encBits := by fun_prop
+  have rows (i : ℕ) := polyChunkRows hR hN (computableInPolyTime_decodeFixedNatList hRN hW (hget i))
+  have acc (i : ℕ) := computableInPolyTime_decodeFixedNatList hN hW (hget i)
+  have masks : ComputableInPolyTime (fun args : List Bits => (args.drop 5).map List.length)
+      encIn (encList encUnary) := by
+    refine ComputableInPolyTime.mapWithInput (polyListDrop
+      (by fun_prop : ComputableInPolyTime (fun a : List Bits => a) encIn encIn)
+      (ComputableInPolyTime.const 5)) ?_
+    exact polyBitsLen (ComputableInPolyTime.snd _ _)
+  refine polyBlindRotate (rows 1) (rows 2) masks ((acc 3).prod (acc 4)) ?_
+  intro args
+  refine ⟨length_decodeFixedNatList .., length_decodeFixedNatList .., ?_, ?_⟩
+  all_goals
+    intro x hx
+    simp only [decodeFixedNatList, List.mem_map, BitString.listRows, List.mem_range] at hx
+    obtain ⟨row, ⟨i, _, rfl⟩, rfl⟩ := hx
+    exact (BitString.binaryValue_lt_two_pow _).trans_le
+      (Nat.pow_le_pow_right (by decide) (by unfold BitString.listRow; exact List.length_take_le _ _))
+
+set_option maxHeartbeats 800000 in
+theorem computableInPolyTime_evalFn :
+    ComputableInPolyTime evalFn (encList encBits) (encList encBits) := by
+  let encIn := encList encBits
+  have hκ := polyBitsLen (by fun_prop : ComputableInPolyTime (fun args : List Bits => args.getD 0 []) encIn encBits)
+  have hn : ComputableInPolyTime (fun args : List Bits => tfheN (args.getD 0 []).length) encIn encUnary := by fun_prop
+  have hn1 : ComputableInPolyTime (fun args : List Bits => tfheN (args.getD 0 []).length + 1) encIn encUnary := by fun_prop
+  have hN : ComputableInPolyTime (fun args : List Bits => tfheRingN (args.getD 0 []).length) encIn encUnary := by fun_prop
+  have hW : ComputableInPolyTime (fun args : List Bits => tfheW (args.getD 0 []).length) encIn encUnary := by fun_prop
+  have hQ : ComputableInPolyTime (fun args : List Bits => tfheQ (args.getD 0 []).length) encIn encNat := by fun_prop
+  have hΔ : ComputableInPolyTime (fun args : List Bits => tfheDelta (args.getD 0 []).length) encIn encNat := by fun_prop
+  have hQ_pos : ∀ args : List Bits, 0 < tfheQ (args.getD 0 []).length := fun _ => by unfold tfheQ; positivity
+  have hevkBits : ComputableInPolyTime (fun args : List Bits => args.getD 1 []) encIn encBits := by fun_prop
+  have hct1Bits : ComputableInPolyTime (fun args : List Bits => args.getD 3 []) encIn encBits := by fun_prop
+  have hct2Bits : ComputableInPolyTime (fun args : List Bits => args.getD 4 []) encIn encBits := by fun_prop
+  have hct1 := computableInPolyTime_decodeFixedNatList hn1 hW hct1Bits
+  have hct2 := computableInPolyTime_decodeFixedNatList hn1 hW hct2Bits
+  have haIn : ComputableInPolyTime (fun args : List Bits =>
       let κ := (args.getD 0 []).length
-      let n := tfheN κ
-      let N := tfheRingN κ
-      let W := tfheW κ
       let Q := tfheQ κ
-      let bkRows := n * (2 * W)
-      let kskRows := N * W
-      let ct1 := decodeFixedNatList (n + 1) W (args.getD 3 [])
-      let ct2 := decodeFixedNatList (n + 1) W (args.getD 4 [])
-      let aTildes := ((List.range n).map fun i => (2 * Q - ct1.getD i 0 % Q - ct2.getD i 0 % Q) % Q).map
-        (modSwitchNat Q N)
-      let bTilde := modSwitchNat Q N ((5 * tfheDelta κ + 2 * Q - ct1.getD n 0 % Q - ct2.getD n 0 % Q) % Q)
-      let initAcc := (List.replicate N 0, polyRotateList N Q (2 * N - bTilde) (List.replicate N ((Q - tfheDelta κ) % Q)))
-      let evkFlat := decodeFixedNatList (2 * bkRows * N + kskRows * (n + 1)) W (args.getD 1 [])
-      let bkA := chunkRows bkRows N (evkFlat.take (bkRows * N))
-      let bkB := chunkRows bkRows N ((evkFlat.drop (bkRows * N)).take (bkRows * N))
-      blindRotateList n N Q W bkA bkB aTildes initAcc) encIn encAcc := by
-    convert hbr_fold using 1
-    funext args
-    unfold blindRotateList
-    dsimp only [stepList]
-    rw [List.foldl_map]
+      let ct1 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 3 [])
+      let ct2 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 4 [])
+      (List.range (tfheN κ)).map fun i => (2 * Q - ct1.getD i 0 % Q - ct2.getD i 0 % Q) % Q)
+      encIn (encList encNat) := by
+    have hRn : ComputableInPolyTime (fun args : List Bits => List.range (tfheN (args.getD 0 []).length)) encIn (encList encUnary) := by fun_prop
+    refine ComputableInPolyTime.mapWithInput hRn ?_
+    let encR := encPair encIn encUnary
+    have hQ1 := hQ.comp (ComputableInPolyTime.fst encIn encUnary)
+    have hc1 := hct1.comp (ComputableInPolyTime.fst encIn encUnary)
+    have hc2 := hct2.comp (ComputableInPolyTime.fst encIn encUnary)
+    have hv1 : ComputableInPolyTime (fun p : List Bits × ℕ => (decodeFixedNatList (tfheN (p.1.getD 0 []).length + 1) (tfheW (p.1.getD 0 []).length) (p.1.getD 3 [])).getD p.2 0) encR encNat := by fun_prop
+    have hv2 : ComputableInPolyTime (fun p : List Bits × ℕ => (decodeFixedNatList (tfheN (p.1.getD 0 []).length + 1) (tfheW (p.1.getD 0 []).length) (p.1.getD 4 [])).getD p.2 0) encR encNat := by fun_prop
+    have hm1 : ComputableInPolyTime _ encR encNat := .of_tidy (ComputableTidilyInPolyTime.binary_mod' hv1.tidy hQ1.tidy)
+    have hm2 : ComputableInPolyTime _ encR encNat := .of_tidy (ComputableTidilyInPolyTime.binary_mod' hv2.tidy hQ1.tidy)
+    have h2Q := ComputableInPolyTime.binary_mul' (ComputableInPolyTime.const 2) hQ1
+    exact .of_tidy (ComputableTidilyInPolyTime.binary_mod'
+      (ComputableInPolyTime.binary_sub' (ComputableInPolyTime.binary_sub' h2Q hm1) hm2).tidy hQ1.tidy)
+  have hbIn : ComputableInPolyTime (fun args : List Bits =>
+      let κ := (args.getD 0 []).length
+      let Q := tfheQ κ
+      let ct1 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 3 [])
+      let ct2 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 4 [])
+      (5 * tfheDelta κ + 2 * Q - ct1.getD (tfheN κ) 0 % Q - ct2.getD (tfheN κ) 0 % Q) % Q)
+      encIn encNat := by
+    have hv1 : ComputableInPolyTime (fun args : List Bits => (decodeFixedNatList (tfheN (args.getD 0 []).length + 1) (tfheW (args.getD 0 []).length) (args.getD 3 [])).getD (tfheN (args.getD 0 []).length) 0) encIn encNat := by fun_prop
+    have hv2 : ComputableInPolyTime (fun args : List Bits => (decodeFixedNatList (tfheN (args.getD 0 []).length + 1) (tfheW (args.getD 0 []).length) (args.getD 4 [])).getD (tfheN (args.getD 0 []).length) 0) encIn encNat := by fun_prop
+    have hm1 : ComputableInPolyTime _ encIn encNat := .of_tidy (ComputableTidilyInPolyTime.binary_mod' hv1.tidy hQ.tidy)
+    have hm2 : ComputableInPolyTime _ encIn encNat := .of_tidy (ComputableTidilyInPolyTime.binary_mod' hv2.tidy hQ.tidy)
+    have hbase := ComputableInPolyTime.binary_add'
+      (ComputableInPolyTime.binary_mul' (ComputableInPolyTime.const 5) hΔ)
+      (ComputableInPolyTime.binary_mul' (ComputableInPolyTime.const 2) hQ)
+    exact .of_tidy (ComputableTidilyInPolyTime.binary_mod'
+      (ComputableInPolyTime.binary_sub' (ComputableInPolyTime.binary_sub' hbase hm1) hm2).tidy hQ.tidy)
+  have haTildes : ComputableInPolyTime (fun args : List Bits =>
+      let κ := (args.getD 0 []).length
+      let Q := tfheQ κ
+      let ct1 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 3 [])
+      let ct2 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 4 [])
+      ((List.range (tfheN κ)).map fun i => (2 * Q - ct1.getD i 0 % Q - ct2.getD i 0 % Q) % Q).map
+        (modSwitchNat Q (tfheRingN κ))) encIn (encList encUnary) := by
+    refine ComputableInPolyTime.mapWithInput haIn ?_
+    exact computableInPolyTime_modSwitchNat (hQ.comp (ComputableInPolyTime.fst encIn encNat))
+      (hN.comp (ComputableInPolyTime.fst encIn encNat)) (ComputableInPolyTime.snd encIn encNat)
+  have hbTilde := computableInPolyTime_modSwitchNat hQ hN hbIn
+  have hnegD : ComputableInPolyTime (fun args : List Bits => (tfheQ (args.getD 0 []).length - tfheDelta (args.getD 0 []).length) % tfheQ (args.getD 0 []).length) encIn encNat :=
+    .of_tidy (ComputableTidilyInPolyTime.binary_mod' (ComputableInPolyTime.binary_sub' hQ hΔ).tidy hQ.tidy)
+  have hrepNat : ComputableInPolyTime (fun p : ℕ × ℕ => List.replicate p.1 p.2) (encPair encUnary encNat) (encList encNat) := by fun_prop
+  have htestPoly := hrepNat.comp (hN.prod hnegD)
+  have hzeroN := hrepNat.comp (hN.prod (ComputableInPolyTime.const 0))
+  have hrotExp : ComputableInPolyTime (fun args : List Bits =>
+      2 * tfheRingN (args.getD 0 []).length -
+        modSwitchNat (tfheQ (args.getD 0 []).length) (tfheRingN (args.getD 0 []).length)
+          ((5 * tfheDelta (args.getD 0 []).length + 2 * tfheQ (args.getD 0 []).length -
+            (decodeFixedNatList (tfheN (args.getD 0 []).length + 1) (tfheW (args.getD 0 []).length) (args.getD 3 [])).getD (tfheN (args.getD 0 []).length) 0 % tfheQ (args.getD 0 []).length -
+            (decodeFixedNatList (tfheN (args.getD 0 []).length + 1) (tfheW (args.getD 0 []).length) (args.getD 4 [])).getD (tfheN (args.getD 0 []).length) 0 % tfheQ (args.getD 0 []).length) % tfheQ (args.getD 0 []).length))
+      encIn encUnary :=
+    (by fun_prop : ComputableInPolyTime (fun q : ℕ × ℕ => 2 * q.1 - q.2) (encPair encUnary encUnary) encUnary).comp
+      (hN.prod hbTilde)
+  have hinitAcc : ComputableInPolyTime (fun args : List Bits =>
+      let κ := (args.getD 0 []).length
+      let Q := tfheQ κ
+      let N := tfheRingN κ
+      let ct1 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 3 [])
+      let ct2 := decodeFixedNatList (tfheN κ + 1) (tfheW κ) (args.getD 4 [])
+      let bTilde := modSwitchNat Q N ((5 * tfheDelta κ + 2 * Q - ct1.getD (tfheN κ) 0 % Q - ct2.getD (tfheN κ) 0 % Q) % Q)
+      (List.replicate N 0, polyRotateList N Q (2 * N - bTilde) (List.replicate N ((Q - tfheDelta κ) % Q))))
+      encIn (encPair (encList encNat) (encList encNat)) :=
+    hzeroN.prod (computableInPolyTime_polyRotateList hN hQ hrotExp htestPoly)
+  have hbkRows : ComputableInPolyTime (fun args : List Bits => tfheN (args.getD 0 []).length * (2 * tfheW (args.getD 0 []).length)) encIn encUnary := by fun_prop
+  have hkskRows : ComputableInPolyTime (fun args : List Bits => tfheRingN (args.getD 0 []).length * tfheW (args.getD 0 []).length) encIn encUnary := by fun_prop
+  have htotEvk : ComputableInPolyTime (fun args : List Bits =>
+      2 * (tfheN (args.getD 0 []).length * (2 * tfheW (args.getD 0 []).length)) * tfheRingN (args.getD 0 []).length +
+      tfheRingN (args.getD 0 []).length * tfheW (args.getD 0 []).length * (tfheN (args.getD 0 []).length + 1)) encIn encUnary := by fun_prop
+  have hevkFlat := computableInPolyTime_decodeFixedNatList htotEvk hW hevkBits
+  have hbkSize : ComputableInPolyTime (fun args : List Bits => tfheN (args.getD 0 []).length * (2 * tfheW (args.getD 0 []).length) * tfheRingN (args.getD 0 []).length) encIn encUnary := by fun_prop
+  have hkskASize : ComputableInPolyTime (fun args : List Bits => tfheRingN (args.getD 0 []).length * tfheW (args.getD 0 []).length * tfheN (args.getD 0 []).length) encIn encUnary := by fun_prop
+  have hbkA := polyChunkRows hbkRows hN (polyListTake hevkFlat hbkSize)
+  have hrest1 := polyListDrop hevkFlat hbkSize
+  have hbkB := polyChunkRows hbkRows hN (polyListTake hrest1 hbkSize)
+  have hrest2 := polyListDrop hrest1 hbkSize
+  have hkskA := polyChunkRows hkskRows hn (polyListTake hrest2 hkskASize)
+  have hkskB := polyListTake (polyListDrop hrest2 hkskASize) hkskRows
+  have hbr := polyBlindRotate hbkA hbkB haTildes hinitAcc (fun args =>
+    ⟨by simp, by simp,
+     fun x hx => by rw [List.mem_replicate] at hx; have := hQ_pos args; omega,
+     fun x hx => mem_polyRotateList_lt (hQ_pos args) _ hx⟩)
   have hext := computableInPolyTime_sampleExtractList hN hQ
     ((ComputableInPolyTime.fst _ _).comp hbr) ((ComputableInPolyTime.snd _ _).comp hbr)
   have hextA := (ComputableInPolyTime.fst (encList encNat) encNat).comp hext
@@ -1809,9 +1832,117 @@ noncomputable def irCompiler :
       SecretKeyFHE.sig 0 where
   compileDesign _design _opTM := tfheImpl
 
-/-- Per-opcode TM family passed to `LatticeIR.compileWith`. -/
-noncomputable def opTable (_o : TfheOp) (κ : ℕ) : Machine 0 :=
-  tfheMachine κ .Eval
+/-- Uniform opcode machines. The family index bounds encoded operand length, including
+explicit dimensions and modulus. The clock polynomial is independent of the operands. -/
+structure Kernel where
+  Input : Type
+  encode : Input ↪ List Bool
+  law : Input → PMF (List Bool)
+  certified : ∃ (m : ℕ → Machine 0) (c e : ℕ), ∀ T x,
+    c * ((encode x).length + 1) ^ e ≤ T → (m T).run (encode x) = law x
+
+namespace Kernel
+
+noncomputable def det {α β : Type} (i : α ↪ List Bool) (o : β ↪ List Bool)
+    (f : α → β) (h : ComputableInPolyTime f i o) : Kernel where
+  Input := α
+  encode := i
+  law x := PMF.pure (o (f x))
+  certified := by
+    obtain ⟨k, S, hS, m, c, e, _, _, _, hr⟩ := exists_polyDetMachine h
+    exact ⟨fun T => Machine.ofPTM m T, c, e, hr⟩
+
+noncomputable def rand {α β : Type} (i : α ↪ List Bool) (o : β ↪ List Bool)
+    (coins : α → ℕ) (f : α × List Bool → β)
+    (hc : ComputableInPolyTime coins i encUnary)
+    (hf : ComputableInPolyTime f (encPair i encBits) o) : Kernel where
+  Input := α
+  encode := i
+  law x := (BitString.uniformList (coins x)).map fun w => o (f (x, w))
+  certified := by
+    obtain ⟨k, S, hS, m, c, e, _, _, hr⟩ := exists_polyRandMachine hc hf
+    exact ⟨fun T => Machine.ofPTM m T, c, e, hr⟩
+
+noncomputable def machine (d : Kernel) (n : ℕ) : Machine 0 :=
+  d.certified.choose (d.certified.choose_spec.choose *
+    (n + 1) ^ d.certified.choose_spec.choose_spec.choose)
+
+theorem run (d : Kernel) (n : ℕ) (x : d.Input) (h : (d.encode x).length ≤ n) :
+    (d.machine n).run (d.encode x) = d.law x := by
+  apply d.certified.choose_spec.choose_spec.choose_spec
+  exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (Nat.add_le_add_right h 1) _)
+
+end Kernel
+
+open Kernel
+
+noncomputable section
+
+private abbrev vec := encList encNat
+private abbrev dims := encPair encUnary encUnary
+private abbrev binaryArgs := encPair dims (encPair vec vec)
+
+def opcode : TfheOp → Kernel
+  | .matrixAdd => det binaryArgs vec
+      (fun x => polyAddList x.1.1 (2 ^ x.1.2) x.2.1 x.2.2) (by
+        apply computableInPolyTime_polyAddList
+        · fun_prop
+        · exact ComputableInPolyTime.binary_two_pow.comp (by fun_prop)
+        all_goals fun_prop)
+  | .matrixSub => det binaryArgs vec
+      (fun x => polySubList x.1.1 (2 ^ x.1.2) x.2.1 x.2.2) (by
+        apply computableInPolyTime_polySubList
+        · fun_prop
+        · exact ComputableInPolyTime.binary_two_pow.comp (by fun_prop)
+        all_goals fun_prop)
+  | .matrixMul => det binaryArgs vec
+      (fun x => polyMulList x.1.1 (2 ^ x.1.2) x.2.1 x.2.2) (by
+        apply computableInPolyTime_polyMulList
+        · fun_prop
+        · exact ComputableInPolyTime.binary_two_pow.comp (by fun_prop)
+        · intro; positivity
+        all_goals fun_prop)
+  | .uniformResidueSample => rand dims vec (fun p => p.1 * p.2)
+      (fun x => decodeFixedNatList x.1.1 x.1.2 x.2) (by fun_prop) (by fun_prop)
+  | .gaussianSample => rand (encPair dims encNat) vec (fun p => p.1.1 * (2 * p.1.2))
+      (fun x => sampleCbdList x.1.1.1 x.1.1.2 x.1.2 x.2)
+      (by fun_prop) (by apply polySampleCbdList <;> fun_prop)
+  | .uniformIntervalSample => rand encUnary encBits (fun n => n) (fun x => x.2)
+      (by fun_prop) (by fun_prop)
+  | .matrixNegate => det (encPair (encPair encUnary encNat) vec) vec
+      (fun x => polySubList x.1.1 x.1.2 [] x.2) (by fun_prop)
+  | .gadgetDecompose => det (encPair dims vec) (encList vec)
+      (fun x => bitDecompPoly x.1.1 x.1.2 x.2) (by apply polyBitDecompPoly <;> fun_prop)
+  | .modulusSwitch => det (encPair encNat (encPair encUnary encNat)) encUnary
+      (fun x => modSwitchNat x.1 x.2.1 x.2.2) (by fun_prop)
+  | .multiplyMonomial => det (encPair (encPair encUnary encNat) (encPair encUnary vec)) vec
+      (fun x => polyRotateList x.1.1 x.1.2 x.2.1 x.2.2) (by fun_prop)
+  | .extractCoefficient => det (encPair encUnary vec) encNat
+      (fun x => x.2.getD x.1 0) (by fun_prop)
+  | .liftToConstPoly => det encNat vec (fun x => [x]) (by apply polySingleton; fun_prop)
+  | .thresholdDecode => det (encPair encNat encNat) encBool
+      (fun x => decide (x.1 < x.2)) (by fun_prop)
+  | .packPolyCoeffs => det (encPair encBool (encPair encNat encNat)) encNat
+      (fun x => if x.1 then x.2.1 else x.2.2) (by apply ComputableInPolyTime.ite' <;> fun_prop)
+  | .transpose => det (encPair (encPair encUnary encNat) vec) vec
+      (fun x => (sampleExtractList x.1.1 x.1.2 x.2 []).1) (by
+        apply (ComputableInPolyTime.fst vec encNat).comp
+        apply computableInPolyTime_sampleExtractList <;> fun_prop)
+  | .slice => det (encPair encUnary vec) vec (fun x => x.2.take x.1)
+      (by apply polyListTake <;> fun_prop)
+  | .blindRotation => det (encList encBits) (encPair vec vec)
+      rotationFn polyRotationFn
+  | _ => det encBits encBits (fun _ => []) (ComputableInPolyTime.const [])
+
+/-- The unreferenced opcodes use an empty response. -/
+def opTable (o : TfheOp) : ℕ → Machine 0 := (opcode o).machine
+
+theorem opTable_spec (o : TfheOp) (n : ℕ) (x : (opcode o).Input)
+    (h : ((opcode o).encode x).length ≤ n) :
+    (opTable o n).run ((opcode o).encode x) = (opcode o).law x :=
+  (opcode o).run n x h
+
+end
 
 /-- Compiled TFHE implementation via `LatticeIR.compileWith`. -/
 noncomputable def compiledImpl : ℕ → Impl SecretKeyFHE.sig 0 :=

@@ -212,21 +212,20 @@ theorem tfheRingN_le (κ : ℕ) : tfheRingN κ ≤ 8 * (κ + 2) := by
 
 theorem tfheW_ge (κ : ℕ) : 16 ≤ tfheW κ := by unfold tfheW; omega
 
-/-- **Worst-case total TFHE bootstrapping + key-switching noise is strictly below `Δ = 2^(K-3)`**
-for EVERY `κ : ℕ` and EVERY coin flip! -/
-theorem tfhe_noise_margin (κ : ℕ) :
+/-- Uniform envelope for fresh and refreshed LWE errors. -/
+def tfheBootNoiseBound (κ : ℕ) := 1056 * (κ + 1) ^ 4
+
+theorem fresh_le_boot (κ : ℕ) : tfheEta κ ≤ tfheBootNoiseBound κ := by
+  unfold tfheEta tfheBootNoiseBound
+  have : κ + 1 ≤ (κ + 1) ^ 4 := Nat.le_self_pow (by decide) _
+  omega
+
+theorem refresh_le_boot (κ : ℕ) :
     2 * tfheN κ * tfheW κ * tfheRingN κ * tfheEta κ +
-      tfheRingN κ * tfheW κ * tfheEta κ < tfheDelta κ := by
+      tfheRingN κ * tfheW κ * tfheEta κ ≤ tfheBootNoiseBound κ := by
   have hN := tfheRingN_le κ
   have hsz : Nat.size (κ + 1) ≤ κ + 1 := Nat.size_le.mpr Nat.lt_two_pow_self
   have hW : tfheW κ ≤ 22 * (κ + 1) := by unfold tfheW; omega
-  have hpow : (κ + 1) ^ 6 ≤ (2 ^ Nat.size (κ + 1)) ^ 6 :=
-    Nat.pow_le_pow_left (Nat.lt_size_self (κ + 1)).le 6
-  have hDelta : 2 ^ 13 * (κ + 1) ^ 6 ≤ tfheDelta κ := by
-    unfold tfheDelta tfheW
-    have hsub : 16 + 6 * Nat.size (κ + 1) - 3 = 13 + 6 * Nat.size (κ + 1) := by omega
-    rw [hsub, pow_add, mul_comm 6, pow_mul]
-    exact Nat.mul_le_mul_left _ hpow
   have h1 : 1 ≤ κ + 1 := by omega
   have hring : tfheRingN κ ≤ 16 * (κ + 1) := by omega
   have hterm1 : 2 * tfheN κ * tfheW κ * tfheRingN κ * tfheEta κ ≤ 704 * (κ + 1) ^ 4 := by
@@ -239,15 +238,28 @@ theorem tfhe_noise_margin (κ : ℕ) :
     calc tfheRingN κ * tfheW κ * (κ + 1)
         ≤ (16 * (κ + 1)) * (22 * (κ + 1)) * (κ + 1) := by gcongr
       _ = 352 * (κ + 1) ^ 3 := by ring
-  have hp3 : (κ + 1) ^ 3 ≤ (κ + 1) ^ 6 := Nat.pow_le_pow_right h1 (by decide)
-  have hp4 : (κ + 1) ^ 4 ≤ (κ + 1) ^ 6 := Nat.pow_le_pow_right h1 (by decide)
-  have hp6 : 1 ≤ (κ + 1) ^ 6 := Nat.one_le_pow 6 (κ + 1) h1
-  calc 2 * tfheN κ * tfheW κ * tfheRingN κ * tfheEta κ + tfheRingN κ * tfheW κ * tfheEta κ
-      ≤ 704 * (κ + 1) ^ 4 + 352 * (κ + 1) ^ 3 := Nat.add_le_add hterm1 hterm2
-    _ ≤ 704 * (κ + 1) ^ 6 + 352 * (κ + 1) ^ 6 :=
-        Nat.add_le_add (Nat.mul_le_mul_left _ hp4) (Nat.mul_le_mul_left _ hp3)
-    _ = 1056 * (κ + 1) ^ 6 := by ring
-    _ < 2 ^ 13 * (κ + 1) ^ 6 := by omega
-    _ ≤ tfheDelta κ := hDelta
+  have : (κ + 1) ^ 3 ≤ (κ + 1) ^ 4 := Nat.pow_le_pow_right h1 (by decide)
+  unfold tfheBootNoiseBound
+  omega
+
+theorem boot_lt_delta (κ : ℕ) : tfheBootNoiseBound κ < tfheDelta κ := by
+  have hpow : (κ + 1) ^ 6 ≤ (2 ^ Nat.size (κ + 1)) ^ 6 :=
+    Nat.pow_le_pow_left (Nat.lt_size_self (κ + 1)).le 6
+  have hDelta : 2 ^ 13 * (κ + 1) ^ 6 ≤ tfheDelta κ := by
+    unfold tfheDelta tfheW
+    have hsub : 16 + 6 * Nat.size (κ + 1) - 3 = 13 + 6 * Nat.size (κ + 1) := by omega
+    rw [hsub, pow_add, mul_comm 6, pow_mul]
+    exact Nat.mul_le_mul_left _ hpow
+  have : (κ + 1) ^ 4 ≤ (κ + 1) ^ 6 := Nat.pow_le_pow_right (Nat.succ_pos κ) (by decide)
+  have := Nat.one_le_pow 6 (κ + 1) (Nat.succ_pos κ)
+  unfold tfheBootNoiseBound
+  omega
+
+/-- **Worst-case total TFHE bootstrapping + key-switching noise is strictly below `Δ = 2^(K-3)`**
+for EVERY `κ : ℕ` and EVERY coin flip! -/
+theorem tfhe_noise_margin (κ : ℕ) :
+    2 * tfheN κ * tfheW κ * tfheRingN κ * tfheEta κ +
+      tfheRingN κ * tfheW κ * tfheEta κ < tfheDelta κ := by
+  exact lt_of_le_of_lt (refresh_le_boot κ) (boot_lt_delta κ)
 
 end MxxImplFHETfhe

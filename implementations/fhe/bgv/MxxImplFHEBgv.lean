@@ -1,3 +1,4 @@
+import MxxImplFHEBgv.NativeProfile
 import MxxPrimitives.FHE
 import MxxImplFHEBgv.Cost
 import MxxImplFHEBgv.Correct

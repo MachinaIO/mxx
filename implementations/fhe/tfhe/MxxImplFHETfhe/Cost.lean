@@ -6,6 +6,9 @@ import MxxStd.Machines.Prog.LeadingDegree
 
 Proves `CostRate.Matches` for all four TFHE algorithms (`KeyGen`, `Enc`, `Eval`, `Dec`)
 using the full-clock `padClock` machine packages in `MxxImplFHETfhe.Machines`.
+
+The tight degree `4e + 1` measures the padded `padClock` TM family. It does not bound
+the optimal degree of the underlying arithmetic or describe native execution time.
 -/
 
 namespace MxxImplFHETfhe

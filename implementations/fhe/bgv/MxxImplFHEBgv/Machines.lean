@@ -898,9 +898,108 @@ noncomputable def irCompiler :
       PublicKeyFHE.sig 0 where
   compileDesign _design _opTM := bgvImpl
 
-/-- Per-opcode TM family passed to `LatticeIR.compileWith`. -/
-noncomputable def opTable (_o : LatticeIR.Op) (κ : ℕ) : Machine 0 :=
-  bgvMachine κ .Eval
+/-- Uniform opcode machines. The family index bounds encoded operand length, including
+explicit dimensions and modulus. The clock polynomial is independent of the operands. -/
+structure Kernel where
+  Input : Type
+  encode : Input ↪ List Bool
+  law : Input → PMF (List Bool)
+  certified : ∃ (m : ℕ → Machine 0) (c e : ℕ), ∀ T x,
+    c * ((encode x).length + 1) ^ e ≤ T → (m T).run (encode x) = law x
+
+namespace Kernel
+
+noncomputable def det {α β : Type} (i : α ↪ List Bool) (o : β ↪ List Bool)
+    (f : α → β) (h : ComputableInPolyTime f i o) : Kernel where
+  Input := α
+  encode := i
+  law x := PMF.pure (o (f x))
+  certified := by
+    obtain ⟨k, S, hS, m, c, e, _, _, _, hr⟩ := exists_polyDetMachine h
+    exact ⟨fun T => Machine.ofPTM m T, c, e, hr⟩
+
+noncomputable def rand {α β : Type} (i : α ↪ List Bool) (o : β ↪ List Bool)
+    (coins : α → ℕ) (f : α × List Bool → β)
+    (hc : ComputableInPolyTime coins i encUnary)
+    (hf : ComputableInPolyTime f (encPair i encBits) o) : Kernel where
+  Input := α
+  encode := i
+  law x := (BitString.uniformList (coins x)).map fun w => o (f (x, w))
+  certified := by
+    obtain ⟨k, S, hS, m, c, e, _, _, hr⟩ := exists_polyRandMachine hc hf
+    exact ⟨fun T => Machine.ofPTM m T, c, e, hr⟩
+
+noncomputable def machine (d : Kernel) (n : ℕ) : Machine 0 :=
+  d.certified.choose (d.certified.choose_spec.choose *
+    (n + 1) ^ d.certified.choose_spec.choose_spec.choose)
+
+theorem run (d : Kernel) (n : ℕ) (x : d.Input) (h : (d.encode x).length ≤ n) :
+    (d.machine n).run (d.encode x) = d.law x := by
+  apply d.certified.choose_spec.choose_spec.choose_spec
+  exact Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (Nat.add_le_add_right h 1) _)
+
+end Kernel
+
+open Kernel
+
+noncomputable section
+
+private abbrev vec := encList encNat
+private abbrev dims := encPair encUnary encUnary
+private abbrev binaryArgs := encPair dims (encPair vec vec)
+
+def opcode : LatticeIR.Op → Kernel
+  | .matrixAdd => det binaryArgs vec
+      (fun x => polyAddList x.1.1 (2 ^ x.1.2) x.2.1 x.2.2) (by
+        apply computableInPolyTime_polyAddList
+        · fun_prop
+        · exact ComputableInPolyTime.binary_two_pow.comp (by fun_prop)
+        all_goals fun_prop)
+  | .matrixSub => det binaryArgs vec
+      (fun x => polySubList x.1.1 (2 ^ x.1.2) x.2.1 x.2.2) (by
+        apply computableInPolyTime_polySubList
+        · fun_prop
+        · exact ComputableInPolyTime.binary_two_pow.comp (by fun_prop)
+        all_goals fun_prop)
+  | .matrixMul => det binaryArgs vec
+      (fun x => polyMulList x.1.1 (2 ^ x.1.2) x.2.1 x.2.2) (by
+        apply computableInPolyTime_polyMulList
+        · fun_prop
+        · exact ComputableInPolyTime.binary_two_pow.comp (by fun_prop)
+        · intro; positivity
+        all_goals fun_prop)
+  | .uniformResidueSample => rand dims vec (fun p => p.1 * p.2)
+      (fun x => decodeFixedNatList x.1.1 x.1.2 x.2) (by fun_prop) (by fun_prop)
+  | .gaussianSample => rand (encPair dims encNat) vec (fun p => p.1.1 * (2 * p.1.2))
+      (fun x => sampleCbdList x.1.1.1 x.1.1.2 x.1.2 x.2)
+      (by fun_prop) (by apply polySampleCbdList <;> fun_prop)
+  | .rnsModUp => det (encPair encNat vec) vec (fun x => modList x.1 x.2)
+      (by apply polyModList <;> fun_prop)
+  | .rnsModDown => det (encPair encUnary vec) vec
+      (fun x => bgvModDownList (bgvWQ x.1) (bgvPHalf x.1) x.2)
+      (by apply computableInPolyTime_bgvModDownList <;> fun_prop)
+  | .blockModSwitch => det (encPair encUnary vec) vec
+      (fun x => bgvModDownList (bgvWLow x.1) (bgvDropHalf x.1) x.2)
+      (by apply computableInPolyTime_bgvModDownList <;> fun_prop)
+  | .gadgetDecompose => det (encPair dims vec) (encList vec)
+      (fun x => bitDecompList x.1.1 x.1.2 x.2) (by fun_prop)
+  | .packPolyCoeffs => det (encPair (encPair encUnary encNat) encBits) vec
+      (fun x => decodePlainLiftList x.1.1 x.1.2 x.2) (by fun_prop)
+  | .thresholdDecode => det (encPair encUnary vec) vec
+      (fun x => centeredMod3List x.1 x.2) (by apply computableInPolyTime_centeredMod3List <;> fun_prop)
+  | .select => det (encPair encBool (encPair vec vec)) vec
+      (fun x => if x.1 then x.2.1 else x.2.2) (by apply ComputableInPolyTime.ite' <;> fun_prop)
+  | _ => det encBits encBits (fun _ => []) (ComputableInPolyTime.const [])
+
+/-- The unreferenced opcodes use an empty response. -/
+def opTable (o : LatticeIR.Op) : ℕ → Machine 0 := (opcode o).machine
+
+theorem opTable_spec (o : LatticeIR.Op) (n : ℕ) (x : (opcode o).Input)
+    (h : ((opcode o).encode x).length ≤ n) :
+    (opTable o n).run ((opcode o).encode x) = (opcode o).law x :=
+  (opcode o).run n x h
+
+end
 
 /-- Compiled BGV implementation via `LatticeIR.compileWith`. -/
 noncomputable def compiledImpl : ℕ → Impl PublicKeyFHE.sig 0 :=

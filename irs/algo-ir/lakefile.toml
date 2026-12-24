@@ -1,0 +1,17 @@
+name = "AlgoIR"
+version = "0.1.0"
+defaultTargets = ["AlgoIR", "algoir"]
+
+[[require]]
+name = "SigabaNeo"
+git = "https://github.com/MachinaIO/SigabaNeo.git"
+rev = "94d88e0c970ef99ee9281e15d1ac607f841deac3"
+
+[[lean_lib]]
+name = "AlgoIR"
+roots = ["AlgoIR"]
+globs = ["AlgoIR", "AlgoIR.+"]
+
+[[lean_exe]]
+name = "algoir"
+root = "Main"

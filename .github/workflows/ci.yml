@@ -35,7 +35,7 @@ jobs:
       - name: Share pinned dependencies and fetch mathlib cache
         run: |
           mkdir -p "$RUNNER_TEMP/lean-packages"
-          for package in std irs/lattice-ir schemes/fhe schemes/pe schemes/io; do
+          for package in std irs/lattice-ir irs/algo-ir schemes/fhe schemes/pe schemes/io; do
             test "$(cat "$package/lean-toolchain")" = "leanprover/lean4:v4.36.0-rc2"
             mkdir -p "$package/.lake"
             ln -s "$RUNNER_TEMP/lean-packages" "$package/.lake/packages"
@@ -46,9 +46,11 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -p 'test_verify_submissions.py'
       - name: Build shared Lean packages and primitives
         run: |
-          for package in std irs/lattice-ir schemes/fhe schemes/pe schemes/io; do
+          for package in std irs/lattice-ir irs/algo-ir schemes/fhe schemes/pe schemes/io; do
             (cd "$package" && lake build)
           done
+      - name: Check that the LaTeX algorithms and Lean programs agree
+        run: python3 -m unittest discover -s irs/algo-ir/tests -p 'test_algoir.py'
 
   verify-fhe:
     name: Verify FHE (${{ matrix.target }})

@@ -1,0 +1,44 @@
+\begin{algorithm}[H]
+\caption{$\Fn{Center}_{q}(x)$}
+\begin{algorithmic}[1]
+\Input $q \in \N$
+\Input $x \in \Z_{q}$
+\Output $\Z$
+\State $y \gets x$
+\If{$q < 2 x$}
+  \State $y \gets x - q$
+\EndIf
+\State \Return $y$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{$\Fn{CrtHat}_{L}(q, j)$}
+\begin{algorithmic}[1]
+\Input $L \in \N$
+\Input $q \in \N^{L}$, $j \in \Z_{L}$
+\Output $\N$
+\Note{The product of all moduli except $q_j$.}
+\State $p \gets 1$
+\For{$i < L$}
+  \If{$i \ne j$}
+    \State $p \gets p q_{i}$
+  \EndIf
+\EndFor
+\State \Return $p$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{$\Fn{ModUp}_{N, L, E, q}(h, x)$}
+\begin{algorithmic}[1]
+\Input $N, L, E \in \N$, $q \in \N^{E}$
+\Input $h \in \prod_{j < L} \Z_{q_{j}}$, $x \in \prod_{j < L} R_{N, q_{j}}$
+\Where $L \le E$
+\Where $\forall j < L : (h_{j} \Fn{CrtHat}_{L}((q_{i})_{i < L}, j)) \bmod q_{j} = 1$
+\Output $(\prod_{i < E} R_{N, q_{i}})^{L}$
+\Note{Coefficients of the CRT digits, centered around zero.}
+\State $y \gets (\Fn{Center}_{q_{j}}((\Coeffs(x_{j})_{t} h_{j}) \bmod q_{j}))_{j < L, t < N}$
+\State \Return $(\Poly_{q_{i}}(y_{j}))_{j < L, i < E}$
+\end{algorithmic}
+\end{algorithm}

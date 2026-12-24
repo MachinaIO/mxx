@@ -1,0 +1,30 @@
+\begin{algorithm}[H]
+\caption{$\Fn{Decompose}_{B, \ell, D}(c)$}
+\begin{algorithmic}[1]
+\Input $B, \ell, D \in \N$
+\Input $c \in \Z_{D B^{\ell}}$
+\Output $\Z_{B}^{\ell}$
+\Note{Divide by $D$, rounding to the nearest integer.}
+\State $y \gets \lfloor (c + \lfloor D / 2 \rfloor) / D \rfloor$
+\Note{Digits in base $B$, least significant first.}
+\State \Return $(\lfloor y / B^{k} \rfloor \bmod B)_{k < \ell}$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[H]
+\caption{$\Fn{KeySwitch}_{N, n, B, \ell, D, q}(c, A, b)$}
+\begin{algorithmic}[1]
+\Input $N, n, B, \ell, D, q \in \N$
+\Input $c \in \Z_{q}^{N + 1}$, $A \in \Z_{q}^{N \times \ell \times n}$, $b \in \Z_{q}^{N \times \ell}$
+\Where $q = D B^{\ell}$
+\Output $\Z_{q}^{n} \times \Z_{q}$
+\Note{Digits $k$ of mask coefficient $i$.}
+\State $d \gets (\Fn{Decompose}_{B, \ell, D}(c_{i}))_{i < N}$
+\Note{Combine the key rows and subtract them from $(0, c_N)$.}
+\State $s \gets (\sum_{i < N} \sum_{k < \ell} d_{i, k} A_{i, k, j})_{j < n}$
+\State $t \gets \sum_{i < N} \sum_{k < \ell} d_{i, k} b_{i, k}$
+\State $u \gets ((-s_{j}) \bmod q)_{j < n}$
+\State $v \gets (c_{N} - t) \bmod q$
+\State \Return $(u, v)$
+\end{algorithmic}
+\end{algorithm}

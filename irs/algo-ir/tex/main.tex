@@ -1,0 +1,20 @@
+\documentclass{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{algoir}
+\begin{document}
+\noindent
+Integers are unbounded and indices start at $0$. $(e)_{i < n}$ is the family of the values of $e$
+for $i = 0, \dots, n-1$, and $x_{i,j}$ is member $j$ of member $i$ of $x$. $a \bmod b$ lies in
+$[0, b)$. $R_{N,q} = \Z_q[X]/(X^N+1)$. A call aborts unless its arguments satisfy every
+\textbf{Input} and \textbf{Where} line and its result satisfies the \textbf{Output} line. Lines
+marked $\triangleright$ are explanations.
+
+\section*{KeySwitch}
+Switches the extracted ciphertext $c$ of dimension $N$, whose last entry is the body, to
+dimension $n$ under the switching key $(A, b)$.
+\input{KeySwitch}
+
+\section*{ModUp}
+Extends each of the $L$ CRT digits of $x$ from its own modulus $q_j$ to all $E$ moduli.
+\input{ModUp}
+\end{document}

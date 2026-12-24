@@ -1,0 +1,18 @@
+% Macros of the algorithm IR. AlgoIR/Syntax.lean states the meaning of each one.
+\ProvidesPackage{algoir}
+\RequirePackage{amsmath,amssymb,float,algorithm,algpseudocode}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Fn}[1]{\operatorname{\mathsf{#1}}}
+\newcommand{\Fst}{\Fn{fst}}
+\newcommand{\Snd}{\Fn{snd}}
+\newcommand{\Poly}{\Fn{Poly}}
+\newcommand{\Coeffs}{\Fn{Coeffs}}
+\newcommand{\Unif}{\Fn{Uniform}}
+\newcommand{\Abort}{\textbf{abort}}
+\newcommand{\Input}{\item[\textbf{Input:}]}
+\newcommand{\Where}{\item[\textbf{Where:}]}
+\newcommand{\Output}{\item[\textbf{Output:}]}
+\makeatletter
+\newcommand{\Note}[1]{\Statex \hskip\ALG@thistlm $\triangleright$ \textit{#1}}
+\makeatother

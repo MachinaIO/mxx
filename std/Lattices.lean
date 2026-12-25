@@ -8,6 +8,7 @@ import Lattices.Hardness
 import Lattices.LWE
 import Lattices.RingLWE
 import Lattices.ModuleLWE
+import Lattices.AdaptiveEvasiveRLWE
 import Lattices.Estimator.Bound.Cbd
 import Lattices.Estimator.Bound.CbdQ
 import Lattices.Trapdoor
@@ -94,6 +95,11 @@ Definitions and facts shared by claims and solutions (`SigabaNeo.Lattices`):
 * `Gadget`: the gadget matrix and binary decomposition.
 * `LWE`, `RingLWE`, `ModuleLWE`: registered decision and search families with a strength
   per shape, together with the distribution-level formulations in cslib-frontier.
+* `AdaptiveEvasiveRLWE`: adaptive private-coin evasive RLWE (Diamond iO², Assumption 3), as a
+  `sigaba assumption` relating the decision games `AdaptiveEvasiveRLWE.Pre` and
+  `AdaptiveEvasiveRLWE.Post`; `(AdaptiveEvasiveRLWE p trap samp).Holds` is the proposition.
+* `DSL/Reduction`: the `reduction` form of `sigaba assumption`, for assumptions that transfer
+  hardness between two adversary-indexed games with polynomial losses.
 * `CircularRingLWE`: circular Ring-LWE with automorphism keys. With no hints the underlying
   family coincides with decision Ring-LWE.
 * `CircularRingLWEInst`: its laws as laws on ring-level pairs (`circRing`, `realLaw_eq_circRing`,
